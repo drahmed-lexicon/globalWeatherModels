@@ -1,0 +1,3187 @@
+# -*- coding: utf-8 -*-
+"""Global Weather Models NVDA GlobalPlugin entrypoint, NVDA+W command layer, AI analyst, ensembles, travel, and astronomy."""
+
+from __future__ import annotations
+
+import threading
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+_PLUGIN_ADDON_GETTEXT: Optional[Callable[[str], str]] = None
+try:
+	import addonHandler  # type: ignore
+	import api  # type: ignore
+	import globalPluginHandler  # type: ignore
+	import globalVars  # type: ignore
+	import gui  # type: ignore
+	from gui import settingsDialogs  # type: ignore
+	import scriptHandler  # type: ignore
+	from scriptHandler import script  # type: ignore
+	import tones  # type: ignore
+	import ui  # type: ignore
+	import wx  # type: ignore
+
+	addonHandler.initTranslation()
+	_installed_plugin_underscore = globals().get("_")
+	if callable(_installed_plugin_underscore):
+		_PLUGIN_ADDON_GETTEXT = _installed_plugin_underscore
+	HAS_NVDA_RUNTIME = True
+except ImportError:
+	addonHandler = None  # type: ignore
+	api = None  # type: ignore
+	globalPluginHandler = None  # type: ignore
+	globalVars = None  # type: ignore
+	gui = None  # type: ignore
+	settingsDialogs = None  # type: ignore
+	scriptHandler = None  # type: ignore
+	tones = None  # type: ignore
+	ui = None  # type: ignore
+	wx = None  # type: ignore
+	HAS_NVDA_RUNTIME = False
+
+	def script(*args: Any, **kwargs: Any) -> Callable[[Any], Any]:  # type: ignore
+		def _decorator(fn: Any) -> Any:
+			return fn
+		return _decorator
+
+from .ai_analyst import (
+	GeminiWeatherAnalyst,
+	enrich_historical_day_cause_with_fallback,
+	generate_smart_bulletin_with_fallback,
+	resolve_earthquake_context_for_question,
+	resolve_historical_context_for_question,
+)
+from .activity_indexes import (
+	ActivityIndexesReport,
+	compute_activity_indexes,
+	format_activity_indexes_brief_summary,
+	format_activity_indexes_html,
+	format_activity_indexes_section_html,
+	format_activity_indexes_text,
+)
+from .air_marine_analyzer import (
+	format_air_quality_html,
+	format_air_quality_text,
+	format_marine_html,
+	format_marine_inland_message,
+	format_marine_text,
+	select_air_quality_sound,
+	select_marine_sound,
+)
+from .alert_monitor import (
+	SevereWeatherAlert,
+	SevereWeatherAlertMonitor,
+	format_alerts_html,
+	format_alerts_spoken,
+	format_alerts_text,
+	select_alert_sound_category,
+)
+from .api import OpenMeteoClient, WeatherApiError
+from .astronomy import (
+	AstronomyReport,
+	build_astronomy_report,
+	format_astronomy_report_html,
+	format_astronomy_report_text,
+)
+from .bulletin_generator import generate_bulletin_html, generate_bulletin_text
+from .climate_normals import (
+	ClimateAnomalyReport,
+	ClimateNormalsCache,
+	format_diff_and_climate_html,
+	format_diff_and_climate_text,
+)
+from .config_store import ConfigStore, SavedLocation, register_nvda_config_spec
+from .dialogs import (
+	EarthquakeMonitorDialog,
+	GlobalWeatherSettingsPanel,
+	HistoricalWeatherDialog,
+	SonificationDialog,
+	TravelPlannerDialog,
+	UpdateAvailableDialog,
+	WeatherManagerDialog,
+	WeatherQADialog,
+)
+from .earthquakes import (
+	EarthquakeApiError,
+	EarthquakeClient,
+	EarthquakeReport,
+	format_earthquake_html,
+	format_earthquake_spoken_summary,
+	format_earthquake_text,
+)
+from .ensemble_analyzer import (
+	EnsembleForecastReport,
+	format_ensemble_report_html,
+	format_ensemble_report_text,
+	resolve_ensemble_model_id,
+)
+from .ghcn_client import GhcnDailyClient, GhcnNoDataError
+from .historical_records import (
+	ERA5_MIN_YEAR,
+	CityExtremeRecords,
+	ExtremeRecordsCache,
+	HistoricalDayReport,
+	format_extreme_records_html,
+	format_extreme_records_narration,
+	format_extreme_records_text,
+	format_historical_day_html,
+	format_historical_day_narration,
+	format_historical_day_text,
+	latest_available_archive_date,
+	select_historical_sound,
+)
+from .morning_briefing import MorningBriefingManager
+from .music_bed_manager import resolve_effective_music_track
+from .outlook_analyzer import (
+	WeeklyOutlookResult,
+	analyze_weekly_outlook,
+	format_weekly_outlook_html,
+	format_weekly_outlook_text,
+	resolve_outlook_models,
+)
+from .radar_nowcast import (
+	RadarNowcastReport,
+	format_radar_html,
+	format_radar_spoken,
+	format_radar_text,
+)
+from .run_diff import RunDiffResult, RunSnapshotStore
+from .sonification import SonificationPlayer, build_sonification_series
+from .sound_manager import WeatherSoundManager, select_weather_sound_category
+from .travel_planner import (
+	TravelComparisonReport,
+	build_travel_comparison,
+	fetch_city_snapshots_parallel,
+	format_travel_report_html,
+	format_travel_report_text,
+)
+from .tts_providers import build_provider
+from .updater import (
+	CURRENT_ADDON_VERSION,
+	UpdateCheckResult,
+	check_github_latest_release,
+)
+from .voice_narrator import NeuralVoiceNarrator
+from .weather_hub import WeatherCommandHubDialog
+from .weather_data import (
+	AirQualityReport,
+	CurrentWeather,
+	ForecastReport,
+	MarineReport,
+	N_,
+	SynopticDataset,
+	UnitPreferences,
+	WEATHER_MODELS,
+	format_comparison_html,
+	format_comparison_text,
+	format_current_speech,
+	format_full_report_html,
+	format_full_report_text,
+	get_model_label,
+	get_translator,
+	translate_ui,
+)
+
+
+def _(msg: str) -> str:
+	"""Translates UI & script strings in `__init__.py` via `addonHandler.initTranslation()` + local `nvda.mo`."""
+	return translate_ui(msg, _PLUGIN_ADDON_GETTEXT)
+
+
+class _LocalizedCategoryProperty:
+	"""Descriptor evaluating `_(msgid)` dynamically whenever `scriptCategory` is read."""
+
+	def __init__(self, msgid: str) -> None:
+		self._msgid = msgid
+
+	def __get__(self, obj: Any, objtype: Any = None) -> str:
+		return _(self._msgid)
+
+
+# Translators: Input gestures category name in NVDA Input Gestures dialog.
+SCRCAT_GLOBAL_WEATHER = N_("Global Weather Models")
+
+LAYER_READY_BEEP = (660, 40)
+LAYER_CLOSE_BEEP = (330, 40)
+LAYER_INVALID_BEEP = (240, 45)
+DEFAULT_LAYER_TIMEOUT_SECONDS = 4.0
+
+# Key token -> logical layer action (supports both English and Arabic keyboard layouts)
+_LAYER_KEY_MAP: Dict[str, str] = {
+	"w": "speak_weather",
+	"ص": "speak_weather",
+	"nvda+w": "speak_weather",
+	"nvda+ص": "speak_weather",
+	"space": "speak_weather",
+	"enter": "speak_weather",
+	"numpadenter": "speak_weather",
+	"return": "speak_weather",
+	"b": "weather_bulletin",
+	"لا": "weather_bulletin",
+	"v": "narrate_bulletin",
+	"ر": "narrate_bulletin",
+	"shift+v": "narrate_current",
+	"shift+ر": "narrate_current",
+	"}": "narrate_current",
+	"shift+}": "narrate_current",
+	"p": "pause_narrator",
+	"ح": "pause_narrator",
+	"k": "save_mp3",
+	"ن": "save_mp3",
+	"f": "weekly_outlook",
+	"ب": "weekly_outlook",
+	"a": "air_quality",
+	"ش": "air_quality",
+	"o": "marine_weather",
+	"خ": "marine_weather",
+	"e": "severe_alerts",
+	"ث": "severe_alerts",
+	"shift+e": "earthquake_monitor",
+	"shift+ث": "earthquake_monitor",
+	"\u064f": "earthquake_monitor",
+	"shift+\u064f": "earthquake_monitor",
+	"g": "sonification",
+	"ل": "sonification",
+	"لأ": "sonification",
+	"n": "ensemble_forecast",
+	"ى": "ensemble_forecast",
+	"i": "run_diff_climate",
+	"ه": "run_diff_climate",
+	"q": "weather_qa",
+	"ض": "weather_qa",
+	"t": "travel_planner",
+	"ف": "travel_planner",
+	"y": "astronomy_report",
+	"غ": "astronomy_report",
+	"u": "historical_archive",
+	"ع": "historical_archive",
+	"d": "detailed_report",
+	"ي": "detailed_report",
+	"c": "compare_models",
+	"ؤ": "compare_models",
+	"m": "cycle_model",
+	"ة": "cycle_model",
+	"l": "manage_locations",
+	"م": "manage_locations",
+	"leftarrow": "prev_location",
+	"rightarrow": "next_location",
+	"r": "force_refresh",
+	"ق": "force_refresh",
+	"s": "toggle_sounds",
+	"س": "toggle_sounds",
+	"x": "stop_sound",
+	"ء": "stop_sound",
+	"h": "layer_help",
+	"أ": "layer_help",
+	"ا": "layer_help",
+	"z": "radar_nowcast",
+	"ئ": "radar_nowcast",
+	"j": "activity_indexes",
+	"ت": "activity_indexes",
+	"tab": "command_hub",
+	"escape": "cancel",
+}
+
+# Windows Virtual-Key fallback so physical keys work regardless of active keyboard layout
+_LAYER_VK_MAP: Dict[int, str] = {
+	0x57: "speak_weather",    # VK_W
+	0x20: "speak_weather",    # VK_SPACE
+	0x0D: "speak_weather",    # VK_RETURN
+	0x42: "weather_bulletin",  # VK_B
+	0x56: "narrate_bulletin",  # VK_V (Shift+VK_V -> narrate_current)
+	0x50: "pause_narrator",    # VK_P
+	0x4B: "save_mp3",          # VK_K
+	0x46: "weekly_outlook",   # VK_F
+	0x41: "air_quality",      # VK_A
+	0x4F: "marine_weather",   # VK_O
+	0x45: "severe_alerts",    # VK_E
+	0x47: "sonification",     # VK_G
+	0x4E: "ensemble_forecast",  # VK_N
+	0x49: "run_diff_climate",   # VK_I
+	0x51: "weather_qa",         # VK_Q
+	0x54: "travel_planner",     # VK_T
+	0x59: "astronomy_report",   # VK_Y
+	0x55: "historical_archive",  # VK_U
+	0x44: "detailed_report",  # VK_D
+	0x43: "compare_models",   # VK_C
+	0x4D: "cycle_model",      # VK_M
+	0x4C: "manage_locations",  # VK_L
+	0x25: "prev_location",    # VK_LEFT
+	0x27: "next_location",    # VK_RIGHT
+	0x52: "force_refresh",    # VK_R
+	0x53: "toggle_sounds",    # VK_S
+	0x58: "stop_sound",       # VK_X
+	0x48: "layer_help",       # VK_H
+	0x5A: "radar_nowcast",    # VK_Z
+	0x4A: "activity_indexes",  # VK_J
+	0x09: "command_hub",      # VK_TAB
+	0x1B: "cancel",           # VK_ESCAPE
+}
+
+
+def _weather_script(description: str, gesture: Optional[str] = None) -> Callable[[Any], Any]:
+	"""Registers an NVDA script with speakOnDemand=True when supported (NVDA 2024.1+)."""
+	kwargs: Dict[str, Any] = {"description": description, "speakOnDemand": True}
+	if gesture:
+		kwargs["gesture"] = gesture
+	try:
+		return script(**kwargs)
+	except TypeError:
+		kwargs.pop("speakOnDemand", None)
+		return script(**kwargs)
+
+
+def _is_secure_mode() -> bool:
+	app_args = getattr(globalVars, "appArgs", None)
+	return bool(getattr(app_args, "secure", False))
+
+
+def _safe_beep(freq: int, length: int) -> None:
+	if tones is not None:
+		try:
+			tones.beep(freq, length)
+		except Exception:
+			pass
+
+
+def _call_on_ui(fn: Callable[..., Any], *args: Any) -> None:
+	if wx is not None and hasattr(wx, "CallAfter"):
+		wx.CallAfter(fn, *args)
+	else:
+		fn(*args)
+
+
+def resolve_layer_action(gesture: Any) -> str:
+	"""Resolves an NVDA InputGesture pressed during active command layer into an action name."""
+	identifiers = getattr(gesture, "identifiers", None) or ()
+	for raw_id in identifiers:
+		low = str(raw_id).strip().lower()
+		if ":" in low:
+			_prefix, key_part = low.split(":", 1)
+		else:
+			key_part = low
+		if key_part in _LAYER_KEY_MAP:
+			return _LAYER_KEY_MAP[key_part]
+		if "+" in key_part:
+			continue
+
+	vk_code = getattr(gesture, "vkCode", None)
+	if isinstance(vk_code, int):
+		has_other_mod = any(
+			any(mod in str(ident).lower() for mod in ("control+", "alt+", "windows+"))
+			for ident in identifiers
+		)
+		has_shift_mod = any("shift+" in str(ident).lower() for ident in identifiers)
+		if not has_other_mod:
+			if has_shift_mod and vk_code == 0x56:
+				return "narrate_current"
+			if has_shift_mod and vk_code == 0x45:
+				return "earthquake_monitor"
+			if not has_shift_mod and vk_code in _LAYER_VK_MAP:
+				return _LAYER_VK_MAP[vk_code]
+
+	return "unknown"
+
+
+class _WaitTonePlayer:
+	"""Plays subtle non-blocking waiting tones while a background network request is active."""
+
+	def __init__(self, enabled: bool) -> None:
+		self._enabled = enabled
+		self._stop_event = threading.Event()
+		self._thread: Optional[threading.Thread] = None
+
+	def start(self) -> None:
+		if not self._enabled:
+			return
+		self._thread = threading.Thread(target=self._loop, daemon=True)
+		self._thread.start()
+
+	def _loop(self) -> None:
+		freq = 440
+		while not self._stop_event.is_set():
+			_safe_beep(freq, 35)
+			freq = 520 if freq == 440 else 440
+			if self._stop_event.wait(1.1):
+				break
+
+	def stop(self) -> None:
+		self._stop_event.set()
+
+
+_BaseGlobalPlugin = (
+	globalPluginHandler.GlobalPlugin if HAS_NVDA_RUNTIME and globalPluginHandler is not None else object
+)
+
+
+class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
+	"""NVDA GlobalPlugin providing worldwide weather monitoring, broadcast bulletins, 7-day NWP outlooks, and studio sounds."""
+
+	scriptCategory = _LocalizedCategoryProperty(SCRCAT_GLOBAL_WEATHER)  # type: ignore[assignment]
+	layerTimeoutSeconds: float = DEFAULT_LAYER_TIMEOUT_SECONDS
+
+	def __init__(self) -> None:
+		super().__init__()
+		register_nvda_config_spec()
+		self.store = ConfigStore()
+		self.client = OpenMeteoClient()
+		self.sound_manager = WeatherSoundManager()
+		self.voice_narrator = NeuralVoiceNarrator(
+			sound_manager=self.sound_manager,
+			provider_factory=self._build_tts_provider,
+		)
+		self.sonification_player = SonificationPlayer(self.sound_manager, beep_fn=_safe_beep)
+		self.run_snapshot_store = RunSnapshotStore(storage_dir=self.store.storage_dir)
+		self.climate_cache = ClimateNormalsCache(storage_dir=self.store.storage_dir)
+		self.extreme_records_cache = ExtremeRecordsCache(storage_dir=self.store.storage_dir)
+		self.ghcn_client = GhcnDailyClient(storage_dir=self.store.storage_dir)
+		self.earthquake_client = EarthquakeClient()
+		self.alert_monitor = SevereWeatherAlertMonitor(
+			store=self.store,
+			client=self.client,
+			sound_manager=self.sound_manager,
+			on_alert_callback=self._on_background_severe_alerts,
+			earthquake_client=self.earthquake_client,
+		)
+		self.morning_briefing = MorningBriefingManager(
+			store=self.store,
+			client=self.client,
+			deliver_callback=self._deliver_morning_briefing,
+		)
+		self._last_report_text: str = ""
+		self._manager_dlg: Optional[WeatherManagerDialog] = None
+		self._sonif_dlg: Optional[SonificationDialog] = None
+		self._qa_dlg: Optional[WeatherQADialog] = None
+		self._travel_dlg: Optional[TravelPlannerDialog] = None
+		self._historical_dlg: Optional[HistoricalWeatherDialog] = None
+		self._earthquake_dlg: Optional[EarthquakeMonitorDialog] = None
+		self._hub_dlg: Optional[WeatherCommandHubDialog] = None
+		self._update_dlg: Optional[UpdateAvailableDialog] = None
+		self._startup_update_timer: Optional[threading.Timer] = None
+		self._tools_menu: Optional[wx.Menu] = None
+		self._menu_item: Optional[wx.MenuItem] = None
+		self._hub_menu_item: Optional[wx.MenuItem] = None
+
+		# Command layer state
+		self._layer_lock = threading.RLock()
+		self._layer_active: bool = False
+		self._layer_token: int = 0
+		self._layer_timer: Optional[threading.Timer] = None
+
+		if GlobalWeatherSettingsPanel is not None:
+			GlobalWeatherSettingsPanel.store_instance = self.store
+			GlobalWeatherSettingsPanel.client_instance = self.client
+			GlobalWeatherSettingsPanel.sound_manager_instance = self.sound_manager
+			GlobalWeatherSettingsPanel.alert_monitor_instance = self.alert_monitor
+			GlobalWeatherSettingsPanel.narrator_instance = self.voice_narrator
+			GlobalWeatherSettingsPanel.morning_briefing_instance = self.morning_briefing
+			GlobalWeatherSettingsPanel.addon_version = CURRENT_ADDON_VERSION
+			if (
+				settingsDialogs is not None
+				and GlobalWeatherSettingsPanel not in settingsDialogs.NVDASettingsDialog.categoryClasses
+			):
+				settingsDialogs.NVDASettingsDialog.categoryClasses.append(GlobalWeatherSettingsPanel)
+
+		if HAS_NVDA_RUNTIME:
+			self.alert_monitor.start()
+			self.morning_briefing.start_if_eligible()
+			self._schedule_startup_update_check()
+
+		if wx is not None:
+			wx.CallAfter(self._register_tools_menu_item)
+
+	@property
+	def is_layer_active(self) -> bool:
+		with self._layer_lock:
+			return self._layer_active
+
+	def _register_tools_menu_item(self) -> None:
+		try:
+			self._tools_menu = gui.mainFrame.sysTrayIcon.toolsMenu
+			self._menu_item = self._tools_menu.Append(
+				wx.ID_ANY,
+				# Translators: Tools menu item label in NVDA system tray menu.
+				_("Global &Weather Models..."),
+				# Translators: Help text for the Tools menu item.
+				_("Manage global locations and compare numerical weather prediction models"),
+			)
+			gui.mainFrame.sysTrayIcon.Bind(wx.EVT_MENU, self._on_tools_menu, self._menu_item)
+			self._hub_menu_item = self._tools_menu.Append(
+				wx.ID_ANY,
+				# Translators: Tools menu item label for opening Command Hub.
+				_("Weather Command &Hub (NVDA+W, Tab)..."),
+				# Translators: Help text for Command Hub menu item.
+				_("Search and launch any Global Weather Models tool from one unified list"),
+			)
+			gui.mainFrame.sysTrayIcon.Bind(wx.EVT_MENU, self._on_hub_tools_menu, self._hub_menu_item)
+		except Exception:
+			self._tools_menu = None
+			self._menu_item = None
+			self._hub_menu_item = None
+
+	def terminate(self) -> None:
+		self._deactivate_layer(play_tone=False)
+		if self._startup_update_timer is not None:
+			try:
+				self._startup_update_timer.cancel()
+			except Exception:
+				pass
+			self._startup_update_timer = None
+		self.morning_briefing.stop()
+		self.alert_monitor.stop()
+		self.voice_narrator.terminate()
+		self.sonification_player.stop()
+		self.sound_manager.stop()
+		if (
+			settingsDialogs is not None
+			and GlobalWeatherSettingsPanel is not None
+			and GlobalWeatherSettingsPanel in settingsDialogs.NVDASettingsDialog.categoryClasses
+		):
+			settingsDialogs.NVDASettingsDialog.categoryClasses.remove(GlobalWeatherSettingsPanel)
+		if self._tools_menu is not None:
+			for m_item in (self._menu_item, self._hub_menu_item):
+				if m_item is not None:
+					try:
+						self._tools_menu.Remove(m_item)
+					except Exception:
+						pass
+		for attr_name in (
+			"_sonif_dlg",
+			"_qa_dlg",
+			"_travel_dlg",
+			"_historical_dlg",
+			"_earthquake_dlg",
+			"_manager_dlg",
+			"_hub_dlg",
+			"_update_dlg",
+		):
+			dlg_obj = getattr(self, attr_name, None)
+			if dlg_obj is not None:
+				try:
+					dlg_obj.Destroy()
+				except Exception:
+					pass
+				setattr(self, attr_name, None)
+		if hasattr(super(), "terminate"):
+			super().terminate()
+
+	# --- Command Layer Mechanics ---
+
+	def _activate_layer(self) -> None:
+		with self._layer_lock:
+			if self._layer_timer is not None:
+				self._layer_timer.cancel()
+			self._layer_token += 1
+			token = self._layer_token
+			self._layer_active = True
+			timer = threading.Timer(self.layerTimeoutSeconds, self._on_layer_timeout, args=(token,))
+			timer.daemon = True
+			self._layer_timer = timer
+			timer.start()
+		_safe_beep(*LAYER_READY_BEEP)
+
+	def _deactivate_layer(self, play_tone: bool = False, invalid: bool = False) -> bool:
+		with self._layer_lock:
+			was_active = self._layer_active
+			self._layer_active = False
+			self._layer_token += 1
+			if self._layer_timer is not None:
+				self._layer_timer.cancel()
+				self._layer_timer = None
+		if was_active and play_tone:
+			_safe_beep(*(LAYER_INVALID_BEEP if invalid else LAYER_CLOSE_BEEP))
+		return was_active
+
+	def _on_layer_timeout(self, token: int) -> None:
+		expired = False
+		with self._layer_lock:
+			if self._layer_active and self._layer_token == token:
+				self._layer_active = False
+				self._layer_timer = None
+				expired = True
+		if expired:
+			_safe_beep(*LAYER_CLOSE_BEEP)
+
+	def getScript(self, gesture: Any) -> Optional[Callable[[Any], None]]:
+		"""Intercepts single-key layer commands while the NVDA+W command layer is active."""
+		if not self.is_layer_active:
+			if hasattr(super(), "getScript"):
+				return super().getScript(gesture)  # type: ignore
+			return None
+
+		if getattr(gesture, "isModifier", False):
+			return None
+
+		action = resolve_layer_action(gesture)
+		action_dispatch: Dict[str, Callable[[Any], None]] = {
+			"speak_weather": self.script_speakCurrentWeather,
+			"weather_bulletin": self.script_showWeatherBulletin,
+			"narrate_bulletin": self.script_narrateWeatherBulletin,
+			"narrate_current": self.script_narrateCurrentWeather,
+			"pause_narrator": self.script_toggleNarratorPause,
+			"save_mp3": self.script_saveLastNarrationMp3,
+			"weekly_outlook": self.script_showWeeklyOutlook,
+			"air_quality": self.script_showAirQuality,
+			"marine_weather": self.script_showMarineWeather,
+			"severe_alerts": self.script_checkSevereAlerts,
+			"earthquake_monitor": self.script_openEarthquakeMonitor,
+			"sonification": self.script_openSonificationDialog,
+			"ensemble_forecast": self.script_showEnsembleForecast,
+			"run_diff_climate": self.script_showRunDiffAndClimate,
+			"weather_qa": self.script_openWeatherQADialog,
+			"travel_planner": self.script_openTravelPlannerDialog,
+			"astronomy_report": self.script_showAstronomyReport,
+			"historical_archive": self.script_openHistoricalArchiveDialog,
+			"detailed_report": self.script_showDetailedReport,
+			"compare_models": self.script_compareModels,
+			"cycle_model": self.script_cycleWeatherModel,
+			"manage_locations": self.script_openLocationsDialog,
+			"prev_location": self.script_previousLocation,
+			"next_location": self.script_nextLocation,
+			"force_refresh": self.script_forceRefresh,
+			"toggle_sounds": self.script_toggleWeatherSounds,
+			"stop_sound": self.script_stopWeatherSound,
+			"radar_nowcast": self.script_showRadarNowcast,
+			"activity_indexes": self.script_showActivityIndexes,
+			"command_hub": self.script_openCommandHub,
+			"layer_help": self.script_announceLayerHelp,
+		}
+
+		if action == "cancel":
+			def _cancel_script(g: Any) -> None:
+				if (
+					self.voice_narrator.is_active
+					or self.sonification_player.is_playing
+					or self.sound_manager.is_playing
+				):
+					self.voice_narrator.stop()
+					self.sonification_player.stop()
+				self._deactivate_layer(play_tone=True, invalid=False)
+			_cancel_script.speakOnDemand = True  # type: ignore
+			return _cancel_script
+
+		target_fn = action_dispatch.get(action)
+		if target_fn is not None:
+			def _exec_layer_cmd(g: Any) -> None:
+				self._deactivate_layer(play_tone=False)
+				target_fn(g)
+			_exec_layer_cmd.speakOnDemand = True  # type: ignore
+			return _exec_layer_cmd
+
+		def _unknown_key_script(g: Any) -> None:
+			self._deactivate_layer(play_tone=True, invalid=True)
+		_unknown_key_script.speakOnDemand = True  # type: ignore
+		return _unknown_key_script
+
+	# --- Core Weather Actions & Sound Integration ---
+
+	def _on_tools_menu(self, event: Any) -> None:
+		self._open_manager_dialog()
+
+	def _on_hub_tools_menu(self, event: Any) -> None:
+		self._open_command_hub_dialog()
+
+	def _unit_preferences(self) -> UnitPreferences:
+		return UnitPreferences(
+			temperature=self.store.temperature_unit,
+			wind_speed=self.store.wind_speed_unit,
+			pressure=self.store.pressure_unit,
+			precipitation=self.store.precipitation_unit,
+			hourly_hours=self.store.hourly_hours,
+		)
+
+	def _require_active_location(self) -> Optional[SavedLocation]:
+		loc = self.store.get_active_location()
+		if loc is None:
+			ui.message(
+				_(
+					"No saved locations yet. Press NVDA+W then L to search and add a location."
+				)
+			)
+			return None
+		return loc
+
+	def _play_weather_sound_for_report(self, report: ForecastReport) -> Optional[str]:
+		return self.sound_manager.play_for_weather(
+			weather_code=report.current.weather_code,
+			is_day=report.current.is_day,
+			wind_speed_kmh=report.current.wind_speed_kmh,
+			wind_threshold_kmh=float(self.store.wind_sound_threshold_kmh),
+			volume=self.store.weather_sound_volume,
+			duration_preset=self.store.weather_sound_duration,
+			enabled=self.store.weather_sounds_enabled,
+		)
+
+	def _format_api_error(self, error: WeatherApiError) -> str:
+		if error.kind == "timeout":
+			return _("Weather request timed out. Please check your internet connection and try again.")
+		if error.kind == "network":
+			return _("Unable to connect to the weather service. Please check your internet connection.")
+		if error.kind == "http":
+			return _("Weather service returned an HTTP error ({detail}).").format(detail=str(error))
+		return _("Failed to retrieve weather data: {detail}").format(detail=str(error))
+
+	def _run_async(
+		self,
+		task_fn: Callable[[], None],
+		announce_fetching: Optional[str] = None,
+	) -> None:
+		if announce_fetching:
+			ui.message(announce_fetching)
+		tone_player = _WaitTonePlayer(enabled=self.store.play_wait_tones)
+
+		def _runner() -> None:
+			tone_player.start()
+			try:
+				task_fn()
+			finally:
+				tone_player.stop()
+
+		threading.Thread(target=_runner, daemon=True).start()
+
+	def _record_run_snapshot_safe(self, report: ForecastReport) -> Optional[RunDiffResult]:
+		try:
+			return self.run_snapshot_store.record_and_diff(report, self._unit_preferences())
+		except Exception:
+			return None
+
+	def _build_outlook_for_analyst(
+		self,
+		loc: SavedLocation,
+		units: UnitPreferences,
+		fetch_if_missing: bool = False,
+	) -> Optional[WeeklyOutlookResult]:
+		"""Collects multi-model comparison data for Gemini scientific divergence synthesis."""
+		model_ids = resolve_outlook_models(self.store.comparison_models)
+		cached_reports: List[ForecastReport] = []
+		for mid in model_ids:
+			rep = self.client.cache.get(loc.latitude, loc.longitude, mid)
+			if isinstance(rep, ForecastReport):
+				cached_reports.append(rep)
+		if len(cached_reports) >= 2:
+			return analyze_weekly_outlook(cached_reports, units=units)
+		if fetch_if_missing:
+			try:
+				fetched_reports, _errs = self.client.fetch_multiple_models(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_ids=model_ids,
+					timezone=loc.timezone,
+					force_refresh=False,
+				)
+				for r in fetched_reports:
+					self._record_run_snapshot_safe(r)
+				if len(fetched_reports) >= 2:
+					return analyze_weekly_outlook(fetched_reports, units=units)
+			except Exception:
+				return None
+		return None
+
+	def _fetch_and_present_weather(
+		self,
+		full_report: bool = False,
+		force_refresh: bool = False,
+	) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		if force_refresh:
+			self.client.synoptic_cache.invalidate(loc.latitude, loc.longitude)
+			self.client.air_quality_cache.invalidate(loc.latitude, loc.longitude)
+			self.client.marine_cache.invalidate(loc.latitude, loc.longitude)
+			self.client.ensemble_cache.invalidate(loc.latitude, loc.longitude)
+		cached = None if force_refresh else self.client.cache.get(loc.latitude, loc.longitude, model_id)
+		wait_msg = None
+		if cached is None:
+			if force_refresh:
+				wait_msg = _("Refreshing weather data...")
+			else:
+				wait_msg = _("Fetching weather data...")
+
+		def _worker() -> None:
+			try:
+				report = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				self._record_run_snapshot_safe(report)
+				_call_on_ui(self._present_single_report, report, full_report)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		if cached is not None:
+			cached.location_name = loc.display_name()
+			self._present_single_report(cached, full_report=full_report)
+		else:
+			self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_single_report(self, report: ForecastReport, full_report: bool) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		act_text = ""
+		act_html = ""
+		if self.store.include_activity_in_detailed and self.store.activity_indexes_in_reports:
+			try:
+				aq_cached = self.client.air_quality_cache.get(
+					report.latitude,
+					report.longitude,
+					"air_quality",
+				)
+				act_rep = compute_activity_indexes(
+					report,
+					aq_cached if isinstance(aq_cached, AirQualityReport) else None,
+				)
+				act_text = format_activity_indexes_brief_summary(
+					act_rep,
+					enabled_keys=self.store.activity_indexes_in_reports,
+					lang_preference=lang_pref,
+				)
+				act_html = format_activity_indexes_section_html(
+					act_rep,
+					enabled_keys=self.store.activity_indexes_in_reports,
+					lang_preference=lang_pref,
+				)
+			except Exception:
+				act_text = ""
+				act_html = ""
+		self._last_report_text = format_full_report_text(
+			report,
+			units,
+			lang_pref,
+			activity_section_text=act_text,
+		)
+		self._play_weather_sound_for_report(report)
+		if full_report:
+			tr, _lang = get_translator(lang_pref)
+			html_doc = format_full_report_html(
+				report,
+				units,
+				lang_pref,
+				activity_section_html=act_html,
+			)
+			title = f"{tr('Weather Forecast Report')} - {report.location_name} ({get_model_label(report.model_id, tr)})"
+			ui.browseableMessage(html_doc, title=title, isHtml=True)
+		else:
+			spoken = format_current_speech(
+				report=report,
+				units=units,
+				verbosity=self.store.speech_verbosity,
+				lang_preference=lang_pref,
+			)
+			ui.message(spoken)
+
+	def _compose_bulletin_outputs(
+		self,
+		loc: SavedLocation,
+		dataset: SynopticDataset,
+		allow_network_for_ai: bool,
+	) -> Tuple[str, str]:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		run_diff = self.run_snapshot_store.get_latest_diff(dataset.report, units)
+		ai_enabled = bool(self.store.ai_analyst_enabled) and bool(self.store.gemini_api_key.strip())
+		outlook = (
+			self._build_outlook_for_analyst(loc, units, fetch_if_missing=allow_network_for_ai)
+			if ai_enabled
+			else None
+		)
+		plain_txt, html_doc, _used_ai = generate_smart_bulletin_with_fallback(
+			dataset=dataset,
+			units=units,
+			lang_preference=lang_pref,
+			ai_enabled=ai_enabled and allow_network_for_ai,
+			api_key=self.store.gemini_api_key,
+			ai_model=self.store.ai_analyst_model,
+			outlook=outlook,
+			run_diff=run_diff,
+			include_run_diff=self.store.include_run_diff_in_bulletin,
+		)
+		return plain_txt, html_doc
+
+	def _fetch_and_present_bulletin(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		ai_active = bool(self.store.ai_analyst_enabled) and bool(self.store.gemini_api_key.strip())
+		cached_syn = (
+			None
+			if force_refresh
+			else self.client.synoptic_cache.get(loc.latitude, loc.longitude, model_id)
+		)
+		if isinstance(cached_syn, SynopticDataset) and not ai_active:
+			cached_syn.report.location_name = loc.display_name()
+			plain_txt, html_doc = self._compose_bulletin_outputs(
+				loc, cached_syn, allow_network_for_ai=False
+			)
+			self._present_bulletin_rendered(cached_syn, plain_txt, html_doc)
+			return
+
+		wait_msg = _("Generating detailed broadcast weather bulletin, please wait...")
+
+		def _worker() -> None:
+			try:
+				if isinstance(cached_syn, SynopticDataset):
+					dataset = cached_syn
+					dataset.report.location_name = loc.display_name()
+				else:
+					dataset = self.client.fetch_synoptic_data(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						model_id=model_id,
+						timezone=loc.timezone,
+						force_refresh=force_refresh,
+					)
+					self._record_run_snapshot_safe(dataset.report)
+				plain_txt, html_doc = self._compose_bulletin_outputs(
+					loc, dataset, allow_network_for_ai=True
+				)
+				_call_on_ui(self._present_bulletin_rendered, dataset, plain_txt, html_doc)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_bulletin(self, dataset: SynopticDataset) -> None:
+		loc = self.store.get_active_location()
+		if loc is not None:
+			plain_txt, html_doc = self._compose_bulletin_outputs(loc, dataset, allow_network_for_ai=False)
+		else:
+			units = self._unit_preferences()
+			lang_pref = self.store.report_language
+			plain_txt = generate_bulletin_text(dataset, units, lang_pref)
+			html_doc = generate_bulletin_html(dataset, units, lang_pref)
+		self._present_bulletin_rendered(dataset, plain_txt, html_doc)
+
+	def _present_bulletin_rendered(
+		self,
+		dataset: SynopticDataset,
+		plain_txt: str,
+		html_doc: str,
+	) -> None:
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = plain_txt
+		self._play_weather_sound_for_report(dataset.report)
+		title = f"{tr('Broadcast Weather Bulletin')} - {dataset.report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_weekly_outlook(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_ids = resolve_outlook_models(self.store.comparison_models)
+		wait_msg = _("Analyzing 7-day global weather models outlook, please wait...")
+
+		def _worker() -> None:
+			reports, errors = self.client.fetch_multiple_models(
+				latitude=loc.latitude,
+				longitude=loc.longitude,
+				location_name=loc.display_name(),
+				model_ids=model_ids,
+				timezone=loc.timezone,
+				force_refresh=force_refresh,
+			)
+			if not reports:
+				first_err = next(iter(errors.values()), WeatherApiError("All models failed"))
+				wx.CallAfter(ui.message, self._format_api_error(first_err))
+				return
+			wx.CallAfter(self._present_weekly_outlook, reports)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_weekly_outlook(self, reports: list) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		outlook = analyze_weekly_outlook(reports, units=units)
+		self._last_report_text = format_weekly_outlook_text(outlook, units, lang_pref)
+		if reports:
+			self._play_weather_sound_for_report(reports[0])
+		html_doc = format_weekly_outlook_html(outlook, units, lang_pref)
+		title = f"{tr('7-Day Global Weather Models Outlook')} - {outlook.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_compare_models(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_ids = self.store.comparison_models
+		wait_msg = _("Comparing global weather models, please wait...")
+
+		def _worker() -> None:
+			reports, errors = self.client.fetch_multiple_models(
+				latitude=loc.latitude,
+				longitude=loc.longitude,
+				location_name=loc.display_name(),
+				model_ids=model_ids,
+				timezone=loc.timezone,
+				force_refresh=force_refresh,
+			)
+			if not reports:
+				first_err = next(iter(errors.values()), WeatherApiError("All models failed"))
+				wx.CallAfter(ui.message, self._format_api_error(first_err))
+				return
+			wx.CallAfter(self._present_comparison_report, reports)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_comparison_report(self, reports: list) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_comparison_text(reports, units, lang_pref)
+		if reports:
+			self._play_weather_sound_for_report(reports[0])
+		html_doc = format_comparison_html(reports, units, lang_pref)
+		title = f"{tr('Global Weather Models Comparison')} - {reports[0].location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_air_quality(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		cached = (
+			None
+			if force_refresh
+			else self.client.air_quality_cache.get(loc.latitude, loc.longitude, "air_quality")
+		)
+		if isinstance(cached, AirQualityReport):
+			cached.location_name = loc.display_name()
+			self._present_air_quality(cached)
+			return
+
+		wait_msg = _("Fetching air quality and dust forecast, please wait...")
+
+		def _worker() -> None:
+			try:
+				report = self.client.fetch_air_quality(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				_call_on_ui(self._present_air_quality, report)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_air_quality(self, report: AirQualityReport) -> None:
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_air_quality_text(report, lang_pref)
+		if self.store.weather_sounds_enabled:
+			snd_cat = select_air_quality_sound(report)
+			self.sound_manager.play_category(
+				snd_cat,
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+			)
+		html_doc = format_air_quality_html(report, lang_pref)
+		title = f"{tr('Air Quality & Dust Report')} - {report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_marine(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		cached = (
+			None
+			if force_refresh
+			else self.client.marine_cache.get(loc.latitude, loc.longitude, "marine")
+		)
+		if isinstance(cached, MarineReport):
+			cached.location_name = loc.display_name()
+			self._present_marine(cached)
+			return
+
+		wait_msg = _("Fetching marine weather and wave forecast, please wait...")
+
+		def _worker() -> None:
+			try:
+				report = self.client.fetch_marine_weather(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				_call_on_ui(self._present_marine, report)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_marine(self, report: MarineReport) -> None:
+		lang_pref = self.store.report_language
+		if report.is_inland:
+			msg = format_marine_inland_message(lang_pref)
+			self._last_report_text = msg
+			ui.message(msg)
+			return
+
+		units = self._unit_preferences()
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_marine_text(report, units, lang_pref)
+		if self.store.weather_sounds_enabled:
+			snd_cat = select_marine_sound(report)
+			self.sound_manager.play_category(
+				snd_cat,
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+			)
+		html_doc = format_marine_html(report, units, lang_pref)
+		title = f"{tr('Marine Weather & Wave Bulletin')} - {report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _play_alert_chime(self, alerts: Optional[Sequence[SevereWeatherAlert]] = None) -> None:
+		played = False
+		if self.store.weather_sounds_enabled:
+			snd_cat = select_alert_sound_category(alerts or ())
+			dur_preset = "short" if snd_cat == "alert" else self.store.weather_sound_duration
+			played = self.sound_manager.play_category(
+				snd_cat,
+				volume=self.store.weather_sound_volume,
+				duration_preset=dur_preset,
+				fallback_category="alert",
+			)
+		if not played:
+			_safe_beep(587, 65)
+			_safe_beep(880, 85)
+
+	def _on_background_severe_alerts(self, alerts: list[SevereWeatherAlert]) -> None:
+		if not alerts:
+			return
+		self._play_alert_chime(alerts)
+		spoken = format_alerts_spoken(alerts, self.store.report_language)
+		if ui is not None:
+			_call_on_ui(ui.message, spoken)
+
+	def _check_and_present_severe_alerts(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = _("Checking severe weather and dust alerts, please wait...")
+
+		def _worker() -> None:
+			try:
+				alerts = self.alert_monitor.scan_locations(force_refresh=force_refresh)
+				_call_on_ui(self._present_severe_alerts, alerts)
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_severe_alerts(self, alerts: list[SevereWeatherAlert]) -> None:
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_alerts_text(alerts, lang_pref)
+		if not alerts:
+			ui.message(format_alerts_spoken([], lang_pref))
+			return
+		self._play_alert_chime(alerts)
+		html_doc = format_alerts_html(alerts, lang_pref)
+		title = tr("Active Severe Weather & Air Quality Alerts")
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _play_sonification_curve(self, loc: SavedLocation, parameter: str, horizon: str) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		model_id = self.store.active_model
+
+		if parameter == "dust":
+			cached_aq = self.client.air_quality_cache.get(loc.latitude, loc.longitude, "air_quality")
+			if isinstance(cached_aq, AirQualityReport):
+				series = build_sonification_series(
+					parameter=parameter,
+					horizon=horizon,
+					units=units,
+					lang_preference=lang_pref,
+					air_quality_report=cached_aq,
+				)
+				if ui is not None:
+					ui.message(series.spoken_intro)
+				self.sonification_player.play_series(
+					series,
+					speed=self.store.sonification_speed,
+					volume=self.store.weather_sound_volume,
+				)
+				return
+
+			def _aq_worker() -> None:
+				try:
+					aq_rep = self.client.fetch_air_quality(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						timezone=loc.timezone,
+					)
+					series = build_sonification_series(
+						parameter=parameter,
+						horizon=horizon,
+						units=units,
+						lang_preference=lang_pref,
+						air_quality_report=aq_rep,
+					)
+					_call_on_ui(self._start_sonification_series, series)
+				except WeatherApiError as exc:
+					_call_on_ui(ui.message, self._format_api_error(exc))
+
+			self._run_async(_aq_worker, announce_fetching=_("Preparing audio curve..."))
+			return
+
+		cached_fc = self.client.cache.get(loc.latitude, loc.longitude, model_id)
+		if isinstance(cached_fc, ForecastReport):
+			series = build_sonification_series(
+				parameter=parameter,
+				horizon=horizon,
+				units=units,
+				lang_preference=lang_pref,
+				forecast_report=cached_fc,
+			)
+			self._start_sonification_series(series)
+			return
+
+		def _fc_worker() -> None:
+			try:
+				fc_rep = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+				)
+				series = build_sonification_series(
+					parameter=parameter,
+					horizon=horizon,
+					units=units,
+					lang_preference=lang_pref,
+					forecast_report=fc_rep,
+				)
+				_call_on_ui(self._start_sonification_series, series)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+
+		self._run_async(_fc_worker, announce_fetching=_("Preparing audio curve..."))
+
+	def _start_sonification_series(self, series: Any) -> None:
+		if ui is not None:
+			ui.message(series.spoken_intro)
+		self.sonification_player.play_series(
+			series,
+			speed=self.store.sonification_speed,
+			volume=self.store.weather_sound_volume,
+		)
+
+	def _open_sonification_dialog(self) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		if SonificationDialog is None or gui is None or wx is None:
+			self._play_sonification_curve(loc, "temperature", "24h")
+			return
+
+		def _show_sonif() -> None:
+			if self._sonif_dlg is not None and self._sonif_dlg.IsShown():
+				self._sonif_dlg.Raise()
+				self._sonif_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = SonificationDialog(
+					parent=gui.mainFrame,
+					location_name=loc.display_name(),
+					on_play=lambda param, hor: self._play_sonification_curve(loc, param, hor),
+					on_stop=lambda: self.sonification_player.stop(),
+				)
+				self._sonif_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._sonif_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show_sonif)
+
+	def _copy_last_or_active_report(self) -> None:
+		if self._last_report_text:
+			if api.copyToClip(self._last_report_text):
+				ui.message(_("Report copied to clipboard."))
+			else:
+				ui.message(_("Failed to copy report to clipboard."))
+			return
+
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+
+		def _worker() -> None:
+			try:
+				report = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+				)
+				text = format_full_report_text(
+					report,
+					self._unit_preferences(),
+					self.store.report_language,
+				)
+				self._last_report_text = text
+				wx.CallAfter(self._finish_copy, text)
+			except WeatherApiError as exc:
+				wx.CallAfter(ui.message, self._format_api_error(exc))
+
+		self._run_async(_worker, announce_fetching=_("Preparing report for clipboard..."))
+
+	@staticmethod
+	def _finish_copy(text: str) -> None:
+		if api.copyToClip(text):
+			ui.message(_("Report copied to clipboard."))
+		else:
+			ui.message(_("Failed to copy report to clipboard."))
+
+	def _weather_sound_category_for_report(self, report: ForecastReport) -> str:
+		return select_weather_sound_category(
+			weather_code=report.current.weather_code,
+			is_day=report.current.is_day,
+			wind_speed_kmh=report.current.wind_speed_kmh,
+			wind_threshold_kmh=float(self.store.wind_sound_threshold_kmh),
+		)
+
+	def _build_tts_provider(self):
+		"""Builds the active speech provider (Edge, Gemini 3.8 TTS, or ElevenLabs) from ConfigStore."""
+		return build_provider(
+			self.store.narrator_provider,
+			gemini_api_key=self.store.gemini_api_key,
+			gemini_model=self.store.gemini_model,
+			gemini_voice_ar=self.store.gemini_voice_ar,
+			gemini_voice_en=self.store.gemini_voice_en,
+			gemini_style=self.store.gemini_style,
+			elevenlabs_api_key=self.store.elevenlabs_api_key,
+			elevenlabs_voice_id=self.store.elevenlabs_voice_id,
+			elevenlabs_model=self.store.elevenlabs_model,
+		)
+
+	def _on_narrator_notice(self, code: str) -> None:
+		"""Announces a translated notice when the narrator switches back to free Edge Neural TTS."""
+
+		def _speak() -> None:
+			if ui is None:
+				return
+			if code == "provider_no_key":
+				ui.message(_("No API key is set for this voice provider; using the Edge neural voice instead."))
+			elif code == "elevenlabs_missing_voice":
+				ui.message(_("No ElevenLabs Voice ID is configured; using the Edge neural voice instead."))
+			elif code == "provider_failed":
+				ui.message(_("The selected voice provider failed; continuing with the Edge neural voice."))
+
+		_call_on_ui(_speak)
+
+	def _active_provider_voices(self) -> Tuple[str, str]:
+		pid = self.store.narrator_provider
+		if pid == "gemini":
+			return self.store.gemini_voice_ar, self.store.gemini_voice_en
+		if pid == "elevenlabs":
+			vid = self.store.elevenlabs_voice_id
+			return vid, vid
+		return self.store.narrator_voice_ar, self.store.narrator_voice_en
+
+	def _resolve_bulletin_music_filepath(
+		self,
+		report: Optional[ForecastReport],
+		raw_text: str,
+		force_morning_music: bool = False,
+	) -> Optional[str]:
+		has_alerts = False
+		try:
+			if self.alert_monitor is not None and hasattr(self.alert_monitor, "get_active_alerts"):
+				has_alerts = len(self.alert_monitor.get_active_alerts()) > 0
+		except Exception:
+			has_alerts = False
+		effective_mode = self.store.music_mode
+		if force_morning_music and effective_mode == "off":
+			effective_mode = "calm" if not has_alerts else "smart"
+		_preset, track = resolve_effective_music_track(
+			music_mode=effective_mode,
+			news_track_id=self.store.music_track_news,
+			calm_track_id=self.store.music_track_calm,
+			severe_track_id=self.store.music_track_severe,
+			report=report,
+			raw_text=raw_text,
+			has_active_alerts=has_alerts,
+		)
+		return track.filepath if track is not None else None
+
+	def _launch_neural_narration(
+		self,
+		raw_text: str,
+		report: ForecastReport,
+		title_slug: str,
+		is_extended_bulletin: bool = False,
+		force_morning_music: bool = False,
+	) -> None:
+		self._last_report_text = raw_text
+		lang_pref = self.store.report_language
+		if not self.store.narrator_enabled:
+			if ui is not None:
+				ui.message(_("Human voice narrator is disabled in settings; reading with NVDA instead."))
+				ui.message(raw_text)
+			return
+
+		snd_cat = (
+			self._weather_sound_category_for_report(report)
+			if self.store.weather_sounds_enabled
+			else None
+		)
+
+		music_filepath: Optional[str] = None
+		eff_ambience = self.store.narrator_ambience_mode
+		if is_extended_bulletin:
+			music_filepath = self._resolve_bulletin_music_filepath(
+				report,
+				raw_text,
+				force_morning_music=force_morning_music,
+			)
+			if music_filepath:
+				eff_ambience = "intro" if self.store.music_weather_intro_enabled else "none"
+
+		def _on_fallback(_err_reason: str, normalized_text: str) -> None:
+			def _speak_fallback() -> None:
+				if ui is not None:
+					ui.message(_("Neural voice service is currently unavailable; reading with NVDA instead."))
+					ui.message(normalized_text or raw_text)
+			_call_on_ui(_speak_fallback)
+
+		ar_voice, en_voice = self._active_provider_voices()
+		self.voice_narrator.narrate_text(
+			raw_text=raw_text,
+			language_pref=lang_pref,
+			arabic_voice=ar_voice,
+			english_voice=en_voice,
+			edge_arabic_voice=self.store.narrator_voice_ar,
+			edge_english_voice=self.store.narrator_voice_en,
+			rate_pct=self.store.narrator_rate_pct,
+			volume_pct=self.store.narrator_volume_pct,
+			ambience_mode=eff_ambience,
+			weather_sound_category=snd_cat,
+			weather_sound_volume=self.store.weather_sound_volume,
+			music_track_path=music_filepath,
+			music_intro_outro_enabled=self.store.music_intro_outro_enabled,
+			music_intro_volume_pct=self.store.music_intro_volume_pct,
+			music_duck_volume_pct=self.store.music_duck_volume_pct,
+			title_slug=title_slug,
+			on_fallback=_on_fallback,
+			on_notice=self._on_narrator_notice,
+		)
+
+	def _narrate_broadcast_bulletin(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		ai_active = bool(self.store.ai_analyst_enabled) and bool(self.store.gemini_api_key.strip())
+		cached_syn = (
+			None
+			if force_refresh
+			else self.client.synoptic_cache.get(loc.latitude, loc.longitude, model_id)
+		)
+		if isinstance(cached_syn, SynopticDataset) and not ai_active:
+			cached_syn.report.location_name = loc.display_name()
+			text, _html = self._compose_bulletin_outputs(
+				loc, cached_syn, allow_network_for_ai=False
+			)
+			self._launch_neural_narration(
+				text,
+				cached_syn.report,
+				title_slug=f"bulletin_{loc.name}",
+				is_extended_bulletin=True,
+			)
+			return
+
+		wait_msg = _("Preparing human-voice broadcast weather bulletin...")
+
+		def _worker() -> None:
+			try:
+				if isinstance(cached_syn, SynopticDataset):
+					dataset = cached_syn
+					dataset.report.location_name = loc.display_name()
+				else:
+					dataset = self.client.fetch_synoptic_data(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						model_id=model_id,
+						timezone=loc.timezone,
+						force_refresh=force_refresh,
+					)
+					self._record_run_snapshot_safe(dataset.report)
+				text, _html = self._compose_bulletin_outputs(
+					loc, dataset, allow_network_for_ai=True
+				)
+				_call_on_ui(
+					self._launch_neural_narration,
+					text,
+					dataset.report,
+					f"bulletin_{loc.name}",
+					True,
+				)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _narrate_current_weather(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		cached = None if force_refresh else self.client.cache.get(loc.latitude, loc.longitude, model_id)
+		if isinstance(cached, ForecastReport):
+			cached.location_name = loc.display_name()
+			spoken_script = format_current_speech(
+				report=cached,
+				units=self._unit_preferences(),
+				verbosity="detailed",
+				lang_preference=self.store.report_language,
+			)
+			self._launch_neural_narration(spoken_script, cached, title_slug=f"current_{loc.name}")
+			return
+
+		wait_msg = _("Preparing human-voice current weather report...")
+
+		def _worker() -> None:
+			try:
+				report = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				self._record_run_snapshot_safe(report)
+				spoken_script = format_current_speech(
+					report=report,
+					units=self._unit_preferences(),
+					verbosity="detailed",
+					lang_preference=self.store.report_language,
+				)
+				_call_on_ui(self._launch_neural_narration, spoken_script, report, f"current_{loc.name}")
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _deliver_morning_briefing(
+		self,
+		script_txt: str,
+		report: ForecastReport,
+		delivery_mode: str,
+	) -> None:
+		"""Delivers the automatic or previewed daily morning weather briefing on the UI thread."""
+		self._record_run_snapshot_safe(report)
+
+		def _present_on_ui() -> None:
+			self._last_report_text = script_txt
+			if delivery_mode == "nvda" or not self.store.narrator_enabled:
+				self._play_weather_sound_for_report(report)
+				if ui is not None:
+					ui.message(script_txt)
+				return
+			with_music = delivery_mode == "narrator_music"
+			self._launch_neural_narration(
+				raw_text=script_txt,
+				report=report,
+				title_slug=f"morning_{report.location_name}",
+				is_extended_bulletin=with_music,
+				force_morning_music=with_music,
+			)
+
+		_call_on_ui(_present_on_ui)
+
+	def _fetch_and_present_ensemble(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		ens_model = resolve_ensemble_model_id(self.store.ensemble_model, self.store.active_model)
+		cache_key = f"ens:{ens_model}:14"
+		cached = (
+			None
+			if force_refresh
+			else self.client.ensemble_cache.get(loc.latitude, loc.longitude, cache_key)
+		)
+		if isinstance(cached, EnsembleForecastReport):
+			cached.location_name = loc.display_name()
+			self._present_ensemble(cached)
+			return
+
+		wait_msg = _("Fetching 14-day ensemble probabilistic forecast, please wait...")
+
+		def _worker() -> None:
+			try:
+				ens_report = self.client.fetch_ensemble_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					ensemble_model_id=ens_model,
+					timezone=loc.timezone,
+					forecast_days=14,
+					force_refresh=force_refresh,
+				)
+				_call_on_ui(self._present_ensemble, ens_report)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_ensemble(self, ens_report: EnsembleForecastReport) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_ensemble_report_text(ens_report, units, lang_pref)
+		if self.store.weather_sounds_enabled:
+			cached_fc = self.client.cache.get(
+				ens_report.latitude, ens_report.longitude, self.store.active_model
+			)
+			if isinstance(cached_fc, ForecastReport):
+				self._play_weather_sound_for_report(cached_fc)
+			else:
+				wet_soon = any(d.rain_prob_1mm_pct >= 55.0 for d in ens_report.days[:3])
+				self.sound_manager.play_category(
+					"rain" if wet_soon else "cloudy",
+					volume=self.store.weather_sound_volume,
+					duration_preset=self.store.weather_sound_duration,
+				)
+		html_doc = format_ensemble_report_html(ens_report, units, lang_pref)
+		title = f"{tr('14-Day Ensemble & Probabilistic Forecast')} - {ens_report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_diff_and_climate(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		wait_msg = _("Analyzing latest model cycle changes and 10-year climate normals, please wait...")
+
+		def _worker() -> None:
+			try:
+				report = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				diff_res = self.run_snapshot_store.record_and_diff(report, self._unit_preferences())
+				climate_rep: Optional[ClimateAnomalyReport] = None
+				try:
+					climate_rep = self.client.fetch_climate_anomaly(
+						report=report,
+						climate_cache=self.climate_cache,
+						force_refresh=force_refresh,
+					)
+				except Exception:
+					climate_rep = None
+				_call_on_ui(self._present_diff_and_climate, report, diff_res, climate_rep)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_diff_and_climate(
+		self,
+		report: ForecastReport,
+		diff_res: RunDiffResult,
+		climate_rep: Optional[ClimateAnomalyReport],
+	) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_diff_and_climate_text(
+			report, diff_res, climate_rep, units, lang_pref
+		)
+		self._play_weather_sound_for_report(report)
+		html_doc = format_diff_and_climate_html(
+			report, diff_res, climate_rep, units, lang_pref
+		)
+		title = f"{tr('Run-to-Run Diff & Climate Normals')} - {report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _open_weather_qa_dialog(self) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		if WeatherQADialog is None or gui is None or wx is None:
+			return
+
+		def _ask_async(
+			question: str,
+			prev_interaction_id: Optional[str],
+			on_ok: Callable[[str, str], None],
+			on_err: Callable[[str], None],
+		) -> None:
+			tone_player = _WaitTonePlayer(enabled=self.store.play_wait_tones)
+
+			def _qa_worker() -> None:
+				tone_player.start()
+				try:
+					model_id = self.store.active_model
+					units = self._unit_preferences()
+					report = self.client.fetch_forecast(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						model_id=model_id,
+						timezone=loc.timezone,
+						force_refresh=False,
+					)
+					run_diff = self.run_snapshot_store.get_latest_diff(report, units)
+					synoptic = self.client.synoptic_cache.get(loc.latitude, loc.longitude, model_id)
+					if not isinstance(synoptic, SynopticDataset):
+						synoptic = None
+					air_q = self.client.air_quality_cache.get(loc.latitude, loc.longitude, "air_quality")
+					if not isinstance(air_q, AirQualityReport):
+						air_q = None
+					outlook = self._build_outlook_for_analyst(loc, units, fetch_if_missing=False)
+					qa_notices: List[str] = []
+
+					def _qa_status(code: str) -> None:
+						if code == "preparing_ghcn_index":
+							_call_on_ui(
+								ui.message,
+								_(
+									"Preparing global NOAA GHCN-Daily historical station index for the first time, please wait a few seconds..."
+								),
+							)
+
+					hist_day, ext_rec = resolve_historical_context_for_question(
+						question=question,
+						client=self.client,
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						timezone=loc.timezone,
+						climate_cache=self.climate_cache,
+						extreme_cache=self.extreme_records_cache,
+						ghcn_client=self.ghcn_client,
+						on_status=_qa_status,
+						notice_out=qa_notices,
+					)
+					eq_rep = resolve_earthquake_context_for_question(
+						question=question,
+						eq_client=self.earthquake_client,
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						radius_km=float(self.store.earthquake_radius_km),
+						source_mode=self.store.earthquake_source,
+						timezone_name=report.timezone,
+						utc_offset_seconds=report.utc_offset_seconds,
+					)
+					analyst = GeminiWeatherAnalyst(
+						api_key=self.store.gemini_api_key,
+						model=self.store.ai_analyst_model,
+					)
+					ans, iid = analyst.ask_question(
+						question=question,
+						report=report,
+						units=units,
+						lang_preference=self.store.report_language,
+						synoptic=synoptic,
+						outlook=outlook,
+						run_diff=run_diff,
+						air_quality=air_q,
+						historical_day=hist_day,
+						extreme_records=ext_rec,
+						previous_interaction_id=prev_interaction_id,
+						historical_notice=qa_notices[0] if qa_notices else None,
+						earthquake_report=eq_rep,
+					)
+					on_ok(ans, iid)
+				except WeatherApiError as exc:
+					on_err(self._format_api_error(exc))
+				except Exception as exc:
+					on_err(str(exc))
+				finally:
+					tone_player.stop()
+
+			threading.Thread(target=_qa_worker, daemon=True).start()
+
+		def _narrate_answer(answer_text: str) -> None:
+			cached_fc = self.client.cache.get(loc.latitude, loc.longitude, self.store.active_model)
+			if not isinstance(cached_fc, ForecastReport):
+				cached_fc = ForecastReport(
+					location_name=loc.display_name(),
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					model_id=self.store.active_model,
+					timezone=loc.timezone,
+					elevation_m=None,
+					fetched_at="",
+					current=CurrentWeather(time=""),
+					hourly=[],
+					daily=[],
+				)
+			self._launch_neural_narration(
+				raw_text=answer_text,
+				report=cached_fc,
+				title_slug=f"qa_{loc.name}",
+				is_extended_bulletin=False,
+			)
+
+		def _show_qa() -> None:
+			if self._qa_dlg is not None and self._qa_dlg.IsShown():
+				self._qa_dlg.Raise()
+				self._qa_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = WeatherQADialog(
+					parent=gui.mainFrame,
+					location_label=loc.display_name(),
+					lang_preference=self.store.report_language,
+					has_api_key=bool(self.store.gemini_api_key.strip()),
+					ask_async_fn=_ask_async,
+					narrate_answer_fn=_narrate_answer,
+					stop_narrator_fn=lambda: self.voice_narrator.stop(),
+				)
+				self._qa_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._qa_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show_qa)
+
+	def _open_travel_planner_dialog(self) -> None:
+		if TravelPlannerDialog is None or gui is None or wx is None:
+			saved = self.store.list_locations()
+			if len(saved) >= 2:
+				self._run_travel_comparison("dashboard", saved)
+			else:
+				ui.message(
+					_("Please save at least two locations first to compare cities.")
+				)
+			return
+
+		def _show_travel() -> None:
+			if self._travel_dlg is not None and self._travel_dlg.IsShown():
+				self._travel_dlg.Raise()
+				self._travel_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = TravelPlannerDialog(
+					parent=gui.mainFrame,
+					store=self.store,
+					client=self.client,
+					on_run_comparison=self._run_travel_comparison,
+				)
+				self._travel_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._travel_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show_travel)
+
+	def _run_travel_comparison(self, mode_key: str, chosen_locations: List[SavedLocation]) -> None:
+		if len(chosen_locations) < 2:
+			return
+		model_id = self.store.active_model
+		wait_msg = _("Comparing cities and analyzing travel weather conditions, please wait...")
+
+		def _worker() -> None:
+			try:
+				snapshots = fetch_city_snapshots_parallel(
+					client=self.client,
+					locations=chosen_locations,
+					model_id=model_id,
+					include_air_quality=True,
+					force_refresh=False,
+				)
+				if not snapshots:
+					_call_on_ui(
+						ui.message,
+						_("Unable to connect to the weather service. Please check your internet connection."),
+					)
+					return
+				for snap in snapshots:
+					self._record_run_snapshot_safe(snap.report)
+				comparison = build_travel_comparison(
+					cities=snapshots,
+					mode=mode_key,
+					units=self._unit_preferences(),
+				)
+				_call_on_ui(self._present_travel_comparison, comparison)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_travel_comparison(self, comparison: TravelComparisonReport) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_travel_report_text(comparison, units, lang_pref)
+		if comparison.cities:
+			target_rep = (
+				comparison.cities[1].report
+				if (comparison.mode == "route" and len(comparison.cities) >= 2)
+				else comparison.cities[0].report
+			)
+			self._play_weather_sound_for_report(target_rep)
+		html_doc = format_travel_report_html(comparison, units, lang_pref)
+		title = tr("City Comparison & Travel Weather Planner")
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_astronomy(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		cached = None if force_refresh else self.client.cache.get(loc.latitude, loc.longitude, model_id)
+		if isinstance(cached, ForecastReport):
+			cached.location_name = loc.display_name()
+			self._present_astronomy(cached)
+			return
+
+		wait_msg = _("Calculating lunar phase and night-sky observing conditions, please wait...")
+
+		def _worker() -> None:
+			try:
+				report = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				self._record_run_snapshot_safe(report)
+				_call_on_ui(self._present_astronomy, report)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _schedule_startup_update_check(self) -> None:
+		if not self.store.auto_check_updates:
+			return
+		repo = self.store.update_github_repo
+		if not repo:
+			return
+
+		def _run_startup_check() -> None:
+			res = check_github_latest_release(repo, current_version=CURRENT_ADDON_VERSION)
+			if res.status == "update_available":
+				_call_on_ui(self._present_startup_update_result, res)
+
+		timer = threading.Timer(8.0, lambda: threading.Thread(target=_run_startup_check, daemon=True).start())
+		timer.daemon = True
+		self._startup_update_timer = timer
+		timer.start()
+
+	def _present_startup_update_result(self, result: UpdateCheckResult) -> None:
+		if UpdateAvailableDialog is None or gui is None or wx is None:
+			ui.message(
+				_(
+					"A new update for Global Weather Models (v{version}) is available in Settings."
+				).format(version=result.latest_version)
+			)
+			return
+		if self._update_dlg is not None and self._update_dlg.IsShown():
+			return
+		gui.mainFrame.prePopup()
+		try:
+			dlg = UpdateAvailableDialog(gui.mainFrame, result)
+			self._update_dlg = dlg
+			dlg.ShowModal()
+			dlg.Destroy()
+			self._update_dlg = None
+		finally:
+			gui.mainFrame.postPopup()
+
+	def _fetch_and_present_radar_nowcast(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		radius_km = float(self.store.radar_radius_km)
+		cached = (
+			None
+			if force_refresh
+			else self.client.radar_cache.get(loc.latitude, loc.longitude, f"radar:{round(float(radius_km), 1)}")
+		)
+		wait_msg = _("Scanning directional radar around {location}, please wait...").format(
+			location=loc.display_name()
+		)
+
+		def _worker() -> None:
+			try:
+				rep = self.client.fetch_radar_nowcast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					timezone=loc.timezone,
+					radius_km=radius_km,
+					force_refresh=force_refresh,
+				)
+				rep.location_name = loc.display_name()
+				_call_on_ui(self._present_radar_nowcast, rep)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while scanning directional radar: {error}").format(error=str(exc)),
+				)
+
+		if isinstance(cached, RadarNowcastReport):
+			cached.location_name = loc.display_name()
+			self._present_radar_nowcast(cached)
+		else:
+			self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_radar_nowcast(self, report: RadarNowcastReport) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_radar_text(report, units, lang_pref)
+		if self.store.weather_sounds_enabled:
+			snd_cat = report.sound_category or "sunny"
+			if report.pan_azimuth_deg is not None:
+				self.sound_manager.play_panned_category(
+					snd_cat,
+					azimuth_deg=float(report.pan_azimuth_deg),
+					volume=self.store.weather_sound_volume,
+					duration_preset=self.store.weather_sound_duration,
+					fallback_category="rain",
+				)
+			else:
+				self.sound_manager.play_category(
+					snd_cat,
+					volume=self.store.weather_sound_volume,
+					duration_preset=self.store.weather_sound_duration,
+					fallback_category="sunny",
+				)
+		spoken = format_radar_spoken(report, units, lang_pref)
+		ui.message(spoken)
+		html_doc = format_radar_html(report, units, lang_pref)
+		title = f"{tr('Directional Weather Radar')} - {report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_activity_indexes(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		cached_fc = None if force_refresh else self.client.cache.get(loc.latitude, loc.longitude, model_id)
+		cached_aq = (
+			None
+			if force_refresh
+			else self.client.air_quality_cache.get(loc.latitude, loc.longitude, "air_quality")
+		)
+		wait_msg = _("Calculating daily activity indexes for {location}, please wait...").format(
+			location=loc.display_name()
+		)
+
+		def _worker() -> None:
+			try:
+				fc_rep = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				aq_rep: Optional[AirQualityReport] = None
+				try:
+					aq_rep = self.client.fetch_air_quality(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						timezone=loc.timezone,
+						force_refresh=force_refresh,
+					)
+				except Exception:
+					aq_rep = None
+				fc_rep.location_name = loc.display_name()
+				act_rep = compute_activity_indexes(fc_rep, aq_rep)
+				_call_on_ui(self._present_activity_indexes, act_rep)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while computing activity indexes: {error}").format(error=str(exc)),
+				)
+
+		if isinstance(cached_fc, ForecastReport) and isinstance(cached_aq, AirQualityReport):
+			cached_fc.location_name = loc.display_name()
+			self._present_activity_indexes(compute_activity_indexes(cached_fc, cached_aq))
+		else:
+			self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_activity_indexes(self, report: ActivityIndexesReport) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_activity_indexes_text(report, units, lang_pref)
+		brief = format_activity_indexes_brief_summary(
+			report,
+			enabled_keys=self.store.activity_indexes_in_reports or ["driving", "respiratory", "outdoor"],
+			lang_preference=lang_pref,
+		)
+		if brief:
+			ui.message(brief)
+		html_doc = format_activity_indexes_html(report, units, lang_pref)
+		title = f"{tr('Daily Activity Indexes')} - {report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _execute_hub_action(self, action_id: str) -> None:
+		dispatch: Dict[str, Callable[[], None]] = {
+			"speak_weather": lambda: self._fetch_and_present_weather(full_report=False, force_refresh=False),
+			"detailed_report": lambda: self._fetch_and_present_weather(full_report=True, force_refresh=False),
+			"weekly_outlook": lambda: self._fetch_and_present_weekly_outlook(force_refresh=False),
+			"ensemble_forecast": lambda: self._fetch_and_present_ensemble(force_refresh=False),
+			"compare_models": lambda: self._fetch_and_compare_models(force_refresh=False),
+			"run_diff_climate": lambda: self._fetch_and_present_diff_and_climate(force_refresh=False),
+			"radar_nowcast": lambda: self._fetch_and_present_radar_nowcast(force_refresh=False),
+			"activity_indexes": lambda: self._fetch_and_present_activity_indexes(force_refresh=False),
+			"air_quality": lambda: self._fetch_and_present_air_quality(force_refresh=False),
+			"marine_weather": lambda: self._fetch_and_present_marine(force_refresh=False),
+			"astronomy_report": lambda: self._fetch_and_present_astronomy(force_refresh=False),
+			"severe_alerts": lambda: self._check_and_present_severe_alerts(force_refresh=False),
+			"earthquake_monitor": self._open_earthquake_dialog,
+			"weather_bulletin": lambda: self._fetch_and_present_bulletin(force_refresh=False),
+			"narrate_bulletin": lambda: self._narrate_broadcast_bulletin(force_refresh=False),
+			"narrate_current": lambda: self._narrate_current_weather(force_refresh=False),
+			"weather_qa": self._open_weather_qa_dialog,
+			"sonification": self._open_sonification_dialog,
+			"pause_narrator": lambda: self.script_toggleNarratorPause(None),
+			"stop_sound": lambda: self.script_stopWeatherSound(None),
+			"save_mp3": self._prompt_and_save_last_narration_mp3,
+			"toggle_sounds": lambda: self.script_toggleWeatherSounds(None),
+			"historical_archive": self._open_historical_archive_dialog,
+			"travel_planner": self._open_travel_planner_dialog,
+			"manage_locations": self._open_manager_dialog,
+			"cycle_model": lambda: self.script_cycleWeatherModel(None),
+			"force_refresh": lambda: self._fetch_and_present_weather(full_report=False, force_refresh=True),
+			"copy_last_report": self._copy_last_or_active_report,
+			"open_settings": self._open_settings_panel,
+		}
+		fn = dispatch.get(action_id)
+		if fn is not None:
+			fn()
+
+	def _open_command_hub_dialog(self) -> None:
+		if WeatherCommandHubDialog is None or gui is None or wx is None:
+			self._open_manager_dialog()
+			return
+
+		def _show_hub() -> None:
+			if self._hub_dlg is not None and self._hub_dlg.IsShown():
+				self._hub_dlg.Raise()
+				self._hub_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = WeatherCommandHubDialog(
+					parent=gui.mainFrame,
+					store=self.store,
+					on_execute_action=self._execute_hub_action,
+					on_open_settings=self._open_settings_panel,
+				)
+				self._hub_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._hub_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show_hub)
+
+	def _format_earthquake_error(self, error: EarthquakeApiError) -> str:
+		if error.kind == "timeout":
+			return _("Earthquake service request timed out. Please check your internet connection.")
+		if error.kind == "network":
+			return _("Unable to reach the earthquake monitoring service. Please check your internet connection.")
+		if error.kind == "http":
+			return _("Earthquake service returned an HTTP error ({detail}).").format(detail=str(error))
+		return _("Failed to retrieve earthquake data: {detail}").format(detail=str(error))
+
+	def _open_earthquake_dialog(self) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		if EarthquakeMonitorDialog is None or gui is None or wx is None:
+			self._fetch_and_present_earthquakes(loc, mode="nearby_7d", force_refresh=False)
+			return
+
+		def _show_eq() -> None:
+			if self._earthquake_dlg is not None and self._earthquake_dlg.IsShown():
+				self._earthquake_dlg.Raise()
+				self._earthquake_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = EarthquakeMonitorDialog(
+					parent=gui.mainFrame,
+					location_label=loc.display_name(),
+					radius_km=self.store.earthquake_radius_km,
+					source_mode=self.store.earthquake_source,
+					on_view_report=lambda mode_key: self._fetch_and_present_earthquakes(
+						loc, mode=mode_key, force_refresh=False
+					),
+				)
+				self._earthquake_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._earthquake_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show_eq)
+
+	def _fetch_and_present_earthquakes(
+		self,
+		loc: SavedLocation,
+		mode: str = "nearby_7d",
+		force_refresh: bool = False,
+	) -> None:
+		radius_km = float(self.store.earthquake_radius_km)
+		source_mode = self.store.earthquake_source
+		wait_msg = _("Fetching seismic monitoring data from USGS and EMSC, please wait...")
+
+		def _worker() -> None:
+			try:
+				cached_fc = self.client.cache.get(loc.latitude, loc.longitude, self.store.active_model)
+				tz_name = cached_fc.timezone if isinstance(cached_fc, ForecastReport) else loc.timezone
+				utc_off = cached_fc.utc_offset_seconds if isinstance(cached_fc, ForecastReport) else None
+				if mode == "nearby_30d":
+					rep = self.earthquake_client.fetch_nearby(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						radius_km=radius_km,
+						min_magnitude=2.0,
+						days=30,
+						source_mode=source_mode,
+						timezone_name=tz_name,
+						utc_offset_seconds=utc_off,
+						force_refresh=force_refresh,
+					)
+				elif mode == "global_24h":
+					rep = self.earthquake_client.fetch_global_significant(
+						location_name=loc.display_name(),
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						min_magnitude=5.0,
+						days=1,
+						source_mode=source_mode,
+						timezone_name=tz_name,
+						utc_offset_seconds=utc_off,
+						force_refresh=force_refresh,
+					)
+				elif mode == "global_7d":
+					rep = self.earthquake_client.fetch_global_significant(
+						location_name=loc.display_name(),
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						min_magnitude=5.0,
+						days=7,
+						source_mode=source_mode,
+						timezone_name=tz_name,
+						utc_offset_seconds=utc_off,
+						force_refresh=force_refresh,
+					)
+				elif mode == "historical":
+					rep = self.earthquake_client.fetch_historical_archive(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						radius_km=radius_km,
+						min_magnitude=5.0,
+						start_date="1900-01-01",
+						timezone_name=tz_name,
+						utc_offset_seconds=utc_off,
+						force_refresh=force_refresh,
+					)
+				else:
+					rep = self.earthquake_client.fetch_nearby(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						radius_km=radius_km,
+						min_magnitude=2.0,
+						days=7,
+						source_mode=source_mode,
+						timezone_name=tz_name,
+						utc_offset_seconds=utc_off,
+						force_refresh=force_refresh,
+					)
+				_call_on_ui(self._present_earthquakes, rep)
+			except EarthquakeApiError as exc:
+				_call_on_ui(ui.message, self._format_earthquake_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching earthquake data: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_earthquakes(self, report: EarthquakeReport) -> None:
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_earthquake_text(report, lang_pref)
+		if self.store.weather_sounds_enabled and report.events:
+			played = self.sound_manager.play_category(
+				"earthquake",
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+				fallback_category="alert",
+			)
+			if not played:
+				_safe_beep(220, 120)
+		spoken = format_earthquake_spoken_summary(report, lang_pref)
+		ui.message(spoken)
+		html_doc = format_earthquake_html(report, lang_pref)
+		title = f"{tr('Earthquake Monitor')} - {report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _present_astronomy(self, report: ForecastReport) -> None:
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		astro: AstronomyReport = build_astronomy_report(report)
+		self._last_report_text = format_astronomy_report_text(astro, lang_pref)
+		if self.store.weather_sounds_enabled:
+			fallback_cat = "clear_night" if astro.night_sky.score_out_of_100 >= 60 else "cloudy"
+			self.sound_manager.play_category(
+				"astronomy",
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+				fallback_category=fallback_cat,
+			)
+		html_doc = format_astronomy_report_html(astro, lang_pref)
+		title = f"{tr('Astronomy, Moon Phase & Night-Sky Report')} - {report.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _stub_report_for_location(self, loc: SavedLocation, weather_code: Optional[int] = None) -> ForecastReport:
+		cached_fc = self.client.cache.get(loc.latitude, loc.longitude, self.store.active_model)
+		if isinstance(cached_fc, ForecastReport):
+			return cached_fc
+		return ForecastReport(
+			location_name=loc.display_name(),
+			latitude=loc.latitude,
+			longitude=loc.longitude,
+			model_id=self.store.active_model,
+			timezone=loc.timezone,
+			elevation_m=None,
+			fetched_at="",
+			current=CurrentWeather(time="", weather_code=weather_code, is_day=True),
+			hourly=[],
+			daily=[],
+		)
+
+	def _fetch_and_present_historical_day(
+		self,
+		loc: SavedLocation,
+		target_date_iso: str,
+		narrate_only: bool = False,
+		event_hint: Optional[str] = None,
+	) -> None:
+		try:
+			is_pre_1940 = int(target_date_iso[:4]) < ERA5_MIN_YEAR
+		except Exception:
+			is_pre_1940 = False
+
+		wait_msg = (
+			_("Searching pre-1940 NOAA GHCN-Daily historical station archive for {date}, please wait...").format(
+				date=target_date_iso
+			)
+			if is_pre_1940
+			else _("Fetching historical weather archive for {date}, please wait...").format(
+				date=target_date_iso
+			)
+		)
+
+		def _on_ghcn_status(code: str) -> None:
+			if code == "preparing_ghcn_index":
+				_call_on_ui(
+					ui.message,
+					_(
+						"Preparing global NOAA GHCN-Daily historical station index for the first time, please wait a few seconds..."
+					),
+				)
+
+		def _worker() -> None:
+			try:
+				if is_pre_1940:
+					hist_rep: HistoricalDayReport = self.ghcn_client.fetch_pre1940_day(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						target_date=target_date_iso,
+						timezone=loc.timezone,
+						on_status=_on_ghcn_status,
+						force_refresh=False,
+					)
+				else:
+					hist_rep = self.client.fetch_historical_day(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						target_date=target_date_iso,
+						timezone=loc.timezone,
+						climate_cache=self.climate_cache,
+						force_refresh=False,
+						include_cause=True,
+						event_hint=event_hint,
+					)
+					enrich_historical_day_cause_with_fallback(
+						report=hist_rep,
+						units=self._unit_preferences(),
+						lang_preference=self.store.report_language,
+						ai_enabled=bool(self.store.ai_analyst_enabled),
+						api_key=self.store.gemini_api_key,
+						ai_model=self.store.ai_analyst_model,
+					)
+				if narrate_only:
+					script_txt = format_historical_day_narration(
+						hist_rep,
+						self._unit_preferences(),
+						self.store.report_language,
+					)
+					stub_fc = self._stub_report_for_location(loc, weather_code=hist_rep.weather_code)
+					_call_on_ui(
+						self._launch_neural_narration,
+						script_txt,
+						stub_fc,
+						f"historical_{loc.name}_{hist_rep.date}",
+						False,
+					)
+				else:
+					_call_on_ui(self._present_historical_day, loc, hist_rep)
+			except GhcnNoDataError as exc:
+				_call_on_ui(
+					ui.message,
+					_(
+						"No NOAA GHCN-Daily historical station within {km} km has recorded observations for {location} on {date}."
+					).format(
+						km=int(exc.max_distance_km),
+						location=loc.display_name(),
+						date=exc.target_date,
+					),
+				)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_historical_day(self, loc: SavedLocation, hist_rep: HistoricalDayReport) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_historical_day_text(hist_rep, units, lang_pref)
+		if self.store.weather_sounds_enabled:
+			hist_cat = select_historical_sound(self.sound_manager.sounds_dir)
+			played_hist = bool(
+				hist_cat
+				and self.sound_manager.play_category(
+					hist_cat,
+					volume=self.store.weather_sound_volume,
+					duration_preset=self.store.weather_sound_duration,
+				)
+			)
+			if not played_hist:
+				self.sound_manager.play_for_weather(
+					weather_code=hist_rep.weather_code,
+					is_day=True,
+					wind_speed_kmh=hist_rep.wind_max_kmh,
+					wind_threshold_kmh=float(self.store.wind_sound_threshold_kmh),
+					volume=self.store.weather_sound_volume,
+					duration_preset=self.store.weather_sound_duration,
+					enabled=True,
+				)
+		html_doc = format_historical_day_html(hist_rep, units, lang_pref)
+		title = f"{tr('Historical Weather Archive')} ({hist_rep.date}) - {hist_rep.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_extreme_records(
+		self,
+		loc: SavedLocation,
+		force_refresh: bool = False,
+		narrate_only: bool = False,
+	) -> None:
+		cached = (
+			None
+			if force_refresh
+			else self.extreme_records_cache.get(loc.latitude, loc.longitude, location_name=loc.display_name())
+		)
+		if isinstance(cached, CityExtremeRecords) and (narrate_only or cached.top_record_causes):
+			if narrate_only:
+				script_txt = format_extreme_records_narration(
+					cached,
+					self._unit_preferences(),
+					self.store.report_language,
+				)
+				self._launch_neural_narration(
+					script_txt,
+					self._stub_report_for_location(loc),
+					title_slug=f"extremes_{loc.name}",
+					is_extended_bulletin=False,
+				)
+			else:
+				self._present_extreme_records(cached)
+			return
+
+		wait_msg = _(
+			"Analyzing multi-decade historical extreme weather records since 1940 and their synoptic causes, please wait..."
+		)
+
+		def _worker() -> None:
+			try:
+				records: CityExtremeRecords = self.client.fetch_city_extreme_records(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					timezone=loc.timezone,
+					extreme_cache=self.extreme_records_cache,
+					force_refresh=force_refresh,
+					include_top_causes=True,
+				)
+				if narrate_only:
+					script_txt = format_extreme_records_narration(
+						records,
+						self._unit_preferences(),
+						self.store.report_language,
+					)
+					_call_on_ui(
+						self._launch_neural_narration,
+						script_txt,
+						self._stub_report_for_location(loc),
+						f"extremes_{loc.name}",
+						False,
+					)
+				else:
+					_call_on_ui(self._present_extreme_records, records)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_extreme_records(self, records: CityExtremeRecords) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		tr, _lang = get_translator(lang_pref)
+		self._last_report_text = format_extreme_records_text(records, units, lang_pref)
+		if self.store.weather_sounds_enabled:
+			hist_cat = select_historical_sound(self.sound_manager.sounds_dir) or "windy"
+			self.sound_manager.play_category(
+				hist_cat,
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+				fallback_category="windy",
+			)
+		html_doc = format_extreme_records_html(records, units, lang_pref)
+		title = f"{tr('Historical Extreme Weather Records Since 1940')} - {records.location_name}"
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _open_historical_archive_dialog(self) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		cached_ext = self.extreme_records_cache.get(
+			loc.latitude, loc.longitude, location_name=loc.display_name()
+		)
+		if HistoricalWeatherDialog is None or gui is None or wx is None:
+			self._fetch_and_present_historical_day(
+				loc,
+				latest_available_archive_date().isoformat(),
+				narrate_only=False,
+			)
+			return
+
+		def _show_hist() -> None:
+			if self._historical_dlg is not None and self._historical_dlg.IsShown():
+				self._historical_dlg.Raise()
+				self._historical_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = HistoricalWeatherDialog(
+					parent=gui.mainFrame,
+					location_label=loc.display_name(),
+					on_view_day=lambda iso: self._fetch_and_present_historical_day(loc, iso, narrate_only=False),
+					on_narrate_day=lambda iso: self._fetch_and_present_historical_day(loc, iso, narrate_only=True),
+					on_view_extremes=lambda force: self._fetch_and_present_extreme_records(
+						loc, force_refresh=force, narrate_only=False
+					),
+					on_narrate_extremes=lambda: self._fetch_and_present_extreme_records(
+						loc, force_refresh=False, narrate_only=True
+					),
+					on_stop_audio=lambda: self.voice_narrator.stop(),
+					cached_extremes=cached_ext,
+					on_inspect_extreme=lambda iso, hint: self._fetch_and_present_historical_day(
+						loc, iso, narrate_only=False, event_hint=hint
+					),
+				)
+				self._historical_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._historical_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show_hist)
+
+	def _prompt_and_save_last_narration_mp3(self) -> None:
+		if not self.voice_narrator.has_exportable_narration:
+			if ui is not None:
+				ui.message(
+					_(
+						"No narrated weather bulletin yet. Press NVDA+W then V to listen to a bulletin first."
+					)
+				)
+			return
+
+		if wx is None or gui is None or not hasattr(wx, "FileDialog"):
+			return
+
+		def _show_save_dlg() -> None:
+			raw_slug = self.voice_narrator.last_title_slug or "weather_bulletin"
+			safe_slug = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in raw_slug).strip("_") or "weather_bulletin"
+
+			last_music = self.voice_narrator.last_music_track_path
+			fallback_music = last_music or self._resolve_bulletin_music_filepath(None, self._last_report_text)
+			export_with_music = False
+
+			gui.mainFrame.prePopup()
+			try:
+				if fallback_music and hasattr(wx, "SingleChoiceDialog"):
+					mode_choices = [
+						_("Full broadcast bulletin mixed with background music (WAV)"),
+						_("Narrator voice only (without background music)"),
+					]
+					mode_dlg = wx.SingleChoiceDialog(
+						gui.mainFrame,
+						_("Choose how you would like to export the narrated weather bulletin:"),
+						_("Export Weather Bulletin Audio"),
+						mode_choices,
+					)
+					mode_dlg.SetSelection(0 if last_music else 1)
+					try:
+						if mode_dlg.ShowModal() != wx.ID_OK:
+							return
+						export_with_music = mode_dlg.GetSelection() == 0
+					finally:
+						mode_dlg.Destroy()
+
+				audio_ext = "wav" if export_with_music else self.voice_narrator.last_audio_extension
+				is_wav = audio_ext == "wav"
+				dlg_title = _("Save Weather Narration as WAV") if is_wav else _("Save Weather Narration as MP3")
+				wildcard = _("WAV Audio (*.wav)|*.wav") if is_wav else _("MP3 Audio (*.mp3)|*.mp3")
+				suffix_slug = f"{safe_slug}_broadcast_mix" if export_with_music else safe_slug
+
+				dlg = wx.FileDialog(
+					gui.mainFrame,
+					message=dlg_title,
+					defaultFile=f"{suffix_slug}.{audio_ext}",
+					wildcard=wildcard,
+					style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
+				)
+				try:
+					if dlg.ShowModal() != wx.ID_OK:
+						return
+					dest_path = dlg.GetPath()
+				finally:
+					dlg.Destroy()
+			finally:
+				gui.mainFrame.postPopup()
+
+			if not dest_path:
+				return
+			if not dest_path.lower().endswith(f".{audio_ext}"):
+				dest_path += f".{audio_ext}"
+
+			def _export_worker() -> None:
+				try:
+					if export_with_music and fallback_music:
+						saved = self.voice_narrator.export_last_broadcast_mix(
+							dest_path,
+							music_track_path=fallback_music,
+							intro_outro_enabled=self.store.music_intro_outro_enabled,
+							intro_volume_pct=self.store.music_intro_volume_pct,
+							duck_volume_pct=self.store.music_duck_volume_pct,
+						)
+					else:
+						saved = self.voice_narrator.export_last_mp3(dest_path)
+					saved_msg = (
+						_("Weather narration saved as WAV: {path}").format(path=saved)
+						if saved.lower().endswith(".wav")
+						else _("Weather narration saved as MP3: {path}").format(path=saved)
+					)
+					_call_on_ui(ui.message, saved_msg)
+				except Exception as exc:
+					err_msg = (
+						_("Failed to save WAV file: {error}").format(error=str(exc))
+						if is_wav
+						else _("Failed to save MP3 file: {error}").format(error=str(exc))
+					)
+					_call_on_ui(ui.message, err_msg)
+
+			wait_msg = (
+				_("Mixing and saving full broadcast audio bulletin...")
+				if export_with_music
+				else (_("Saving WAV audio bulletin...") if is_wav else _("Saving MP3 audio bulletin..."))
+			)
+			self._run_async(_export_worker, announce_fetching=wait_msg)
+
+		wx.CallAfter(_show_save_dlg)
+
+	def _open_settings_panel(self) -> None:
+		try:
+			gui.mainFrame.popupSettingsDialog(
+				settingsDialogs.NVDASettingsDialog,
+				GlobalWeatherSettingsPanel,
+			)
+		except AttributeError:
+			gui.mainFrame._popupSettingsDialog(
+				settingsDialogs.NVDASettingsDialog,
+				GlobalWeatherSettingsPanel,
+			)
+
+	def _open_manager_dialog(self) -> None:
+		def _show() -> None:
+			if self._manager_dlg is not None and self._manager_dlg.IsShown():
+				self._manager_dlg.Raise()
+				self._manager_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = WeatherManagerDialog(
+					parent=gui.mainFrame,
+					store=self.store,
+					client=self.client,
+					on_speak_weather=lambda: self._fetch_and_present_weather(full_report=False),
+					on_show_full_report=lambda: self._fetch_and_present_weather(full_report=True),
+					on_compare_models=lambda: self._fetch_and_compare_models(force_refresh=False),
+					on_copy_report=self._copy_last_or_active_report,
+					on_force_refresh=lambda: self._fetch_and_present_weather(
+						full_report=False, force_refresh=True
+					),
+					on_open_settings=self._open_settings_panel,
+					on_show_bulletin=lambda: self._fetch_and_present_bulletin(force_refresh=False),
+					on_show_weekly_outlook=lambda: self._fetch_and_present_weekly_outlook(force_refresh=False),
+					on_show_air_quality=lambda: self._fetch_and_present_air_quality(force_refresh=False),
+					on_show_marine=lambda: self._fetch_and_present_marine(force_refresh=False),
+					on_show_alerts=lambda: self._check_and_present_severe_alerts(force_refresh=False),
+					on_open_sonification=self._open_sonification_dialog,
+					on_narrate_bulletin=lambda: self._narrate_broadcast_bulletin(force_refresh=False),
+					on_save_mp3=self._prompt_and_save_last_narration_mp3,
+				)
+				self._manager_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._manager_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show)
+
+	# --- Input Gestures & Assignable Scripts ---
+
+	@_weather_script(
+		# Translators: Input help message for NVDA+W command layer entry shortcut.
+		description=_(
+			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive since 1940, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+		),
+		gesture="kb:NVDA+w",
+	)
+	def script_activateCommandLayer(self, gesture: Any) -> None:
+		self._activate_layer()
+
+	@_weather_script(
+		# Translators: Input help message for Earthquake Monitor & Seismic Archive.
+		description=_(
+			"Opens the Earthquake Monitor (USGS & EMSC) for nearby tremors, major global earthquakes, tsunami flags, and historical archive since 1900."
+		),
+	)
+	def script_openEarthquakeMonitor(self, gesture: Any) -> None:
+		self._open_earthquake_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for opening the Unified Command Hub.
+		description=_(
+			"Opens the Unified Weather Command Hub with instant Arabic/English search across all tools and reports."
+		),
+	)
+	def script_openCommandHub(self, gesture: Any) -> None:
+		self._open_command_hub_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for Directional Weather Radar Nowcast.
+		description=_(
+			"Scans the 8 compass directions (~40 km) around the active location for rain or storms with stereo audio direction and arrival ETA."
+		),
+	)
+	def script_showRadarNowcast(self, gesture: Any) -> None:
+		self._fetch_and_present_radar_nowcast(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for Daily Activity Indexes report.
+		description=_(
+			"Calculates and displays 0-100 scores for Road Driving, Allergy & Respiratory Comfort, and Outdoor Sports for today and tomorrow."
+		),
+	)
+	def script_showActivityIndexes(self, gesture: Any) -> None:
+		self._fetch_and_present_activity_indexes(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for speaking current weather.
+		description=_("Speaks current weather for the active location and model with accompanying weather sound."),
+	)
+	def script_speakCurrentWeather(self, gesture: Any) -> None:
+		self._fetch_and_present_weather(full_report=False, force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for generating the detailed broadcast weather bulletin.
+		description=_(
+			"Generates a detailed broadcast-style weather bulletin explaining pressure systems and atmospheric causes in Browse Mode."
+		),
+	)
+	def script_showWeatherBulletin(self, gesture: Any) -> None:
+		self._fetch_and_present_bulletin(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for listening to the detailed broadcast weather bulletin with human neural voice.
+		description=_(
+			"Narrates the detailed broadcast weather bulletin aloud using an online human neural announcer voice."
+		),
+	)
+	def script_narrateWeatherBulletin(self, gesture: Any) -> None:
+		self._narrate_broadcast_bulletin(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for listening to current weather conditions with human neural voice.
+		description=_(
+			"Narrates current weather conditions for the active location using an online human neural announcer voice."
+		),
+	)
+	def script_narrateCurrentWeather(self, gesture: Any) -> None:
+		self._narrate_current_weather(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for pausing or resuming the human neural weather narrator.
+		description=_("Pauses or resumes the human neural voice weather narrator."),
+	)
+	def script_toggleNarratorPause(self, gesture: Any) -> None:
+		state = self.voice_narrator.toggle_pause()
+		if state is True:
+			ui.message(_("Narrator paused."))
+		elif state is None:
+			ui.message(_("No active weather narration to pause."))
+
+	@_weather_script(
+		# Translators: Input help message for saving the latest human-voice weather bulletin as an MP3 file.
+		description=_("Saves the last human-voice narrated weather bulletin as an MP3 audio file."),
+	)
+	def script_saveLastNarrationMp3(self, gesture: Any) -> None:
+		self._prompt_and_save_last_narration_mp3()
+
+	@_weather_script(
+		# Translators: Input help message for displaying the 7-day global models outlook.
+		description=_(
+			"Displays the 7-day global weather models outlook with automatic event detection and model consensus in Browse Mode."
+		),
+	)
+	def script_showWeeklyOutlook(self, gesture: Any) -> None:
+		self._fetch_and_present_weekly_outlook(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for displaying air quality and desert dust forecast.
+		description=_(
+			"Displays the air quality index, PM2.5/PM10 particulates, and 48-hour dust storm forecast in Browse Mode."
+		),
+	)
+	def script_showAirQuality(self, gesture: Any) -> None:
+		self._fetch_and_present_air_quality(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for displaying marine weather and Douglas sea state bulletin.
+		description=_(
+			"Displays the marine weather bulletin, wave heights, swell, and Douglas Sea Scale state in Browse Mode."
+		),
+	)
+	def script_showMarineWeather(self, gesture: Any) -> None:
+		self._fetch_and_present_marine(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for checking active severe weather and dust alerts.
+		description=_(
+			"Scans and displays active severe weather, pressure drop, wind, thunderstorm, and dust storm alerts."
+		),
+	)
+	def script_checkSevereAlerts(self, gesture: Any) -> None:
+		self._check_and_present_severe_alerts(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for opening the audio sonification dialog.
+		description=_(
+			"Opens the Audio Sonification dialog to listen to temperature, pressure, rain, and dust curves musically."
+		),
+	)
+	def script_openSonificationDialog(self, gesture: Any) -> None:
+		self._open_sonification_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for displaying 14-day ensemble probabilistic forecast.
+		description=_(
+			"Displays the 14-day ensemble probabilistic forecast with member agreement percentages and temperature spread in Browse Mode."
+		),
+	)
+	def script_showEnsembleForecast(self, gesture: Any) -> None:
+		self._fetch_and_present_ensemble(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for displaying run-to-run model changes and 10-year climate anomaly.
+		description=_(
+			"Displays latest NWP run-to-run forecast changes and 10-year historical climate normal anomaly in Browse Mode."
+		),
+	)
+	def script_showRunDiffAndClimate(self, gesture: Any) -> None:
+		self._fetch_and_present_diff_and_climate(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for opening interactive Gemini Weather Q&A dialog.
+		description=_(
+			"Opens the interactive Ask About Weather (Gemini AI) dialog to ask natural-language questions about the active location."
+		),
+	)
+	def script_openWeatherQADialog(self, gesture: Any) -> None:
+		self._open_weather_qa_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for opening City Comparison and Travel Weather Planner dialog.
+		description=_(
+			"Opens the City Comparison and Travel Weather Planner dialog to compare routes or all saved locations."
+		),
+	)
+	def script_openTravelPlannerDialog(self, gesture: Any) -> None:
+		self._open_travel_planner_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for displaying Astronomy, Moon Phase, and Night-Sky Observing report.
+		description=_(
+			"Displays the Astronomy, Moon Distance, Hijri Date, Solar/Lunar Eclipses, and Night-Sky Observing Quality report in Browse Mode."
+		),
+	)
+	def script_showAstronomyReport(self, gesture: Any) -> None:
+		self._fetch_and_present_astronomy(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for opening Historical Weather Archive dialog.
+		description=_(
+			"Opens the Historical Weather Archive dialog (ERA5 since 1940 with synoptic cause analysis, pre-1940 NOAA GHCN-Daily station records, and city extreme records)."
+		),
+	)
+	def script_openHistoricalArchiveDialog(self, gesture: Any) -> None:
+		self._open_historical_archive_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for opening the detailed forecast report.
+		description=_("Opens the detailed hourly and 7-day forecast report in Browse Mode."),
+	)
+	def script_showDetailedReport(self, gesture: Any) -> None:
+		self._fetch_and_present_weather(full_report=True, force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for opening the locations manager dialog.
+		description=_("Opens the Global Weather Models manager to search and manage saved locations."),
+	)
+	def script_openLocationsDialog(self, gesture: Any) -> None:
+		self._open_manager_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for cycling global weather models.
+		description=_("Cycles through global numerical weather prediction (NWP) models and announces the active model."),
+	)
+	def script_cycleWeatherModel(self, gesture: Any) -> None:
+		new_model = self.store.cycle_model(step=1)
+		tr, _lang = get_translator(self.store.report_language)
+		ui.message(
+			_("Active weather model: {model}.").format(model=get_model_label(new_model, tr))
+		)
+
+	@_weather_script(
+		# Translators: Input help message for comparing global weather models.
+		description=_("Compares global weather models side-by-side for the active location in Browse Mode."),
+	)
+	def script_compareModels(self, gesture: Any) -> None:
+		self._fetch_and_compare_models(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for switching to previous saved location.
+		description=_("Switches to the previous saved location."),
+	)
+	def script_previousLocation(self, gesture: Any) -> None:
+		loc = self.store.cycle_location(step=-1)
+		if loc is None:
+			ui.message(_("No saved locations yet. Press NVDA+W then L to search and add a location."))
+			return
+		ui.message(_("Active location: {location}.").format(location=loc.display_name()))
+
+	@_weather_script(
+		# Translators: Input help message for switching to next saved location.
+		description=_("Switches to the next saved location."),
+	)
+	def script_nextLocation(self, gesture: Any) -> None:
+		loc = self.store.cycle_location(step=1)
+		if loc is None:
+			ui.message(_("No saved locations yet. Press NVDA+W then L to search and add a location."))
+			return
+		ui.message(_("Active location: {location}.").format(location=loc.display_name()))
+
+	@_weather_script(
+		# Translators: Input help message for forcing immediate weather refresh.
+		description=_("Forces an immediate weather data refresh bypassing the 10-minute cache."),
+	)
+	def script_forceRefresh(self, gesture: Any) -> None:
+		self._fetch_and_present_weather(full_report=False, force_refresh=True)
+
+	@_weather_script(
+		# Translators: Input help message for toggling weather sound effects.
+		description=_("Toggles accompanying weather sound effects on or off."),
+	)
+	def script_toggleWeatherSounds(self, gesture: Any) -> None:
+		enabled = self.store.toggle_weather_sounds()
+		if enabled:
+			self.sound_manager.play_category(
+				"sunny",
+				volume=self.store.weather_sound_volume,
+				duration_preset="short",
+			)
+			ui.message(_("Weather sound effects enabled."))
+		else:
+			self.sound_manager.stop()
+			ui.message(_("Weather sound effects disabled."))
+
+	@_weather_script(
+		# Translators: Input help message for immediately stopping active weather sound playback.
+		description=_(
+			"Immediately stops any currently playing human voice narrator, weather sound effect, or audio sonification curve."
+		),
+	)
+	def script_stopWeatherSound(self, gesture: Any) -> None:
+		stopped_narrator = self.voice_narrator.stop()
+		stopped_sound = self.sonification_player.stop()
+		if stopped_narrator or stopped_sound:
+			ui.message(_("Weather sound stopped."))
+		else:
+			ui.message(_("No weather sound is currently playing."))
+
+	@_weather_script(
+		# Translators: Input help message for announcing command layer help.
+		description=_("Announces the list of single-key commands available after pressing NVDA+W."),
+	)
+	def script_announceLayerHelp(self, gesture: Any) -> None:
+		ui.message(
+			_(
+				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive (pre-1940 NOAA GHCN, ERA5 cause analysis, and extreme records), A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+			)
+		)
+
+	@_weather_script(
+		# Translators: Input help message for copying the latest report to clipboard.
+		description=_("Copies the latest weather or model comparison report to the clipboard."),
+	)
+	def script_copyLastReport(self, gesture: Any) -> None:
+		self._copy_last_or_active_report()
+
+
+if not HAS_NVDA_RUNTIME:
+	GlobalPlugin = _ActiveGlobalPlugin
+elif _is_secure_mode():
+	GlobalPlugin = globalPluginHandler.GlobalPlugin
+else:
+	GlobalPlugin = _ActiveGlobalPlugin

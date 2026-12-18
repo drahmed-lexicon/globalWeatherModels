@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Global Weather Models - NVDA Add-on User Guide (v2.1.0)</title>
+<style>
+body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.6; max-width: 960px; margin: 2em auto; padding: 0 1em; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+th, td { border: 1px solid #888; padding: 0.5em 0.75em; text-align: left; }
+th { background: #f2f2f2; }
+kbd { background: #eee; border: 1px solid #bbb; border-radius: 3px; padding: 0.1em 0.45em; font-family: monospace; }
+code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Global Weather Models for NVDA — Version 2.1.0</h1>
+<p>
+<strong>Global Weather Models</strong> is a comprehensive numerical weather prediction (NWP), dual-source earthquake monitor, directional audio radar, multi-century climate archive, marine, astronomy, and broadcast journalism workstation for <strong>NVDA</strong>—featuring a <strong>multi-provider AI &amp; neural human weather announcer</strong> (<strong>Microsoft Edge Neural TTS</strong> free, <strong>Google Gemini 3.8 TTS</strong>, or <strong>ElevenLabs</strong>) backed by a <strong>44.1/48 kHz Stereo Broadcast Music Layer</strong>.
+</p>
+
+<h2>What's New in Version 2.1.0</h2>
+<ul>
+<li><strong>Dual-Source Global &amp; Local Earthquake Monitor (<kbd>NVDA+W</kbd>, <kbd>Shift+E</kbd>):</strong>
+  <ul>
+    <li>Fetches real-time seismicity without API keys from <strong>USGS Earthquake API</strong> (global events, tsunami flags, MMI intensity) and <strong>EMSC SeismicPortal</strong> (fast coverage across the Middle East, Mediterranean &amp; Europe) with smart spatiotemporal deduplication (<code>&le; 120s</code>, <code>&le; 50 km</code>, <code>&le; 0.5 mag</code>).</li>
+    <li><strong>Three Inspection Views:</strong> Nearby tremors (7 or 30 days with exact Haversine distance &amp; compass direction), Major Global Earthquakes (24 hours or 7 days, M 5.0+), and Historical Seismic Archive around your location since <code>1900</code>.</li>
+    <li><strong>Background Alerts &amp; Dedicated Audio:</strong> Monitors nearby earthquakes above your threshold (default <code>M &ge; 3.5</code> within <code>500 km</code>), major global quakes (<code>M &ge; 6.5</code>), and Tsunami warnings with strict one-time event-ID deduplication and custom <code>earthquake.wav</code> alerts.</li>
+    <li><strong>Command Hub &amp; Gemini Q&amp;A Integration:</strong> Accessible via <kbd>NVDA+W</kbd> → <kbd>Tab</kbd>, and automatically injects live seismic context into <kbd>Q</kbd> when asking about earthquakes or tremors.</li>
+  </ul>
+</li>
+</ul>
+
+<h2>What's New in Version 2.0.0</h2>
+<ul>
+<li><strong>Directional Weather Radar Nowcast with Stereo Audio Panning (<kbd>NVDA+W</kbd>, <kbd>Z</kbd>):</strong>
+  <ul>
+    <li>In a single multi-coordinate Open-Meteo call, scans the center plus <strong>8 compass sectors</strong> (configurable radius 20–80 km, default 40 km, with <code>cos(lat)</code> longitude correction) using 15-minute <code>minutely_15</code> resolution and automatic <code>hourly</code> fallback.</li>
+    <li>Detects rain/thunderstorm sectors, tracks motion (<strong>overhead / approaching / receding / skirting / clear</strong>) with arrival ETA, and pans stereo rain/thunder audio between Left and Right speakers according to compass azimuth.</li>
+  </ul>
+</li>
+<li><strong>Unified Searchable Command Hub (<kbd>NVDA+W</kbd>, <kbd>Tab</kbd> &amp; Tools Menu):</strong>
+  <ul>
+    <li>Fast keyboard-first dialog focusing an instant bilingual filter box (Arabic &amp; English) across every tool and report, plus quick Active Location and Active Model selectors and Enter-to-launch execution.</li>
+  </ul>
+</li>
+<li><strong>Daily Activity Indexes (<kbd>NVDA+W</kbd>, <kbd>J</kbd>):</strong>
+  <ul>
+    <li>Computes <code>0–100</code> ratings and actionable advice for Today and Tomorrow across <strong>Driving &amp; Road Travel</strong>, <strong>Allergy &amp; Respiratory Comfort</strong>, and <strong>Outdoor &amp; Sports Comfort</strong>, with optional inclusion in Morning Briefings and Detailed Reports.</li>
+  </ul>
+</li>
+<li><strong>JSON Profile Backup/Restore, GitHub Self-Updater &amp; NVDA Add-on Store Metadata:</strong>
+  <ul>
+    <li>Export/Import settings and saved locations as JSON (with API keys excluded by default and preserved safely on key-free imports), check GitHub Releases for updates with changelog viewer and one-click installer launch, and build via standard <code>buildVars.py</code> + GPL v2 <code>LICENSE</code>.</li>
+  </ul>
+</li>
+</ul>
+
+<h2>What's New in Version 1.9.0</h2>
+<ul>
+<li><strong>Pre-1940 Historical Climate Records via NOAA GHCN-Daily (<kbd>NVDA+W</kbd>, <kbd>U</kbd> &amp; <kbd>Q</kbd>):</strong>
+  <ul>
+    <li>Whenever you query any historical date prior to <code>1940-01-01</code> (such as 1925, 1910, or 1898), the add-on automatically switches from Open-Meteo ERA5 to <strong>NOAA GHCN-Daily</strong> ground station records (zero API keys required).</li>
+    <li>Downloads and compacts NOAA's fixed-width <code>ghcnd-stations.txt</code> &amp; <code>ghcnd-inventory.txt</code> index on-demand on first pre-1940 query into a permanent local JSON cache, locates the nearest active station within 150 km using Haversine distance, converts tenths-of-°C / tenths-of-mm CSV measurements, and reports the <strong>station name, distance in km, max/min temperatures, precipitation, and snowfall</strong>.</li>
+  </ul>
+</li>
+<li><strong>Historical Meteorological Cause Reconstruction (ERA5 Since 1940):</strong>
+  <ul>
+    <li>For single historical dates since 1940 and city all-time extreme records, the add-on fetches physical boundary-layer diagnostics (<code>pressure_msl</code>, <code>dew_point_2m</code>, <code>cloud_cover_low/mid/high</code>, <code>shortwave_radiation</code>, winds) alongside a 5-point spatial pressure grid (~4° around the city) to generate a dedicated <strong>Meteorological Cause Analysis</strong> section distinguishing Khamasin/desert hot advection vs. High-Pressure Heat Domes, Polar/Continental outbreaks vs. Nocturnal Radiative Cooling, and Deep Cyclone frontal storms.</li>
+    <li>Optionally enriches the physical cause diagnosis using <strong>Gemini</strong> when enabled, and lets you inspect the cause of any Top-5 extreme record directly inside the <kbd>NVDA+W</kbd> → <kbd>U</kbd> dialog.</li>
+  </ul>
+</li>
+</ul>
+
+<h2>What's New in Version 1.8.0</h2>
+<ul>
+<li><strong>ERA5 Historical Weather Archive Since 1940 &amp; City Extreme Records (<kbd>NVDA+W</kbd>, <kbd>U</kbd>):</strong>
+  <ul>
+    <li><strong>Single Historical Day Lookup (<code>1940-01-01</code> to Yesterday):</strong> Inspect daily and 24-hour hourly reanalysis data (high/low/mean temperature, WMO condition, total precipitation, peak winds &amp; gusts, pressure, humidity), compare against the 10-year calendar climate normal, and listen aloud via the human announcer.</li>
+    <li><strong>City All-Time Extreme Records Archive:</strong> Ranks the <strong>Top 5 hottest days</strong>, <strong>Top 5 coldest nights</strong>, <strong>Top 5 wettest days</strong>, and <strong>Top 5 windiest days</strong> since 1940, permanently cached in local JSON for instant repeat access.</li>
+    <li><strong>Automatic Historical Grounding in Gemini Weather Q&amp;A (<kbd>Q</kbd>):</strong> Questions referencing past dates (e.g., <em>"How was Cairo's weather on October 12, 1992?"</em>) or all-time city records automatically fetch verified ERA5 reanalysis data and inject it into Gemini's grounding context.</li>
+  </ul>
+</li>
+<li><strong>Coastal Tides in Marine Weather Bulletin (<kbd>NVDA+W</kbd>, <kbd>O</kbd>):</strong>
+  <ul>
+    <li>Analyzes <code>sea_level_height_msl</code> to report whether the sea is currently <strong>Rising (Flooding)</strong> or <strong>Falling (Ebbing)</strong> and extracts 48-hour <strong>High Tide</strong> peaks and <strong>Low Tide</strong> troughs at the top of the Marine Bulletin (safely ignored for inland regions).</li>
+  </ul>
+</li>
+<li><strong>Astronomical Expansion (<kbd>NVDA+W</kbd>, <kbd>Y</kbd>):</strong>
+  <ul>
+    <li><strong>Live Earth–Moon Center-to-Center Distance:</strong> Pure-Python Jean Meeus Ch. 47 periodic series calculating exact distance in kilometers and flagging <strong>Near Perigee / Supermoon</strong> (<code>&lt; 363,300 km</code>) and <strong>Near Apogee</strong> (<code>&gt; 405,000 km</code>).</li>
+    <li><strong>Hijri (Islamic) Calendar Conversion:</strong> Full Arabic &amp; English Hijri dates integrated into the Astronomy Report, Broadcast Weather Bulletin intro (<kbd>B</kbd> / <kbd>V</kbd>), and Automatic Morning Briefing (with local crescent-sighting note).</li>
+    <li><strong>2025–2040 Solar &amp; Lunar Eclipses + 48-Hour Background Alerts:</strong> Built-in verified eclipse catalog calculating local visibility from your exact coordinates (Moon horizon altitude &amp; Solar geographic footprint), city local peak time, and optional background alerts 48 hours before any locally visible eclipse.</li>
+  </ul>
+</li>
+</ul>
+
+<h2>Command Layer Shortcuts (<kbd>NVDA+W</kbd>)</h2>
+<p>
+Press <kbd>NVDA+W</kbd> once to activate the command layer (a short ready tone plays for 4 seconds), then press a single command key:
+</p>
+<table>
+<caption>All Commands After Pressing NVDA+W</caption>
+<thead>
+<tr>
+<th scope="col">Key After <kbd>NVDA+W</kbd></th>
+<th scope="col">Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><kbd>Tab</kbd></th>
+<td>Opens the searchable <strong>Unified Command Hub</strong> with bilingual filtering and quick location/model switching.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>W</kbd>, <kbd>Space</kbd>, or <kbd>Enter</kbd></th>
+<td>Speaks current weather via NVDA with accompanying weather sound.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Z</kbd></th>
+<td>Scans the <strong>8-Direction Weather Radar</strong> (~40 km) with Stereo Left/Right audio panning and rain/storm ETA.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>J</kbd></th>
+<td>Opens <strong>Daily Activity Indexes</strong> (0–100 scores for Driving, Allergy &amp; Respiratory, and Outdoor Sports).</td>
+</tr>
+<tr>
+<th scope="row"><kbd>V</kbd></th>
+<td>Listens to the <strong>Extended Broadcast Weather Bulletin</strong> with the human announcer and Stereo background music bed.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+V</kbd></th>
+<td>Listens to <strong>Current Weather Conditions</strong> with the selected neural/AI announcer voice.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>P</kbd></th>
+<td>Synchronously pauses or resumes both the human narrator and background music.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>K</kbd></th>
+<td>Exports the latest narrated bulletin (choose <strong>Full Broadcast Mix with Music</strong> or <strong>Narrator Voice Only</strong>).</td>
+</tr>
+<tr>
+<th scope="row"><kbd>B</kbd></th>
+<td>Opens the <strong>Broadcast Weather Bulletin</strong> text (with Hijri &amp; Gregorian dates) in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>F</kbd></th>
+<td>Opens the <strong>7-Day Global Weather Models Outlook</strong> in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>N</kbd></th>
+<td>Opens the <strong>14-Day Ensemble &amp; Probabilistic Forecast</strong> in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>I</kbd></th>
+<td>Opens the <strong>Run-to-Run Model Diff &amp; 10-Year Historical Climate Normals</strong> report in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Q</kbd></th>
+<td>Opens the interactive <strong>Ask About Weather (Gemini AI)</strong> Q&amp;A dialog (live forecasts + historical archive since 1940).</td>
+</tr>
+<tr>
+<th scope="row"><kbd>T</kbd></th>
+<td>Opens the <strong>City Comparison &amp; Travel Weather Planner</strong> dialog.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Y</kbd></th>
+<td>Opens the <strong>Astronomy, Live Moon Distance, Hijri Date, Eclipses &amp; Night-Sky Score</strong> report in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>U</kbd></th>
+<td>Opens the <strong>Historical Weather Archive Since 1940 &amp; City Extreme Records</strong> dialog with Narrator support.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>A</kbd></th>
+<td>Opens the <strong>Air Quality &amp; 48-Hour Dust Forecast Report</strong> in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>O</kbd></th>
+<td>Opens the <strong>Marine Weather, Tides &amp; Wave Bulletin</strong> (or announces if inland).</td>
+</tr>
+<tr>
+<th scope="row"><kbd>E</kbd></th>
+<td>Scans and displays active <strong>Severe Weather, Dust, Earthquake &amp; 48-Hour Eclipse Alerts</strong>.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+E</kbd></th>
+<td>Opens the <strong>Dual-Source Earthquake Monitor (USGS &amp; EMSC) &amp; Seismic Archive Since 1900</strong>.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>G</kbd></th>
+<td>Opens the <strong>Audio Sonification</strong> dialog for Temperature, Pressure, Precipitation, or Dust curves.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>D</kbd></th>
+<td>Opens the detailed tabular forecast report (Current + Hourly + 7-Day Daily) in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>C</kbd></th>
+<td>Opens the side-by-side global NWP models comparison table in Browse Mode.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>M</kbd></th>
+<td>Cycles to the next global weather model and announces its name.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>L</kbd></th>
+<td>Opens the Locations Manager dialog to search or add custom coordinate locations.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>LeftArrow</kbd> / <kbd>RightArrow</kbd></th>
+<td>Switches to the previous or next saved location.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>R</kbd></th>
+<td>Forces an immediate weather refresh bypassing the 10-minute cache.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>S</kbd></th>
+<td>Toggles accompanying weather sound effects on or off.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>X</kbd></th>
+<td>Immediately stops the human narrator, background music, weather sounds, or sonification curve.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>H</kbd></th>
+<td>Speaks a concise summary of all command layer keys.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Escape</kbd></th>
+<td>Cancels the command layer and stops active audio playback.</td>
+</tr>
+</tbody>
+</table>
+
+<h2>Fully Localized 6-Tab NVDA Settings Panel</h2>
+<p>
+Open <strong>NVDA Menu &rightarrow; Preferences &rightarrow; Settings &rightarrow; Global Weather Models</strong> to configure all options across six accessible tabs:
+<strong>(1) General &amp; Units</strong>, <strong>(2) Sounds, Music &amp; Narrator</strong>, <strong>(3) Alerts &amp; Morning Briefing</strong> (plus Activity Indexes and 48-hour visible eclipse alerts), <strong>(4) Gemini AI</strong>, <strong>(5) Advanced Models</strong> (including radar scan radius), and <strong>(6) Backup &amp; Updates</strong> (JSON export/import and GitHub Releases updater, whose update packages are verified against the SHA-256 digest published in the release asset metadata before installation).
+</p>
+
+<h2>Third-Party Audio Credits &amp; Licenses</h2>
+<p>
+Some bundled background music tracks and ambient weather sound effects were produced from free stock audio published by <a href="https://mixkit.co/">Mixkit</a> (Mixkit Stock Music Free License and Mixkit Sound Effects Free License). The add-on source code is licensed under GPL v2 or later, while these audio items remain under their respective Mixkit licenses. See the bundled <code>THIRD_PARTY_NOTICES.md</code> file for the full list of source files, bundled files and license terms.
+</p>
+</body>
+</html>

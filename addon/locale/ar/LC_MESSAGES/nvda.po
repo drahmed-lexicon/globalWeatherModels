@@ -1,0 +1,2141 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: globalWeatherModels 2.1.0\n"
+"POT-Creation-Date: 2026-12-14 16:05+0200\n"
+"PO-Revision-Date: 2026-12-14 16:05+0200\n"
+"Last-Translator: Global Weather Models Contributors\n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+# Add-on & Menu
+msgid "Global Weather Models"
+msgstr "راصد نماذج الطقس العالمية"
+
+msgid "Global &Weather Models..."
+msgstr "راصد نماذج ال&طقس العالمية..."
+
+msgid "Manage global locations and compare numerical weather prediction models"
+msgstr "إدارة المناطق العالمية ومقارنة نماذج التنبؤات العددية للطقس"
+
+# Global NWP Models
+msgid "Best Match (Auto)"
+msgstr "أفضل تطابق تلقائي (Best Match)"
+
+msgid "ECMWF IFS (European)"
+msgstr "النموذج الأوروبي (ECMWF IFS)"
+
+msgid "NOAA GFS (American)"
+msgstr "النموذج الأمريكي (NOAA GFS)"
+
+msgid "DWD ICON (German)"
+msgstr "النموذج الألماني (DWD ICON)"
+
+msgid "CMC GEM (Canadian)"
+msgstr "النموذج الكندي (CMC GEM)"
+
+msgid "JMA Seamless (Japanese)"
+msgstr "النموذج الياباني (JMA)"
+
+msgid "Met Office UKMO (British)"
+msgstr "النموذج البريطاني (Met Office UKMO)"
+
+# WMO Weather interpretation codes
+msgid "Clear sky"
+msgstr "سماء صافية"
+
+msgid "Mainly clear"
+msgstr "صافية غالبًا"
+
+msgid "Partly cloudy"
+msgstr "غائمة جزئيًا"
+
+msgid "Overcast"
+msgstr "غائمة كليًا"
+
+msgid "Fog"
+msgstr "ضباب"
+
+msgid "Depositing rime fog"
+msgstr "ضباب متجمد"
+
+msgid "Light drizzle"
+msgstr "رذاذ خفيف"
+
+msgid "Moderate drizzle"
+msgstr "رذاذ معتدل"
+
+msgid "Dense drizzle"
+msgstr "رذاذ كثيف"
+
+msgid "Light freezing drizzle"
+msgstr "رذاذ متجمد خفيف"
+
+msgid "Dense freezing drizzle"
+msgstr "رذاذ متجمد كثيف"
+
+msgid "Slight rain"
+msgstr "مطر خفيف"
+
+msgid "Moderate rain"
+msgstr "مطر معتدل"
+
+msgid "Heavy rain"
+msgstr "مطر غزير"
+
+msgid "Light freezing rain"
+msgstr "مطر متجمد خفيف"
+
+msgid "Heavy freezing rain"
+msgstr "مطر متجمد غزير"
+
+msgid "Slight snow fall"
+msgstr "تساقط ثلوج خفيف"
+
+msgid "Moderate snow fall"
+msgstr "تساقط ثلوج معتدل"
+
+msgid "Heavy snow fall"
+msgstr "تساقط ثلوج كثيف"
+
+msgid "Snow grains"
+msgstr "حبيبات ثلجية"
+
+msgid "Slight rain showers"
+msgstr "زخات مطر خفيفة"
+
+msgid "Moderate rain showers"
+msgstr "زخات مطر معتدلة"
+
+msgid "Violent rain showers"
+msgstr "زخات مطر غزيرة جدًا"
+
+msgid "Slight snow showers"
+msgstr "زخات ثلجية خفيفة"
+
+msgid "Heavy snow showers"
+msgstr "زخات ثلجية كثيفة"
+
+msgid "Thunderstorm"
+msgstr "عاصفة رعدية"
+
+msgid "Thunderstorm with slight hail"
+msgstr "عاصفة رعدية مع بَرَد خفيف"
+
+msgid "Thunderstorm with heavy hail"
+msgstr "عاصفة رعدية مع بَرَد كثيف"
+
+msgid "Unknown weather condition"
+msgstr "حالة جوية غير معروفة"
+
+# Compass directions
+msgid "North"
+msgstr "شمال"
+
+msgid "North-Northeast"
+msgstr "شمال شمالي شرقي"
+
+msgid "Northeast"
+msgstr "شمال شرقي"
+
+msgid "East-Northeast"
+msgstr "شرق شمالي شرقي"
+
+msgid "East"
+msgstr "شرق"
+
+msgid "East-Southeast"
+msgstr "شرق جنوبي شرقي"
+
+msgid "Southeast"
+msgstr "جنوب شرقي"
+
+msgid "South-Southeast"
+msgstr "جنوب جنوبي شرقي"
+
+msgid "South"
+msgstr "جنوب"
+
+msgid "South-Southwest"
+msgstr "جنوب جنوبي غربي"
+
+msgid "Southwest"
+msgstr "جنوب غربي"
+
+msgid "West-Southwest"
+msgstr "غرب جنوبي غربي"
+
+msgid "West"
+msgstr "غرب"
+
+msgid "West-Northwest"
+msgstr "غرب شمالي غربي"
+
+msgid "Northwest"
+msgstr "شمال غربي"
+
+msgid "North-Northwest"
+msgstr "شمال شمالي غربي"
+
+msgid "Calm / Variable"
+msgstr "هادئة / متقلبة"
+
+# Units
+msgid "°C"
+msgstr "°م"
+
+msgid "°F"
+msgstr "°ف"
+
+msgid "km/h"
+msgstr "كم/س"
+
+msgid "m/s"
+msgstr "م/ث"
+
+msgid "knots"
+msgstr "عقدة"
+
+msgid "mph"
+msgstr "ميل/س"
+
+msgid "hPa"
+msgstr "هكتوباسكال"
+
+msgid "mmHg"
+msgstr "مم زئبق"
+
+msgid "mm"
+msgstr "مم"
+
+msgid "inch"
+msgstr "بوصة"
+
+msgid "km"
+msgstr "كم"
+
+msgid "m"
+msgstr "م"
+
+msgid "cm"
+msgstr "سم"
+
+msgid "N/A"
+msgstr "غير متاح"
+
+# Report labels
+msgid "Weather Forecast Report"
+msgstr "تقرير حالة الطقس والتنبؤات"
+
+msgid "Global Weather Models Comparison"
+msgstr "مقارنة نماذج الطقس العالمية"
+
+msgid "Location"
+msgstr "المنطقة"
+
+msgid "Coordinates"
+msgstr "الإحداثيات"
+
+msgid "Elevation"
+msgstr "الارتفاع"
+
+msgid "Weather Model"
+msgstr "النموذج العددي"
+
+msgid "Observation Time"
+msgstr "وقت الرصد"
+
+msgid "Current Weather"
+msgstr "الطقس الحالي"
+
+msgid "Parameter"
+msgstr "العنصر الجوي"
+
+msgid "Value"
+msgstr "القيمة"
+
+msgid "Condition"
+msgstr "الحالة الجوية"
+
+msgid "Temperature"
+msgstr "درجة الحرارة"
+
+msgid "Feels Like"
+msgstr "الحرارة المحسوسة"
+
+msgid "Relative Humidity"
+msgstr "الرطوبة النسبية"
+
+msgid "Dew Point"
+msgstr "نقطة الندى"
+
+msgid "Sea-Level Pressure"
+msgstr "الضغط الجوي عند سطح البحر"
+
+msgid "Wind"
+msgstr "الرياح"
+
+msgid "Wind Speed"
+msgstr "سرعة الرياح"
+
+msgid "Wind Gusts"
+msgstr "هبات الرياح"
+
+msgid "Wind Direction"
+msgstr "اتجاه الرياح"
+
+msgid "Cloud Cover"
+msgstr "الغطاء السحابي"
+
+msgid "Precipitation"
+msgstr "الهطول"
+
+msgid "Rain"
+msgstr "الأمطار"
+
+msgid "Snowfall"
+msgstr "الثلوج"
+
+msgid "Visibility"
+msgstr "مدى الرؤية"
+
+msgid "UV Index"
+msgstr "مؤشر الأشعة فوق البنفسجية"
+
+msgid "Hourly Forecast"
+msgstr "التنبؤ الساعي"
+
+msgid "Next {hours} Hours"
+msgstr "خلال الـ {hours} ساعة القادمة"
+
+msgid "Time"
+msgstr "الوقت"
+
+msgid "Precip. Prob."
+msgstr "احتمال الهطول"
+
+msgid "7-Day Daily Forecast"
+msgstr "التنبؤ اليومي لـ 7 أيام"
+
+msgid "Date"
+msgstr "التاريخ"
+
+msgid "Max Temp"
+msgstr "العظمى"
+
+msgid "Min Temp"
+msgstr "الصغرى"
+
+msgid "Total Precip."
+msgstr "مجموع الهطول"
+
+msgid "Max Wind"
+msgstr "أقصى رياح"
+
+msgid "Sunrise"
+msgstr "الشروق"
+
+msgid "Sunset"
+msgstr "الغروب"
+
+msgid "Max UV"
+msgstr "أقصى أشعة UV"
+
+msgid "Copy Report to Clipboard"
+msgstr "نسخ التقرير إلى الحافظة"
+
+msgid "Report copied to clipboard."
+msgstr "تم نسخ التقرير إلى الحافظة."
+
+msgid "Failed to copy report to clipboard."
+msgstr "تعذّر نسخ التقرير إلى الحافظة."
+
+msgid "Current Conditions Across Models"
+msgstr "مقارنة الطقس الحالي بين النماذج"
+
+msgid "Model Differences Summary (Max - Min Spread)"
+msgstr "ملخص الفروق بين النماذج (المدى بين الأعلى والأدنى)"
+
+msgid "Range / Spread"
+msgstr "المدى (الفرق)"
+
+msgid "Lowest Model"
+msgstr "الأدنى"
+
+msgid "Highest Model"
+msgstr "الأعلى"
+
+msgid "7-Day Forecast Comparison Across Models"
+msgstr "مقارنة التنبؤات اليومية لـ 7 أيام بين النماذج"
+
+msgid "Daily Max / Min Temp"
+msgstr "الحرارة العظمى / الصغرى"
+
+msgid "Models Compared"
+msgstr "النماذج المقارنة"
+
+msgid "gusts"
+msgstr "الهبات"
+
+# Dialogs & Settings
+msgid "Error"
+msgstr "خطأ"
+
+msgid "Search Location Worldwide"
+msgstr "البحث عن منطقة حول العالم"
+
+msgid "City or &region name:"
+msgstr "اسم المدينة أو الم&نطقة:"
+
+msgid "&Search"
+msgstr "&بحث"
+
+msgid "Search &results:"
+msgstr "&نتائج البحث:"
+
+msgid "City / Place"
+msgstr "المدينة / المكان"
+
+msgid "Region / State"
+msgstr "الإقليم / المحافظة"
+
+msgid "Country"
+msgstr "الدولة"
+
+msgid "Latitude"
+msgstr "خط العرض"
+
+msgid "Longitude"
+msgstr "خط الطول"
+
+msgid "Set as &default location"
+msgstr "تعيين كموقع ا&فتراضي"
+
+msgid "&Add Selected Location"
+msgstr "إ&ضافة المنطقة المحددة"
+
+msgid "&Cancel"
+msgstr "إل&غاء"
+
+msgid "Please enter a city or place name to search."
+msgstr "يرجى إدخال اسم مدينة أو منطقة للبحث."
+
+msgid "Searching locations, please wait..."
+msgstr "جاري البحث عن المناطق، يرجى الانتظار..."
+
+msgid "Failed to search locations: {error}"
+msgstr "تعذّر البحث عن المناطق: {error}"
+
+msgid "No matching locations found."
+msgstr "لم يتم العثور على مناطق مطابقة."
+
+msgid "{count} locations found."
+msgstr "تم العثور على {count} منطقة."
+
+msgid "Please select a location from the search results."
+msgstr "يرجى اختيار منطقة من قائمة نتائج البحث."
+
+msgid "Add Location by Coordinates"
+msgstr "إضافة منطقة عبر الإحداثيات الجغرافية"
+
+msgid "Custom location &name:"
+msgstr "ا&سم مخصص للمنطقة:"
+
+msgid "&Latitude (-90 to 90):"
+msgstr "خط ال&عرض (-90 إلى 90):"
+
+msgid "L&ongitude (-180 to 180):"
+msgstr "خط ال&طول (-180 إلى 180):"
+
+msgid "Please enter a custom name for this location."
+msgstr "يرجى إدخال اسم مخصص لهذه المنطقة."
+
+msgid "Please enter a valid latitude between -90 and 90."
+msgstr "يرجى إدخال خط عرض صحيح بين -90 و90."
+
+msgid "Please enter a valid longitude between -180 and 180."
+msgstr "يرجى إدخال خط طول صحيح بين -180 و180."
+
+msgid "Active &global weather model:"
+msgstr "نموذج الطقس العالمي ال&نشط:"
+
+msgid "Saved &locations:"
+msgstr "المناطق ال&محفوظة:"
+
+msgid "Region / Country"
+msgstr "الإقليم / الدولة"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Active"
+msgstr "نشط"
+
+msgid "Default"
+msgstr "افتراضي"
+
+msgid "Add by &Search..."
+msgstr "إضافة بال&بحث..."
+
+msgid "Add by &Coordinates..."
+msgstr "إضافة بالإ&حداثيات..."
+
+msgid "Set &Active"
+msgstr "تعيين كـ&نشط"
+
+msgid "Set &Default"
+msgstr "تعيين كا&فتراضي"
+
+msgid "De&lete"
+msgstr "ح&ذف"
+
+msgid "Speak &Weather"
+msgstr "نطق ال&طقس"
+
+msgid "View &Full Report"
+msgstr "عرض التقرير ال&كامل"
+
+msgid "Co&mpare Models"
+msgstr "م&قارنة النماذج"
+
+msgid "Copy &Report"
+msgstr "نس&خ التقرير"
+
+msgid "Force &Refresh"
+msgstr "ت&حديث فوري"
+
+msgid "S&ettings..."
+msgstr "الإ&عدادات..."
+
+msgid "&Close"
+msgstr "إ&غلاق"
+
+msgid "Active weather model set to {model}."
+msgstr "تم ضبط نموذج الطقس النشط على {model}."
+
+msgid "Added location: {location}."
+msgstr "تمت إضافة المنطقة: {location}."
+
+msgid "Active location: {location}."
+msgstr "المنطقة النشطة: {location}."
+
+msgid "Default location set to {location}."
+msgstr "تم تعيين المنطقة الافتراضية إلى {location}."
+
+msgid "Deleted location: {location}."
+msgstr "تم حذف المنطقة: {location}."
+
+msgid "Saved Locations"
+msgstr "المناطق المحفوظة"
+
+msgid "Set as &Default"
+msgstr "تعيين كا&فتراضي"
+
+msgid "&Remove"
+msgstr "إ&زالة"
+
+msgid "&Default global weather model:"
+msgstr "نموذج الطقس العالمي الا&فتراضي:"
+
+msgid "Models participating in &comparison mode (check at least 2):"
+msgstr "النماذج المشاركة في وضع الم&قارنة (حدّد نموذجين على الأقل):"
+
+msgid "Celsius (°C)"
+msgstr "مئوية (°م / °C)"
+
+msgid "Fahrenheit (°F)"
+msgstr "فهرنهايت (°ف / °F)"
+
+msgid "&Temperature unit:"
+msgstr "وحدة قياس ال&حرارة:"
+
+msgid "Kilometers per hour (km/h)"
+msgstr "كيلومتر في الساعة (كم/س)"
+
+msgid "Meters per second (m/s)"
+msgstr "متر في الثانية (م/ث)"
+
+msgid "Knots (kn)"
+msgstr "عقدة بحرية (knots)"
+
+msgid "Miles per hour (mph)"
+msgstr "ميل في الساعة (mph)"
+
+msgid "&Wind speed unit:"
+msgstr "وحدة سرعة ال&رياح:"
+
+msgid "Hectopascals (hPa)"
+msgstr "هكتوباسكال (hPa)"
+
+msgid "Millimeters of mercury (mmHg)"
+msgstr "ملليمتر زئبق (mmHg)"
+
+msgid "&Atmospheric pressure unit:"
+msgstr "وحدة ال&ضغط الجوي:"
+
+msgid "Millimeters (mm)"
+msgstr "ملليمتر (mm)"
+
+msgid "Inches (inch)"
+msgstr "بوصة (inch)"
+
+msgid "P&recipitation unit:"
+msgstr "وحدة ال&هطول:"
+
+msgid "Next 24 hours"
+msgstr "الـ 24 ساعة القادمة"
+
+msgid "Next 48 hours"
+msgstr "الـ 48 ساعة القادمة"
+
+msgid "&Hourly forecast horizon:"
+msgstr "مدى التنبؤ ال&ساعي:"
+
+msgid "Brief (condition, temperature, feels like, wind)"
+msgstr "مختصر (الحالة، الحرارة، المحسوسة، الرياح)"
+
+msgid "Detailed (all atmospheric parameters)"
+msgstr "مفصل (جميع العناصر الجوية)"
+
+msgid "&Quick speech verbosity:"
+msgstr "صيغة ال&نطق السريع:"
+
+msgid "Play &waiting audio tones while fetching weather data"
+msgstr "تشغيل نغمات الانت&ظار الصوتية أثناء جلب بيانات الطقس"
+
+msgid "Automatic (match NVDA language)"
+msgstr "تلقائي (حسب لغة NVDA)"
+
+msgid "Arabic (العربية)"
+msgstr "العربية"
+
+msgid "English"
+msgstr "الإنجليزية (English)"
+
+msgid "Report display &language:"
+msgstr "&لغة عرض التقارير:"
+
+msgid "Yes"
+msgstr "نعم"
+
+msgid "Please select at least two global weather models for comparison mode."
+msgstr "يرجى تحديد نموذجين عالميين للطقس على الأقل لاستخدام وضع المقارنة."
+
+# Async status, errors, and script descriptions
+msgid "No saved locations yet. Press NVDA+Alt+Shift+W to search and add a location."
+msgstr "لا توجد مناطق محفوظة بعد. اضغط NVDA+Alt+Shift+W للبحث عن منطقة وإضافتها."
+
+msgid "Weather request timed out. Please check your internet connection and try again."
+msgstr "انتهت مهلة الاتصال بخدمة الطقس. يرجى التحقق من اتصال الإنترنت والمحاولة مجددًا."
+
+msgid "Unable to connect to the weather service. Please check your internet connection."
+msgstr "تعذّر الاتصال بخدمة الطقس. يرجى التحقق من اتصال الإنترنت."
+
+msgid "Weather service returned an HTTP error ({detail})."
+msgstr "أرجعت خدمة الطقس خطأ في الاتصال ({detail})."
+
+msgid "Failed to retrieve weather data: {detail}"
+msgstr "تعذّر جلب بيانات الطقس: {detail}"
+
+msgid "Refreshing weather data..."
+msgstr "جاري تحديث بيانات الطقس..."
+
+msgid "Fetching weather data..."
+msgstr "جاري جلب بيانات الطقس..."
+
+msgid "Unexpected error while fetching weather: {error}"
+msgstr "حدث خطأ غير متوقع أثناء جلب الطقس: {error}"
+
+msgid "Comparing global weather models, please wait..."
+msgstr "جاري مقارنة نماذج الطقس العالمية، يرجى الانتظار..."
+
+msgid "Preparing report for clipboard..."
+msgstr "جاري تجهيز التقرير للنسخ إلى الحافظة..."
+
+msgid "Active weather model: {model}."
+msgstr "نموذج الطقس النشط: {model}."
+
+msgid "Speaks current weather for the active location and model. Press twice quickly to open the full forecast report in Browse Mode."
+msgstr "ينطق الطقس الحالي للمنطقة النشطة والنموذج النشط، وعند الضغط مرتين سريعًا يعرض التقرير الكامل في نافذة وضع التصفح."
+
+msgid "Opens the Global Weather Models manager to search and manage saved locations."
+msgstr "يفتح نافذة راصد نماذج الطقس العالمية للبحث عن المناطق وإدارتها."
+
+msgid "Cycles through global numerical weather prediction (NWP) models and announces the active model."
+msgstr "يبدّل سريعًا بين نماذج الطقس العددية العالمية وينطق اسم النموذج المختار."
+
+msgid "Compares global weather models side-by-side for the active location in Browse Mode."
+msgstr "يعرض مقارنة فورية بين نماذج الطقس العالمية للمنطقة النشطة في وضع التصفح."
+
+msgid "Switches to the previous saved location."
+msgstr "ينتقل إلى المنطقة المحفوظة السابقة."
+
+msgid "Switches to the next saved location."
+msgstr "ينتقل إلى المنطقة المحفوظة التالية."
+
+msgid "Forces an immediate weather data refresh bypassing the 10-minute cache."
+msgstr "يحدّث بيانات الطقس فورًا متجاوزًا الذاكرة المؤقتة."
+
+msgid "Copies the latest weather or model comparison report to the clipboard."
+msgstr "ينسخ آخر تقرير طقس أو مقارنة نماذج إلى الحافظة."
+
+# v1.1.0 Command Layer & Weather Sound Effects
+msgid "Enable &weather sound effects when announcing or opening reports"
+msgstr "تفعيل الأ&صوات المرافقة لحالة الطقس عند نطق التقارير أو فتحها"
+
+msgid "Low"
+msgstr "منخفض"
+
+msgid "Medium"
+msgstr "متوسط"
+
+msgid "High"
+msgstr "مرتفع"
+
+msgid "Weather sound effects &volume:"
+msgstr "م&ستوى صوت المؤثرات الصوتية للطقس:"
+
+msgid "Wind speed &threshold for wind sound (km/h):"
+msgstr "&حد سرعة الرياح لتشغيل صوت الرياح (كم/س):"
+
+msgid "Sunny (Day)"
+msgstr "مشمس / صافٍ نهارًا"
+
+msgid "Clear Night"
+msgstr "سماء صافية ليلًا"
+
+msgid "Cloudy"
+msgstr "غائم"
+
+msgid "Foggy"
+msgstr "ضباب"
+
+msgid "Heavy Rain"
+msgstr "أمطار غزيرة"
+
+msgid "Snow"
+msgstr "ثلوج"
+
+msgid "Windy"
+msgstr "رياح نشطة / قوية"
+
+msgid "Sample weather &sound:"
+msgstr "عينة &صوت الطقس للتجربة:"
+
+msgid "Test &Sound"
+msgstr "ت&جربة الصوت"
+
+msgid "Unable to play sample sound file."
+msgstr "تعذّر تشغيل ملف الصوت التجريبي."
+
+msgid "No saved locations yet. Press NVDA+W then L to search and add a location."
+msgstr "لا توجد مناطق محفوظة بعد. اضغط NVDA+W ثم L للبحث عن منطقة وإضافتها."
+
+msgid "Activates the Global Weather Models command layer (then press W for current weather, B for broadcast bulletin, F for 7-day outlook, D for detailed report, C to compare models, H for help)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط W للطقس الحالي، B للنشرة الإخبارية، F لتوقعات الأسبوع، D للتقرير التفصيلي، C لمقارنة النماذج، H للمساعدة)."
+
+msgid "Speaks current weather for the active location and model with accompanying weather sound."
+msgstr "ينطق الطقس الحالي للمنطقة النشطة والنموذج النشط مع تشغيل المؤثر الصوتي المرافق لحالة الطقس."
+
+msgid "Opens the detailed hourly and 7-day forecast report in Browse Mode."
+msgstr "يفتح التقرير التفصيلي الساعي واليومي (7 أيام) في نافذة وضع التصفح."
+
+msgid "Toggles accompanying weather sound effects on or off."
+msgstr "يشغّل أو يعطّل المؤثرات الصوتية المرافقة لحالة الطقس."
+
+msgid "Weather sound effects enabled."
+msgstr "تم تفعيل الأصوات المرافقة للطقس."
+
+msgid "Weather sound effects disabled."
+msgstr "تم تعطيل الأصوات المرافقة للطقس."
+
+msgid "Announces the list of single-key commands available after pressing NVDA+W."
+msgstr "ينطق قائمة الأوامر السريعة المتاحة بعد ضغط مفتاح الطبقة NVDA+W."
+
+msgid "Weather layer commands: W or Space or Enter for current weather, B for broadcast weather bulletin, F for 7-day global models outlook, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop playing sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: W أو المسافة أو الإدخال للطقس الحالي، B للنشرة الجوية الإخبارية المفصلة، F لتوقعات النماذج العالمية لأسبوع، D للتقرير التفصيلي، C لمقارنة النماذج، M لتغيير النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو إيقاف أصوات الطقس، X لإيقاف الصوت الجاري، H للمساعدة، وEscape للإلغاء."
+
+# v1.2.0 Broadcast Bulletin, 7-Day Multi-Model Outlook & Studio Sound Controls
+msgid "Broadcast &Bulletin"
+msgstr "ال&نشرة الإخبارية"
+
+msgid "7-Day &Outlook"
+msgstr "توقعات أ&سبوع"
+
+msgid "Short (3 seconds)"
+msgstr "قصير (3 ثوانٍ)"
+
+msgid "Medium (6 seconds)"
+msgstr "متوسط (6 ثوانٍ)"
+
+msgid "Long (8 seconds)"
+msgstr "طويل (8 ثوانٍ)"
+
+msgid "Weather sound &duration:"
+msgstr "م&دة الصوت الجوي المرافق:"
+
+msgid "St&op Sound"
+msgstr "إي&قاف الصوت"
+
+msgid "Generating detailed broadcast weather bulletin, please wait..."
+msgstr "جاري إعداد النشرة الجوية الإخبارية المفصلة، يرجى الانتظار..."
+
+msgid "Broadcast Weather Bulletin"
+msgstr "النشرة الجوية الإخبارية المفصلة"
+
+msgid "Analyzing 7-day global weather models outlook, please wait..."
+msgstr "جاري تحليل توقعات النماذج العالمية للحالات المقبلة خلال أسبوع، يرجى الانتظار..."
+
+msgid "7-Day Global Weather Models Outlook"
+msgstr "توقعات النماذج العالمية للحالات المقبلة خلال أسبوع"
+
+msgid "Weather sound stopped."
+msgstr "تم إيقاف صوت الطقس."
+
+msgid "No weather sound is currently playing."
+msgstr "لا يوجد صوت طقس قيد التشغيل حاليًا."
+
+msgid "Generates a detailed broadcast-style weather bulletin explaining pressure systems and atmospheric causes in Browse Mode."
+msgstr "يُصدر نشرة جوية إخبارية مفصلة تشرح الأنظمة الضغطية وأسباب الحالة الجوية علميًا في نافذة وضع التصفح."
+
+msgid "Displays the 7-day global weather models outlook with automatic event detection and model consensus in Browse Mode."
+msgstr "يعرض توقعات النماذج العالمية للحالات المقبلة خلال أسبوع مع كشف التقلبات ومستوى اتفاق النماذج في وضع التصفح."
+
+msgid "Immediately stops any currently playing weather sound effect."
+msgstr "يوقف فورًا أي مؤثر صوتي للطقس قيد التشغيل."
+
+# v1.3.0 Air Quality & Dust, Marine Weather, Background Severe Alerts & Audio Sonification
+msgid "Audio Sonification of Weather Curves - {location}"
+msgstr "التمثيل الصوتي للمنحنيات الجوية - {location}"
+
+msgid "Atmospheric Pressure"
+msgstr "الضغط الجوي"
+
+msgid "Precipitation / Rain"
+msgstr "الأمطار / الهطول"
+
+msgid "Dust Concentration"
+msgstr "تركيز الغبار"
+
+msgid "Weather &element to sonify:"
+msgstr "ال&عنصر الجوي المراد سماعه:"
+
+msgid "Forecast &period:"
+msgstr "ال&فترة الزمنية:"
+
+msgid "Next 7 days"
+msgstr "الـ 7 أيام القادمة"
+
+msgid "&Listen"
+msgstr "ا&ستماع"
+
+msgid "&Stop"
+msgstr "إي&قاف"
+
+msgid "Air &Quality && Dust"
+msgstr "&جودة الهواء والغبار"
+
+msgid "Ma&rine Weather"
+msgstr "النشرة ال&بحرية"
+
+msgid "Severe A&lerts"
+msgstr "التنبيهات ال&قاسية"
+
+msgid "Audio So&nification..."
+msgstr "التمثيل ال&صوتي للمنحنيات..."
+
+msgid "Dust / Sandstorm"
+msgstr "غبار / عاصفة ترابية"
+
+msgid "Marine / Ocean Waves"
+msgstr "بحر / أمواج المحيط"
+
+msgid "Severe Weather Alert Tone"
+msgstr "نغمة تنبيه جوي قاسٍ"
+
+msgid "Background Severe Weather Alerts"
+msgstr "الراصد الخلفي للتنبيهات الجوية القاسية"
+
+msgid "Enable &background severe weather and dust alerts"
+msgstr "تفعيل ال&راصد الخلفي للتنبيهات الجوية القاسية والغبار"
+
+msgid "Every 30 minutes"
+msgstr "كل 30 دقيقة"
+
+msgid "Every hour"
+msgstr "كل ساعة"
+
+msgid "Every 2 hours"
+msgstr "كل ساعتين"
+
+msgid "Every 3 hours"
+msgstr "كل 3 ساعات"
+
+msgid "Alert check &interval:"
+msgstr "&فترة فحص التنبيهات:"
+
+msgid "Active location only"
+msgstr "الموقع النشط فقط"
+
+msgid "All saved locations"
+msgstr "جميع المناطق المحفوظة"
+
+msgid "Alert monitoring &scope:"
+msgstr "ن&طاق مراقبة التنبيهات:"
+
+msgid "Test &Alert Sound"
+msgstr "تجربة صوت ال&تنبيه"
+
+msgid "Fast (~3 seconds)"
+msgstr "سريع (~3 ثوانٍ)"
+
+msgid "Medium (~4 seconds)"
+msgstr "متوسط (~4 ثوانٍ)"
+
+msgid "Audio so&nification curve speed:"
+msgstr "سرعة التمثيل الصو&تي للمنحنيات:"
+
+msgid "Fetching air quality and dust forecast, please wait..."
+msgstr "جاري جلب بيانات جودة الهواء والغبار، يرجى الانتظار..."
+
+msgid "Air Quality & Dust Report"
+msgstr "تقرير جودة الهواء والغبار والعواصف الترابية"
+
+msgid "Fetching marine weather and wave forecast, please wait..."
+msgstr "جاري جلب النشرة البحرية وحالة الأمواج، يرجى الانتظار..."
+
+msgid "Marine Weather & Wave Bulletin"
+msgstr "النشرة البحرية وحالة الأمواج"
+
+msgid "Checking severe weather and dust alerts, please wait..."
+msgstr "جاري فحص التنبيهات والظواهر الجوية القاسية، يرجى الانتظار..."
+
+msgid "Active Severe Weather & Air Quality Alerts"
+msgstr "التنبيهات والظواهر الجوية القاسية النشطة"
+
+msgid "Preparing audio curve..."
+msgstr "جاري تجهيز المنحنى الصوتي..."
+
+msgid "Activates the Global Weather Models command layer (then press W for current weather, B for broadcast bulletin, F for 7-day outlook, A for air quality & dust, O for marine weather, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط W للطقس الحالي، B للنشرة الإخبارية، F لتوقعات الأسبوع، A لجودة الهواء والغبار، O للنشرة البحرية، E للتنبيهات القاسية، G للتمثيل الصوتي للمنحنيات، D للتقرير التفصيلي، C لمقارنة النماذج، H للمساعدة)."
+
+msgid "Displays the air quality index, PM2.5/PM10 particulates, and 48-hour dust storm forecast in Browse Mode."
+msgstr "يعرض مؤشر جودة الهواء والجسيمات الدقيقة وتوقعات الغبار والعواصف الترابية لـ 48 ساعة في وضع التصفح."
+
+msgid "Displays the marine weather bulletin, wave heights, swell, and Douglas Sea Scale state in Browse Mode."
+msgstr "يعرض النشرة البحرية وارتفاع واتجاه الأمواج وحالة البحر وفق مقياس دوغلاس في وضع التصفح."
+
+msgid "Scans and displays active severe weather, pressure drop, wind, thunderstorm, and dust storm alerts."
+msgstr "يفحص ويعرض التنبيهات الجوية القاسية النشطة وهبوط الضغط والرياح والعواصف الرعدية وموجات الغبار."
+
+msgid "Opens the Audio Sonification dialog to listen to temperature, pressure, rain, and dust curves musically."
+msgstr "يفتح نافذة التمثيل الصوتي لسماع منحنيات الحرارة والضغط والأمطار والغبار صوتيًا."
+
+msgid "Immediately stops any currently playing weather sound effect or audio sonification curve."
+msgstr "يوقف فورًا أي مؤثر صوتي للطقس أو منحنى تمثيل صوتي قيد التشغيل."
+
+msgid "Weather layer commands: W or Space or Enter for current weather, B for broadcast weather bulletin, F for 7-day global models outlook, A for air quality and dust, O for marine weather, E for severe weather alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop playing sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: W أو المسافة أو الإدخال للطقس الحالي، B للنشرة الجوية الإخبارية المفصلة، F لتوقعات النماذج العالمية لأسبوع، A لجودة الهواء والغبار، O للنشرة البحرية وحالة الأمواج، E لفحص وعرض التنبيهات الجوية القاسية، G لسماع المنحنيات الجوية صوتيًا، D للتقرير التفصيلي، C لمقارنة النماذج، M لتغيير النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو إيقاف أصوات الطقس، X لإيقاف الصوت الجاري، H للمساعدة، وEscape للإلغاء."
+
+# v1.4.0 Online Human Neural Voice Weather Narrator (Edge Neural TTS)
+msgid "Narrate &Bulletin (Voice)"
+msgstr "سماع ال&نشرة بصوت المذيع"
+
+msgid "Save &MP3..."
+msgstr "حفظ &MP3..."
+
+msgid "Human Neural Voice Weather Narrator"
+msgstr "المذيع الجوي بالصوت البشري العصبي (عبر الإنترنت)"
+
+msgid "Enable &human neural voice weather narrator (online)"
+msgstr "تفعيل ال&مذيع الجوي بالصوت البشري العصبي (عبر الإنترنت)"
+
+msgid "Hamed - Standard Arabic Male (ar-SA-HamedNeural)"
+msgstr "حامد - مذيع عربي فصحى (ar-SA-HamedNeural)"
+
+msgid "Zariyah - Standard Arabic Female (ar-SA-ZariyahNeural)"
+msgstr "زارية - مذيعة عربية فصحى (ar-SA-ZariyahNeural)"
+
+msgid "Shakir - Egyptian Arabic Male (ar-EG-ShakirNeural)"
+msgstr "شاكر - مذيع عربي مصري (ar-EG-ShakirNeural)"
+
+msgid "Salma - Egyptian Arabic Female (ar-EG-SalmaNeural)"
+msgstr "سلمى - مذيعة عربية مصرية (ar-EG-SalmaNeural)"
+
+msgid "&Arabic narrator voice:"
+msgstr "صوت المذيع ال&عربي:"
+
+msgid "Andrew - US English Male (en-US-AndrewNeural)"
+msgstr "أندرو - مذيع إنجليزي أمريكي (en-US-AndrewNeural)"
+
+msgid "Ava - US English Female (en-US-AvaNeural)"
+msgstr "آفا - مذيعة إنجليزية أمريكية (en-US-AvaNeural)"
+
+msgid "Ryan - British English Male (en-GB-RyanNeural)"
+msgstr "رايان - مذيع إنجليزي بريطاني (en-GB-RyanNeural)"
+
+msgid "Sonia - British English Female (en-GB-SoniaNeural)"
+msgstr "سونيا - مذيعة إنجليزية بريطانية (en-GB-SoniaNeural)"
+
+msgid "&English narrator voice:"
+msgstr "صوت المذيع الإ&نجليزي:"
+
+msgid "Narrator reading &speed (-20% to +40%):"
+msgstr "&سرعة قراءة المذيع (-20% إلى +40%):"
+
+msgid "Narrator voice &volume (10% to 100%):"
+msgstr "م&ستوى صوت المذيع (10% إلى 100%):"
+
+msgid "No background sound"
+msgstr "بدون خلفية صوتية"
+
+msgid "Short radio intro only (3 seconds)"
+msgstr "مقدمة إذاعية قصيرة فقط (3 ثوانٍ)"
+
+msgid "Continuous soft background (15%)"
+msgstr "خلفية هادئة مستمرة (15%)"
+
+msgid "Broadcast &background ambience with narrator:"
+msgstr "نمط ال&خلفية الصوتية مع المذيع:"
+
+msgid "Test &Narrator Voice"
+msgstr "ت&جربة صوت المذيع"
+
+msgid "Stop Na&rrator"
+msgstr "إيقاف الم&ذيع"
+
+msgid "Neural voice service is currently unavailable; reading with NVDA instead."
+msgstr "خدمة الصوت البشري غير متاحة حاليًا؛ ستتم القراءة عبر قارئ الشاشة NVDA."
+
+msgid "Human voice narrator is disabled in settings; reading with NVDA instead."
+msgstr "المذيع بالصوت البشري معطّل في الإعدادات؛ ستتم القراءة عبر NVDA."
+
+msgid "Preparing human-voice broadcast weather bulletin..."
+msgstr "جاري تجهيز النشرة الجوية الإخبارية بصوت المذيع البشري..."
+
+msgid "Preparing human-voice current weather report..."
+msgstr "جاري تجهيز وصف الحالة الجوية الحالية بصوت المذيع البشري..."
+
+msgid "No narrated weather bulletin yet. Press NVDA+W then V to listen to a bulletin first."
+msgstr "لم يتم تشغيل نشرة بصوت المذيع بعد. اضغط NVDA+W ثم V للاستماع إلى النشرة أولاً."
+
+msgid "Save Weather Narration as MP3"
+msgstr "حفظ النشرة الصوتية بصيغة MP3"
+
+msgid "Weather narration saved as MP3: {path}"
+msgstr "تم حفظ النشرة الصوتية بصيغة MP3 في: {path}"
+
+msgid "Failed to save MP3 file: {error}"
+msgstr "تعذّر حفظ ملف MP3: {error}"
+
+msgid "Saving MP3 audio bulletin..."
+msgstr "جاري حفظ ملف النشرة الصوتية MP3..."
+
+msgid "Narrator paused."
+msgstr "تم إيقاف المذيع مؤقتًا."
+
+msgid "No active weather narration to pause."
+msgstr "لا توجد قراءة نشطة للمذيع لإيقافها مؤقتًا."
+
+msgid "Activates the Global Weather Models command layer (then press W for current weather, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, A for air quality & dust, O for marine weather, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط W للطقس الحالي، V لسماع النشرة بصوت المذيع، Shift+V للطقس الحالي بصوت المذيع، B لنص النشرة الإخبارية، F لتوقعات الأسبوع، A لجودة الهواء والغبار، O للنشرة البحرية، E للتنبيهات القاسية، G للتمثيل الصوتي للمنحنيات، D للتقرير التفصيلي، C لمقارنة النماذج، H للمساعدة)."
+
+msgid "Narrates the detailed broadcast weather bulletin aloud using an online human neural announcer voice."
+msgstr "يقرأ النشرة الجوية الإخبارية المفصلة بصوت مذيع بشري عصبي طبيعي عبر الإنترنت."
+
+msgid "Narrates current weather conditions for the active location using an online human neural announcer voice."
+msgstr "يصف الحالة الجوية الحالية للمنطقة النشطة بصوت مذيع بشري عصبي طبيعي عبر الإنترنت."
+
+msgid "Pauses or resumes the human neural voice weather narrator."
+msgstr "يوقف مؤقتًا أو يستأنف قراءة المذيع الجوي بالصوت البشري."
+
+msgid "Saves the last human-voice narrated weather bulletin as an MP3 audio file."
+msgstr "يحفظ آخر نشرة جوية مقروءة بصوت المذيع في ملف صوتي بصيغة MP3."
+
+msgid "Immediately stops any currently playing human voice narrator, weather sound effect, or audio sonification curve."
+msgstr "يوقف فورًا قراءة المذيع البشري أو أي مؤثر صوتي للطقس أو منحنى صوتي قيد التشغيل."
+
+msgid "Weather layer commands: W or Space or Enter for current weather, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin as MP3, B for broadcast weather bulletin text, F for 7-day global models outlook, A for air quality and dust, O for marine weather, E for severe weather alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: W أو المسافة أو الإدخال للطقس الحالي، V لسماع النشرة الإخبارية بصوت المذيع البشري، Shift+V لسماع الطقس الحالي بصوت المذيع البشري، P لإيقاف أو استئناف المذيع، K لحفظ آخر نشرة صوتية، B لعرض نص النشرة الجوية الإخبارية، F لتوقعات النماذج العالمية لأسبوع، A لجودة الهواء والغبار، O للنشرة البحرية وحالة الأمواج، E للتنبيهات الجوية القاسية، G لسماع المنحنيات الجوية صوتيًا، D للتقرير التفصيلي، C لمقارنة النماذج، M لتغيير النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو إيقاف أصوات الطقس، X لإيقاف المذيع والصوت الجاري، H للمساعدة، وEscape للإلغاء."
+
+# v1.5.0 Multi-Provider AI Voice Narrator (Edge / Gemini 3.8 TTS / ElevenLabs)
+msgid "Edge neural - free"
+msgstr "أصوات Microsoft Edge العصبية - مجانية"
+
+msgid "Gemini TTS - cheap, needs an API key"
+msgstr "Google Gemini TTS - منخفض التكلفة، يتطلب مفتاح API"
+
+msgid "ElevenLabs - best quality, most expensive, needs an API key"
+msgstr "ElevenLabs - أعلى جودة صوتية، الأعلى تكلفة، يتطلب مفتاح API"
+
+msgid "Speech &provider:"
+msgstr "مزوّد صوت الم&ذيع:"
+
+msgid "no API key yet"
+msgstr "لا يوجد مفتاح API بعد"
+
+msgid "API &key for the selected provider (stored on this computer only, encrypted for your Windows user):"
+msgstr "مفتاح &API للمزوّد المختار (يُحفظ مشفّرًا على هذا الجهاز لحساب ويندوز الخاص بك فقط):"
+
+msgid "Gemini TTS &model:"
+msgstr "&نموذج Gemini الصوتي:"
+
+msgid "Gemini 3.8 Flash TTS (high expressive quality)"
+msgstr "Gemini 3.8 Flash TTS (أداء إذاعي تعبيري عالي الجودة)"
+
+msgid "Gemini 3.8 Flash-Lite TTS (faster and lower cost)"
+msgstr "Gemini 3.8 Flash-Lite TTS (أسرع وأقل تكلفة)"
+
+msgid "Gemini voice &style:"
+msgstr "أ&سلوب الإلقاء في Gemini:"
+
+msgid "Neutral"
+msgstr "محايد"
+
+msgid "Broadcast anchor (recommended)"
+msgstr "مذيع نشرات إخبارية (موصى به)"
+
+msgid "Energetic radio presenter"
+msgstr "مقدّم إذاعي حيوي ونشط"
+
+msgid "Calm evening bulletin"
+msgstr "نشرة مسائية هادئة"
+
+msgid "ElevenLabs TTS mo&del:"
+msgstr "نمو&ذج ElevenLabs الصوتي:"
+
+msgid "Eleven Multilingual v2 (best Arabic and English quality)"
+msgstr "Eleven Multilingual v2 (أفضل جودة للعربية والإنجليزية)"
+
+msgid "Eleven Flash v2.5 (ultra-low latency)"
+msgstr "Eleven Flash v2.5 (استجابة فورية فائقة السرعة)"
+
+msgid "ElevenLabs &voice ID (copy it from your ElevenLabs account):"
+msgstr "معرّف ال&صوت في ElevenLabs (انسخه من حسابك أو حمّل الأصوات):"
+
+msgid "Load &ElevenLabs Account Voices"
+msgstr "تحميل أصوات حساب &ElevenLabs"
+
+msgid "Enter an ElevenLabs Voice ID or load account voices"
+msgstr "أدخل معرّف صوت ElevenLabs أو اضغط تحميل أصوات الحساب"
+
+msgid "Please enter your ElevenLabs API key first."
+msgstr "يرجى إدخال مفتاح API الخاص بـ ElevenLabs أولاً."
+
+msgid "Loading voices from your ElevenLabs account, please wait..."
+msgstr "جارٍ تحميل الأصوات من حساب ElevenLabs، يرجى الانتظار..."
+
+msgid "Could not load ElevenLabs voices: {error}"
+msgstr "تعذّر تحميل أصوات ElevenLabs: {error}"
+
+msgid "Loaded {count} voices from ElevenLabs."
+msgstr "تم تحميل {count} صوتًا من حساب ElevenLabs."
+
+msgid "Edge is free and needs no key. About 24 kHz audio."
+msgstr "خدمة Edge مجانية تمامًا ولا تحتاج لمفتاح API (جودة 24 كيلوهرتز)."
+
+msgid "Gemini is billed per second of audio: about 5 US cents for a 500-word bulletin."
+msgstr "تُحسب تكلفة Gemini بثواني الصوت: نحو 5 سنتات أمريكية لنشرة من 500 كلمة."
+
+msgid "ElevenLabs is billed per character: about 24 US cents for a 500-word bulletin."
+msgstr "تُحسب تكلفة ElevenLabs بعدد الأحرف: نحو 24 سنتًا أمريكيًا لنشرة من 500 كلمة."
+
+msgid "No API key is set for this voice provider; using the Edge neural voice instead."
+msgstr "لم يتم إدخال مفتاح API لهذا المزوّد؛ سيتم استخدام صوت Edge العصبي المجاني بدلاً منه."
+
+msgid "No ElevenLabs Voice ID is configured; using the Edge neural voice instead."
+msgstr "لم يتم تحديد معرّف صوت ElevenLabs؛ سيتم استخدام صوت Edge العصبي المجاني بدلاً منه."
+
+msgid "The selected voice provider failed; continuing with the Edge neural voice."
+msgstr "تعذّر الاتصال بمزوّد الصوت المختار؛ ستستمر القراءة بصوت Edge العصبي المجاني."
+
+msgid "Save Weather Narration as WAV"
+msgstr "حفظ النشرة الصوتية بصيغة WAV"
+
+msgid "Saving WAV audio bulletin..."
+msgstr "جارٍ حفظ النشرة الصوتية بصيغة WAV..."
+
+msgid "Weather narration saved as WAV: {path}"
+msgstr "تم حفظ النشرة الصوتية بصيغة WAV: {path}"
+
+msgid "Failed to save WAV file: {error}"
+msgstr "تعذّر حفظ ملف WAV: {error}"
+
+# v1.6.0 Broadcast Bulletin Background Music Layer
+msgid "Broadcast Bulletin Background Music"
+msgstr "موسيقى النشرات الإخبارية"
+
+msgid "Extended bulletin &music mode:"
+msgstr "نمط &موسيقى خلفية النشرات الموسعة:"
+
+msgid "Smart Auto-Select (News or Calm normally, Severe on weather alerts)"
+msgstr "النمط التلقائي الذكي (إخباري أو صباحي عادةً، وتحذيري عند الحالات القاسية)"
+
+msgid "News Studio (official broadcast theme)"
+msgstr "النمط الإخباري الرسمي (استوديو الأخبار)"
+
+msgid "Calm / Morning (gentle atmospheric bed)"
+msgstr "النمط الصباحي الهادئ (موسيقى مريحة للأجواء المستقرة)"
+
+msgid "Severe Weather Alert (dramatic warning bed)"
+msgstr "النمط الدرامي / التحذيري (للحالات الجوية القاسية)"
+
+msgid "No music (narrator voice only)"
+msgstr "بدون موسيقى (صوت المذيع فقط)"
+
+msgid "No music tracks found in sounds/music"
+msgstr "لم يتم العثور على مقطوعات موسيقية في مجلد sounds/music"
+
+msgid "Track for &News Studio mode:"
+msgstr "مقطوعة النمط الإ&خباري الرسمي:"
+
+msgid "Track for &Calm / Morning mode:"
+msgstr "مقطوعة النمط ال&صباحي الهادئ:"
+
+msgid "Track for Se&vere Weather Alert mode:"
+msgstr "مقطوعة النمط الت&حذيري للحالات القاسية:"
+
+msgid "Music intro / outro &volume (15% to 90%):"
+msgstr "مستوى صوت الموسيقى في ال&شارة الافتتاحية والختام (15% إلى 90%):"
+
+msgid "Auto-&ducking music volume during speech (3% to 40%):"
+msgstr "نسبة خ&فض الموسيقى تلقائيًا أثناء حديث المذيع (3% إلى 40%):"
+
+msgid "Enable broadcast music &intro (3s) and outro swell/fade"
+msgstr "تفعيل شارة الب&داية الموسيقية (3 ثوانٍ) وشارة الختام المتلاشية"
+
+msgid "Include short weather atmosphere sound in music bulletin intro"
+msgstr "دمج صوت حالة الطقس القصير مع شارة مقدمة النشرة الموسيقية"
+
+msgid "Music track to &preview:"
+msgstr "المقطوعة المراد ت&جربتها:"
+
+msgid "Pre&view Music Track"
+msgstr "ت&جربة المقطوعة"
+
+msgid "Stop Music Previe&w"
+msgstr "إي&قاف تجربة الموسيقى"
+
+msgid "No music track available to preview."
+msgstr "لا تتوفر مقطوعة موسيقية لتجربتها."
+
+msgid "Unable to play selected music track."
+msgstr "تعذّر تشغيل المقطوعة الموسيقية المحددة."
+
+msgid "Export Weather Bulletin Audio"
+msgstr "تصدير النشرة الجوية الصوتية"
+
+msgid "Choose how you would like to export the narrated weather bulletin:"
+msgstr "اختر طريقة حفظ النشرة الجوية الصوتية:"
+
+msgid "Full broadcast bulletin mixed with background music (WAV)"
+msgstr "النشرة الإذاعية الكاملة ممزوجة بالموسيقى الخلفية (WAV)"
+
+msgid "Narrator voice only (without background music)"
+msgstr "صوت المذيع فقط (بدون موسيقى خلفية)"
+
+msgid "Mixing and saving full broadcast audio bulletin..."
+msgstr "جارٍ دمج وحفظ النشرة الإذاعية الكاملة مع الموسيقى..."
+
+# v1.7.0: Advanced Meteorology, Ensembles, Climate Normals, Gemini AI Analyst & Q&A, Morning Briefing, Travel & Astronomy
+msgid "General & Units"
+msgstr "عام والوحدات"
+
+msgid "Sounds, Music & Narrator"
+msgstr "الأصوات والموسيقى والمذيع"
+
+msgid "Alerts & Morning Briefing"
+msgstr "التنبيهات وموجز الصباح"
+
+msgid "Gemini AI"
+msgstr "الذكاء الاصطناعي Gemini"
+
+msgid "Advanced Models"
+msgstr "النماذج المتقدمة"
+
+msgid "Weather Sound Effects"
+msgstr "المؤثرات الصوتية لحالة الطقس"
+
+msgid "Automatic Morning Weather Briefing"
+msgstr "موجز الصباح الجوي التلقائي"
+
+msgid "Enable automatic &morning weather briefing once per day on NVDA startup"
+msgstr "تفعيل &موجز الصباح الجوي التلقائي مرة واحدة يوميًا عند تشغيل NVDA"
+
+msgid "Morning window &start hour (0 to 23):"
+msgstr "ساعة &بداية نافذة الصباح (من 0 إلى 23):"
+
+msgid "Morning window &end hour (1 to 24):"
+msgstr "ساعة &نهاية نافذة الصباح (من 1 إلى 24):"
+
+msgid "Morning briefing &delivery style:"
+msgstr "أسلوب ت&قديم موجز الصباح:"
+
+msgid "Quick speech via NVDA screen reader"
+msgstr "نطق سريع عبر قارئ الشاشة NVDA"
+
+msgid "Human voice narrator without background music"
+msgstr "النشرة الصوتية بالمذيع البشري بدون موسيقى خلفية"
+
+msgid "Human voice narrator with gentle morning music"
+msgstr "النشرة الإذاعية بالمذيع البشري مع موسيقى صباحية هادئة"
+
+msgid "&Test Morning Briefing Now"
+msgstr "&تجربة موجز الصباح الآن"
+
+msgid "St&op Briefing"
+msgstr "إي&قاف الموجز"
+
+msgid "Morning briefing end hour must be greater than start hour."
+msgstr "يجب أن تكون ساعة نهاية نافذة الصباح أكبر من ساعة البداية."
+
+msgid "Please add at least one saved location first."
+msgstr "يرجى إضافة منطقة محفوظة واحدة على الأقل أولًا."
+
+msgid "Preparing morning weather briefing preview, please wait..."
+msgstr "جارٍ تجهيز معاينة موجز الصباح الجوي، يرجى الانتظار..."
+
+msgid "Unable to preview morning briefing: {error}"
+msgstr "تعذّر تشغيل معاينة موجز الصباح: {error}"
+
+msgid "Gemini Smart Meteorological Analyst & Weather Q&A"
+msgstr "محلل الطقس الصحفي الذكي عبر Gemini ونافذة (اسأل عن الطقس)"
+
+msgid "Shared &Gemini API key (used for Gemini Analyst, Weather Q&A, and Gemini TTS):"
+msgstr "مفتاح &Gemini API المشترك (يُستخدم لمحلل النشرات الذكي، ونافذة اسأل عن الطقس، وصوت Gemini):"
+
+msgid "Enable smart journalistic &bulletin writing & scientific model-divergence explanation via Gemini"
+msgstr "تفعيل التحليل ال&صحفي الذكي للنشرة وتفسير تباين النماذج علميًا عبر Gemini"
+
+msgid "Gemini analyst text &model:"
+msgstr "&نموذج Gemini النصي للتحليل الجوي:"
+
+msgid "Strict grounding is enforced: Gemini uses only real fetched Open-Meteo numbers, and falls back automatically to the built-in local bulletin engine if offline or unavailable."
+msgstr "يُطبّق التقييد العلمي الصارم: يلتزم Gemini حصريًا بالأرقام الحقيقية المجلوبة من Open-Meteo، ويتراجع تلقائيًا وبصمت إلى محرك النشرة المحلي عند انقطاع الإنترنت أو غياب المفتاح."
+
+msgid "14-day probabilistic &ensemble system (NVDA+W then N):"
+msgstr "منظومة توقعات الم&جموعات والاحتمالات لـ 14 يومًا (NVDA+W ثم N):"
+
+msgid "Automatic (match active global model or ECMWF 51-member)"
+msgstr "تلقائي (مطابقة النموذج العالمي النشط أو المجموعة الأوروبية 51 عضوًا)"
+
+msgid "Include latest model &run-to-run changes paragraph in broadcast bulletins"
+msgstr "تضمين فقرة ف&روق التحديث الأخير للنموذج تلقائيًا داخل النشرة الإخبارية"
+
+msgid "14-Day Ensemble & Probabilistic Forecast"
+msgstr "توقعات المجموعات والاحتمالات لـ 14 يومًا"
+
+msgid "Run-to-Run Diff & Climate Normals"
+msgstr "تغيرات التحديث الأخير والمعدل المناخي"
+
+msgid "City Comparison & Travel Weather Planner"
+msgstr "مقارنة المدن وتقرير السفر الجوي"
+
+msgid "Astronomy, Moon Phase & Night-Sky Report"
+msgstr "تقرير الرصد الفلكي وحالة القمر والسماء الليلية"
+
+msgid "Fetching 14-day ensemble probabilistic forecast, please wait..."
+msgstr "جارٍ جلب توقعات المجموعات والاحتمالات لـ 14 يومًا، يرجى الانتظار..."
+
+msgid "Analyzing latest model cycle changes and 10-year climate normals, please wait..."
+msgstr "جارٍ تحليل تغيرات التحديث الأخير والمقارنة بالمعدل المناخي العشري، يرجى الانتظار..."
+
+msgid "Comparing cities and analyzing travel weather conditions, please wait..."
+msgstr "جارٍ مقارنة المدن وتحليل أحوال السفر الجوية، يرجى الانتظار..."
+
+msgid "Calculating lunar phase and night-sky observing conditions, please wait..."
+msgstr "جارٍ حساب طور القمر وجودة السماء للرصد الليلي، يرجى الانتظار..."
+
+msgid "Ask About Weather (Gemini AI) - {location}"
+msgstr "اسأل عن الطقس (Gemini الذكي) - {location}"
+
+msgid "Note: No Gemini API key is configured yet. Open Global Weather Models Settings -> Gemini AI tab to enter your key."
+msgstr "ملاحظة: لم يتم إدخال مفتاح Gemini API بعد. افتح إعدادات راصد نماذج الطقس العالمية -> تبويب الذكاء الاصطناعي Gemini لإدخال المفتاح."
+
+msgid "Quick &example questions:"
+msgstr "&أمثلة سريعة للأسئلة:"
+
+msgid "Your &question:"
+msgstr "&سؤالك حول الطقس:"
+
+msgid "&Ask Gemini"
+msgstr "&إرسال السؤال"
+
+msgid "Gemini &answer:"
+msgstr "إ&جابة المحلل الذكي Gemini:"
+
+msgid "&Listen with Narrator"
+msgstr "اس&تماع بصوت المذيع"
+
+msgid "&Stop Audio"
+msgstr "إي&قاف الصوت"
+
+msgid "Please enter a weather question first."
+msgstr "يرجى كتابة سؤال حول الطقس أولًا."
+
+msgid "Please add your Gemini API key in Global Weather Models Settings before using Weather Q&A."
+msgstr "يرجى إضافة مفتاح Gemini API في إعدادات الإضافة قبل استخدام نافذة اسأل عن الطقس."
+
+msgid "Analyzing weather data and answering your question, please wait..."
+msgstr "جارٍ تحليل بيانات الرصد والإجابة عن سؤالك، يرجى الانتظار..."
+
+msgid "Gemini Weather Q&A failed: {error}"
+msgstr "تعذّرت الإجابة عبر Gemini: {error}"
+
+msgid "Travel route comparison (Origin city to Destination city)"
+msgstr "مقارنة السفر (من مدينة الانطلاق إلى مدينة الوجهة)"
+
+msgid "Compare all saved locations in one table"
+msgstr "لوحة مقارنة جميع المناطق المحفوظة في جدول واحد"
+
+msgid "Comparison &mode:"
+msgstr "&وضع المقارنة:"
+
+msgid "&Origin city:"
+msgstr "نقطة الا&نطلاق:"
+
+msgid "Search Ori&gin..."
+msgstr "بحث عن الا&نطلاق..."
+
+msgid "&Destination city:"
+msgstr "مدينة ال&وجهة:"
+
+msgid "Search Des&tination..."
+msgstr "بحث عن الو&جهة..."
+
+msgid "&Show Travel Report"
+msgstr "&عرض تقرير السفر والمقارنة"
+
+msgid "Please add or search for at least two cities (Origin and Destination) to compare a travel route."
+msgstr "يرجى إضافة أو البحث عن مدينتين على الأقل (الانطلاق والوجهة) لإجراء مقارنة السفر."
+
+msgid "Please select two different cities for Origin and Destination."
+msgstr "يرجى اختيار مدينتين مختلفتين لنقطة الانطلاق والوجهة."
+
+msgid "Please save at least two locations first to compare all saved cities."
+msgstr "يرجى حفظ منطقتين على الأقل أولًا لمقارنة جميع المناطق المحفوظة."
+
+msgid "Please save at least two locations first to compare cities."
+msgstr "يرجى حفظ منطقتين على الأقل أولًا لمقارنة المدن."
+
+msgid "Displays the 14-day ensemble probabilistic forecast with member agreement percentages and temperature spread in Browse Mode."
+msgstr "يعرض توقعات المجموعات والاحتمالات لـ 14 يومًا مع نسب اتفاق الأعضاء وتشتت الحرارة في وضع التصفح."
+
+msgid "Displays latest NWP run-to-run forecast changes and 10-year historical climate normal anomaly in Browse Mode."
+msgstr "يعرض تغيرات التحديث الأخير للنموذج والمقارنة بالمعدل المناخي التاريخي لـ 10 سنوات في وضع التصفح."
+
+msgid "Opens the interactive Ask About Weather (Gemini AI) dialog to ask natural-language questions about the active location."
+msgstr "يفتح نافذة اسأل عن الطقس التفاعلية عبر Gemini لطرح الأسئلة حول طقس المنطقة النشطة."
+
+msgid "Opens the City Comparison and Travel Weather Planner dialog to compare routes or all saved locations."
+msgstr "يفتح نافذة مقارنة المدن وتقرير السفر للمقارنة بين مدينتين أو جميع المناطق المحفوظة."
+
+msgid "Displays the Astronomy, Moon Phase, Solar Daylight, and Night-Sky Observing Quality report in Browse Mode."
+msgstr "يعرض تقرير الرصد الفلكي وطور القمر وساعات النهار ومؤشر جودة السماء الليلية في وضع التصفح."
+
+msgid "Activates the Global Weather Models command layer (then press W for current weather, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy & night sky, A for air quality & dust, O for marine weather, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط W للطقس الحالي، V لسماع النشرة بصوت المذيع، Shift+V للطقس الحالي بصوت المذيع، B للنشرة الإخبارية النصية، F لتوقعات الأسبوع، N لتوقعات المجموعات لـ 14 يومًا، I لتغيرات التحديث الأخير والمعدل المناخي، Q لسؤال Gemini عن الطقس، T لمقارنة المدن والسفر، Y للرصد الفلكي وطور القمر، A لجودة الهواء والغبار، O للنشرة البحرية، E للتنبيهات القاسية، G للمنحنيات الصوتية، D للتقرير التفصيلي، C لمقارنة النماذج، وH للمساعدة)."
+
+msgid "Weather layer commands: W or Space or Enter for current weather, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon phase and night-sky score, A for air quality and dust, O for marine weather, E for severe weather alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: W أو المسافة أو الإدخال للطقس الحالي، V لسماع النشرة الإخبارية بصوت المذيع البشري، Shift+V لسماع الطقس الحالي بصوت المذيع البشري، P لإيقاف أو استئناف المذيع، K لحفظ آخر نشرة صوتية، B لعرض نص النشرة الجوية الإخبارية، F لتوقعات النماذج العالمية لأسبوع، N لتوقعات المجموعات والاحتمالات لـ 14 يومًا، I لتغيرات التحديث الأخير والمقارنة بالمعدل المناخي العشري، Q لسؤال المساعد الذكي Gemini عن الطقس، T لمقارنة المدن وتقرير السفر، Y لتقرير الرصد الفلكي وطور القمر والسماء الليلية، A لجودة الهواء والغبار، O للنشرة البحرية وحالة الأمواج، E للتنبيهات الجوية القاسية، G لسماع المنحنيات الجوية صوتيًا، D للتقرير التفصيلي، C لمقارنة النماذج، M لتغيير النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو إيقاف أصوات الطقس، X لإيقاف المذيع والصوت الجاري، H للمساعدة، وEscape للإلغاء."
+
+# Dialog stock buttons, file filters, Gemini prebuilt voices, analyst models, and ensemble systems
+msgid "&OK"
+msgstr "&موافق"
+
+msgid "MP3 Audio (*.mp3)|*.mp3"
+msgstr "ملف صوتي MP3 (*.mp3)|*.mp3"
+
+msgid "WAV Audio (*.wav)|*.wav"
+msgstr "ملف صوتي WAV (*.wav)|*.wav"
+
+msgid "Kore (Firm / Clear Anchor)"
+msgstr "Kore (مذيع حازم وواضح النطق)"
+
+msgid "Charon (Informative / Deep Broadcast)"
+msgstr "Charon (صوت إخباري عميق ورصين)"
+
+msgid "Aoede (Warm / Breezy Presenter)"
+msgstr "Aoede (تقديم دافئ وسلس)"
+
+msgid "Puck (Upbeat / Lively Presenter)"
+msgstr "Puck (تقديم حيوي ومشرق)"
+
+msgid "Fenrir (Dynamic / Energetic)"
+msgstr "Fenrir (صوت ديناميكي نشط)"
+
+msgid "Leda (Clear / Youthful)"
+msgstr "Leda (صوت صافٍ وشاب)"
+
+msgid "Orus (Steady / Authoritative)"
+msgstr "Orus (صوت رزين وموثوق)"
+
+msgid "Zephyr (Bright / Articulate)"
+msgstr "Zephyr (صوت واضح وفصيح)"
+
+msgid "Schedar (Even / Measured)"
+msgstr "Schedar (إلقاء متزن وهادئ)"
+
+msgid "Sadaltager (Knowledgeable / Calm)"
+msgstr "Sadaltager (إلقاء علمي هادئ)"
+
+msgid "Gemini 3.8 Flash (Fast & Balanced Broadcast Analyst - Recommended)"
+msgstr "Gemini 3.8 Flash (محلل نشرات سريع ومتوازن — مستحسن)"
+
+msgid "Gemini 3.5 Flash-Lite (Ultra-Fast & Lowest Cost)"
+msgstr "Gemini 3.5 Flash-Lite (فائق السرعة وأقل تكلفة)"
+
+msgid "Gemini 4 Argon (Deepest Scientific Synoptic Reasoning)"
+msgstr "Gemini 4 Argon (التحليل العلمي السينوبتيكي الأعمق)"
+
+msgid "ECMWF IFS Ensemble (51 members)"
+msgstr "مجموعة النموذج الأوروبي ECMWF IFS (51 عضوًا)"
+
+msgid "NOAA GEFS Ensemble (31 members)"
+msgstr "مجموعة النموذج الأمريكي NOAA GEFS (31 عضوًا)"
+
+msgid "DWD ICON-EPS Ensemble (40 members)"
+msgstr "مجموعة النموذج الألماني DWD ICON-EPS (40 عضوًا)"
+
+msgid "CMC GEPS Ensemble (21 members)"
+msgstr "مجموعة النموذج الكندي CMC GEPS (21 عضوًا)"
+
+# v1.8.0: Historical Weather Archive since 1940, Extreme Records, Tides, Lunar Distance, Hijri & Eclipses
+msgid "Humidity"
+msgstr "الرطوبة"
+
+msgid "Historical Weather Archive"
+msgstr "أرشيف الطقس التاريخي"
+
+msgid "Historical Extreme Weather Records Since 1940"
+msgstr "سجل الحالات التاريخية القياسية منذ 1940"
+
+msgid "Historical Weather Archive Since 1940 - {location}"
+msgstr "أرشيف الطقس التاريخي منذ 1940 - {location}"
+
+msgid "Historical Day Lookup (1940 to Yesterday)"
+msgstr "الاستعلام عن يوم تاريخي محدد (من 1940 حتى الأمس)"
+
+msgid "&Year:"
+msgstr "ال&سنة:"
+
+msgid "&Month:"
+msgstr "ال&شهر:"
+
+msgid "&Day:"
+msgstr "ال&يوم:"
+
+msgid "Or type historical &date (YYYY-MM-DD, e.g. 1992-08-15):"
+msgstr "أو اكتب ال&تاريخ مباشرةً (سنة-شهر-يوم مثل 1992-08-15):"
+
+msgid "&Show Historical Day Report"
+msgstr "&عرض تقرير اليوم التاريخي"
+
+msgid "&Listen to Day Report (Narrator)"
+msgstr "اس&تماع لتقرير اليوم بصوت المذيع"
+
+msgid "City Extreme Weather Records Archive (Since 1940)"
+msgstr "سجل الحالات التاريخية القياسية للمدينة (منذ 1940)"
+
+msgid "Extracts the Top 5 hottest days, coldest nights, wettest days, and strongest wind days since 1940 and caches them locally."
+msgstr "يستخرج أحر 5 أيام، وأبرد 5 ليالٍ، وأغزر 5 أيام مطرًا، وأشد 5 أيام رياحًا في تاريخ المدينة منذ 1940 ويحفظها محليًا لفتح فوري."
+
+msgid "View &Extreme Records"
+msgstr "عرض سجل الأر&قام القياسية"
+
+msgid "Listen to E&xtreme Records (Narrator)"
+msgstr "است&ماع للأرقام القياسية بصوت المذيع"
+
+msgid "&Refresh Extreme Records"
+msgstr "ت&حديث سجل الأرقام القياسية"
+
+msgid "St&op Audio"
+msgstr "إي&قاف الصوت"
+
+msgid "Please enter a valid historical date between 1940-01-01 and {yesterday} (for example 1992-08-15)."
+msgstr "يرجى إدخال تاريخ تاريخي صحيح بين 1940-01-01 و{yesterday} (مثال: 1992-08-15)."
+
+msgid "Fetching historical weather archive for {date}, please wait..."
+msgstr "جارٍ جلب أرشيف الطقس التاريخي ليوم {date}، يرجى الانتظار..."
+
+msgid "Analyzing multi-decade historical extreme weather records since 1940, please wait..."
+msgstr "جارٍ تحليل عقود الأرشيف المناخي واستخراج الأرقام القياسية للمدينة منذ 1940، يرجى الانتظار..."
+
+msgid "Enable astronomical alerts 48 hours before a solar or lunar &eclipse visible in your area"
+msgstr "تفعيل تنبيه صوتي فلكي قبل 48 ساعة من حدوث &خسوف أو كسوف مرئي في منطقتك"
+
+msgid "Displays the Astronomy, Moon Distance, Hijri Date, Solar/Lunar Eclipses, and Night-Sky Observing Quality report in Browse Mode."
+msgstr "يعرض تقرير الرصد الفلكي وبُعد القمر الحي والتاريخ الهجري والخسوف والكسوف وجودة السماء الليلية في وضع التصفح."
+
+msgid "Opens the Historical Weather Archive Since 1940 dialog to inspect any past date or city all-time extreme records."
+msgstr "يفتح نافذة أرشيف الطقس التاريخي منذ 1940 للاستعلام عن أي يوم ماضٍ أو استعراض الأرقام القياسية للمدينة."
+
+msgid "Activates the Global Weather Models command layer (then press W for current weather, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive since 1940, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط W للطقس الحالي، V لسماع النشرة بصوت المذيع، Shift+V للطقس الحالي بصوت المذيع، B للنشرة الإخبارية النصية، F لتوقعات الأسبوع، N لتوقعات المجموعات لـ 14 يومًا، I لتغيرات التحديث الأخير والمعدل المناخي، Q لسؤال Gemini عن الطقس، T لمقارنة المدن والسفر، Y للرصد الفلكي وبُعد القمر والتاريخ الهجري والخسوف والكسوف، U لأرشيف الطقس التاريخي منذ 1940 والأرقام القياسية، A لجودة الهواء والغبار، O للنشرة البحرية والمد والجزر، E للتنبيهات القاسية والفلكية، G للمنحنيات الصوتية، D للتقرير التفصيلي، C لمقارنة النماذج، وH للمساعدة)."
+
+msgid "Weather layer commands: W or Space or Enter for current weather, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive since 1940 and extreme records, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: W أو المسافة أو الإدخال للطقس الحالي، V لسماع النشرة الإخبارية بصوت المذيع البشري، Shift+V لسماع الطقس الحالي بصوت المذيع البشري، P لإيقاف أو استئناف المذيع، K لحفظ آخر نشرة صوتية، B لعرض نص النشرة الجوية الإخبارية، F لتوقعات النماذج العالمية لأسبوع، N لتوقعات المجموعات والاحتمالات لـ 14 يومًا، I لتغيرات التحديث الأخير والمقارنة بالمعدل المناخي العشري، Q لسؤال المساعد الذكي Gemini عن الطقس، T لمقارنة المدن وتقرير السفر، Y للرصد الفلكي وبُعد القمر والتاريخ الهجري والخسوف والكسوف، U لأرشيف الطقس التاريخي منذ 1940 والأرقام القياسية، A لجودة الهواء والغبار، O للنشرة البحرية والأمواج والمد والجزر، E للتنبيهات الجوية القاسية وتنبيهات الخسوف والكسوف، G لسماع المنحنيات الجوية صوتيًا، D للتقرير التفصيلي، C لمقارنة النماذج، M لتغيير النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو إيقاف أصوات الطقس، X لإيقاف المذيع والصوت الجاري، H للمساعدة، وEscape للإلغاء."
+
+# v1.9.0: Pre-1940 NOAA GHCN-Daily Archive & Historical Meteorological Cause Reconstruction
+msgid "Historical Weather Archive (ERA5 & Pre-1940 NOAA) - {location}"
+msgstr "أرشيف الطقس التاريخي (ERA5 وما قبل 1940 NOAA) - {location}"
+
+msgid "Historical Day Lookup (1763 to Yesterday: Pre-1940 NOAA GHCN & 1940+ ERA5)"
+msgstr "الاستعلام عن يوم تاريخي محدد (من 1763 حتى الأمس: NOAA قبل 1940 وERA5 من 1940)"
+
+msgid "Or type historical &date (YYYY-MM-DD, e.g. 1992-08-15 or 1925-07-15):"
+msgstr "أو اكتب ال&تاريخ مباشرةً (سنة-شهر-يوم مثل 1992-08-15 أو 1925-07-15):"
+
+msgid "Extracts the Top 5 hottest days, coldest nights, wettest days, and strongest wind days since 1940 with synoptic cause analysis and caches them locally."
+msgstr "يستخرج أحر 5 أيام، وأبرد 5 ليالٍ، وأغزر 5 أيام مطرًا، وأشد 5 أيام رياحًا منذ 1940 مع التحليل السببي السينوبتيكي ويحفظها محليًا لفتح فوري."
+
+msgid "#{rank} Hottest: {date} ({val}°C)"
+msgstr "المرتبة {rank} أحر يوم: {date} ({val}°م)"
+
+msgid "#{rank} Coldest: {date} ({val}°C)"
+msgstr "المرتبة {rank} أبرد ليلة: {date} ({val}°م)"
+
+msgid "#{rank} Wettest: {date} ({val} mm)"
+msgstr "المرتبة {rank} أغزر مطر: {date} ({val} مم)"
+
+msgid "#{rank} Windiest: {date} ({val} km/h)"
+msgstr "المرتبة {rank} أشد رياح: {date} ({val} كم/س)"
+
+msgid "Inspect &cause of cached extreme record:"
+msgstr "استعراض &سبب الحالة القياسية المحفوظة:"
+
+msgid "Analyze &Cause of Selected Record"
+msgstr "تحليل &سبب الحالة المختارة"
+
+msgid "Please enter a valid historical date between 1763-01-01 and {yesterday} (for example 1992-08-15 or 1925-07-15)."
+msgstr "يرجى إدخال تاريخ تاريخي صحيح بين 1763-01-01 و{yesterday} (مثال: 1992-08-15 أو 1925-07-15)."
+
+msgid "Preparing global NOAA GHCN-Daily historical station index for the first time, please wait a few seconds..."
+msgstr "جارٍ تحضير دليل محطات الأرصاد التاريخية العالمية (NOAA GHCN-Daily) لأول مرة، يرجى الانتظار بضع ثوانٍ..."
+
+msgid "Searching pre-1940 NOAA GHCN-Daily historical station archive for {date}, please wait..."
+msgstr "جارٍ البحث في أرشيف محطات NOAA GHCN-Daily لما قبل عام 1940 ليوم {date}، يرجى الانتظار..."
+
+msgid "No NOAA GHCN-Daily historical station within {km} km has recorded observations for {location} on {date}."
+msgstr "لم تتوفر أي محطة أرصاد تاريخية ضمن نطاق {km} كم تضم بيانات مسجلة لمنطقة {location} بتاريخ {date}."
+
+msgid "Analyzing multi-decade historical extreme weather records since 1940 and their synoptic causes, please wait..."
+msgstr "جارٍ تحليل عقود الأرشيف المناخي واستخراج الأرقام القياسية للمدينة منذ 1940 وأسبابها الجوية، يرجى الانتظار..."
+
+msgid "Opens the Historical Weather Archive dialog (ERA5 since 1940 with synoptic cause analysis, pre-1940 NOAA GHCN-Daily station records, and city extreme records)."
+msgstr "يفتح نافذة أرشيف الطقس التاريخي (ERA5 منذ 1940 مع التحليل السببي، وسجلات محطات NOAA لما قبل 1940، والأرقام القياسية للمدينة)."
+
+msgid "Weather layer commands: W or Space or Enter for current weather, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive (pre-1940 NOAA GHCN, ERA5 cause analysis, and extreme records), A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: W أو المسافة أو الإدخال للطقس الحالي، V لسماع النشرة الإخبارية بصوت المذيع البشري، Shift+V لسماع الطقس الحالي بصوت المذيع البشري، P لإيقاف أو استئناف المذيع، K لحفظ آخر نشرة صوتية، B لعرض نص النشرة الجوية الإخبارية، F لتوقعات النماذج العالمية لأسبوع، N لتوقعات المجموعات والاحتمالات لـ 14 يومًا، I لتغيرات التحديث الأخير والمقارنة بالمعدل المناخي العشري، Q لسؤال المساعد الذكي Gemini عن الطقس، T لمقارنة المدن وتقرير السفر، Y للرصد الفلكي وبُعد القمر والتاريخ الهجري والخسوف والكسوف، U لأرشيف الطقس التاريخي (محطات NOAA لما قبل 1940 والتحليل السببي ERA5 والأرقام القياسية)، A لجودة الهواء والغبار، O للنشرة البحرية والأمواج والمد والجزر، E للتنبيهات الجوية القاسية وتنبيهات الخسوف والكسوف، G لسماع المنحنيات الجوية صوتيًا، D للتقرير التفصيلي، C لمقارنة النماذج، M لتغيير النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو إيقاف أصوات الطقس، X لإيقاف المذيع والصوت الجاري، H للمساعدة، وEscape للإلغاء."
+
+msgid "Astronomy & Night Sky"
+msgstr "الرصد الفلكي والسماء الليلية"
+
+msgid "Solar / Lunar Eclipse Alert"
+msgstr "تنبيه الخسوف أو الكسوف"
+
+
+msgid "Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive since 1940, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط Tab لمركز القيادة، أو W للطقس الحالي، أو Z للرادار الاتجاهي، أو J لمؤشرات الأنشطة، أو V لنشرة المذيع الصوتي، أو Shift+V للطقس الحالي بصوت المذيع، أو B للنشرة الإخبارية، أو F لتوقعات الأسبوع، أو N لاحتمالات المجموعات لـ 14 يومًا، أو I لفروق التحديثات والمعدل المناخي، أو Q لسؤال Gemini، أو T لمخطط السفر، أو Y للفلك والهجري والخسوف والكسوف، أو U للأرشيف التاريخي منذ 1940، أو A لجودة الهواء والغبار، أو O للطقس البحري والمد والجزر، أو E للتنبيهات، أو G للتمثيل الصوتي للمنحنيات، أو D للتقرير التفصيلي، أو C لمقارنة النماذج، أو H للمساعدة)."
+
+msgid "Opens the Unified Weather Command Hub with instant Arabic/English search across all tools and reports."
+msgstr "يفتح مركز القيادة الموحّد للطقس مع البحث الفوري بالعربية والإنجليزية عبر جميع الأدوات والتقارير."
+
+msgid "Scans the 8 compass directions (~40 km) around the active location for rain or storms with stereo audio direction and arrival ETA."
+msgstr "يمسح الجهات الثماني المحيطة بالموقع النشط (~40 كم) لرصد الأمطار أو العواصف مع توجيه صوتي مجسّم وتقدير وقت الوصول."
+
+msgid "Calculates and displays 0-100 scores for Road Driving, Allergy & Respiratory Comfort, and Outdoor Sports for today and tomorrow."
+msgstr "يحسب ويعرض مؤشرات من 0 إلى 100 للقيادة والسفر، والحساسية والتنفس، والأنشطة الخارجية والرياضة لليوم والغد."
+
+msgid "Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive (pre-1940 NOAA GHCN, ERA5 cause analysis, and extreme records), A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: Tab لمركز القيادة القابل للبحث، W أو Space أو Enter للطقس الحالي، Z للرادار الاتجاهي ذي الـ 8 جهات بالصوت المجسّم، J لمؤشرات القيادة والحساسية والأنشطة الخارجية، V للاستماع للنشرة الإخبارية بصوت المذيع البشري، Shift+V للطقس الحالي بصوت المذيع، P لإيقاف المذيع مؤقتًا أو استئنافه، K لحفظ آخر نشرة صوتية، B للنشرة الإخبارية النصية، F لتوقعات الأسبوع، N لاحتمالات المجموعات لـ 14 يومًا، I لفروق التحديث الأخير والمعدل المناخي العشري، Q لسؤال Gemini AI عن الطقس، T لمخطط السفر ومقارنة المدن، Y للتقرير الفلكي وبُعد القمر والتاريخ الهجري والخسوف والكسوف، U للأرشيف التاريخي للطقس (محطات NOAA لما قبل 1940 وتحليل ERA5 والأرقام القياسية)، A لجودة الهواء والغبار، O للطقس البحري والأمواج والمد والجزر، E للتنبيهات القاسية والخسوف والكسوف، G للتمثيل الصوتي للمنحنيات، D للتقرير التفصيلي، C لمقارنة النماذج، M لتبديل النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو تعطيل أصوات الطقس، X لإيقاف المذيع والأصوات، H للمساعدة، Escape للإلغاء."
+
+msgid "Weather Command &Hub (NVDA+W, Tab)..."
+msgstr "مركز &قيادة الطقس الموحّد (NVDA+W، Tab)..."
+
+msgid "Search and launch any Global Weather Models tool from one unified list"
+msgstr "ابحث وشغّل أي أداة في راصد نماذج الطقس العالمية من قائمة موحّدة واحدة"
+
+msgid "Scanning directional radar around {location}, please wait..."
+msgstr "جارٍ مسح الرادار الاتجاهي حول {location}، يُرجى الانتظار..."
+
+msgid "Calculating daily activity indexes for {location}, please wait..."
+msgstr "جارٍ حساب مؤشرات الأنشطة اليومية لمنطقة {location}، يُرجى الانتظار..."
+
+msgid "A new update for Global Weather Models (v{version}) is available in Settings."
+msgstr "يتوفر تحديث جديد لإضافة راصد نماذج الطقس العالمية (الإصدار {version}) في الإعدادات."
+
+msgid "Unexpected error while scanning directional radar: {error}"
+msgstr "حدث خطأ غير متوقع أثناء مسح الرادار الاتجاهي: {error}"
+
+msgid "Unexpected error while computing activity indexes: {error}"
+msgstr "حدث خطأ غير متوقع أثناء حساب مؤشرات الأنشطة: {error}"
+
+msgid "Downloading Global Weather Models update package..."
+msgstr "جارٍ تنزيل حزمة تحديث راصد نماذج الطقس العالمية..."
+
+msgid "Activity indexes included in summaries:"
+msgstr "مؤشرات الأنشطة المضمّنة في الملخصات:"
+
+msgid "Directional weather radar scan &radius (km, 20 to 80):"
+msgstr "&نطاق مسح الرادار الجوي الاتجاهي (كم، من 20 إلى 80):"
+
+msgid "Backup & Updates"
+msgstr "النسخ الاحتياطي والتحديثات"
+
+msgid "GitHub &repository (owner/repo or full URL, leave empty to disable):"
+msgstr "&مستودع GitHub (بصيغة المالك/المستودع أو الرابط الكامل، اتركه فارغًا للتعطيل):"
+
+msgid "Checking GitHub Releases for updates..."
+msgstr "جارٍ التحقق من إصدارات GitHub بحثًا عن تحديثات..."
+
+msgid "Global Weather Models Update Available"
+msgstr "يتوفر تحديث لراصد نماذج الطقس العالمية"
+
+msgid "A new version of Global Weather Models is available: v{latest} (installed: v{current})."
+msgstr "يتوفر إصدار جديد من راصد نماذج الطقس العالمية: v{latest} (المثبّت حاليًا: v{current})."
+
+msgid "&Later"
+msgstr "&لاحقًا"
+
+msgid "Daily Activity Indexes (NVDA+W then J)"
+msgstr "مؤشرات الأنشطة اليومية (NVDA+W ثم J)"
+
+msgid "Driving & Road Travel Index"
+msgstr "مؤشر القيادة والسفر البري"
+
+msgid "Allergy & Respiratory Comfort Index"
+msgstr "مؤشر الحساسية والربو والتنفس"
+
+msgid "Outdoor & Sports Comfort Index"
+msgstr "مؤشر الأنشطة الخارجية والرياضة"
+
+msgid "Settings & Saved Locations Backup (JSON)"
+msgstr "النسخ الاحتياطي للإعدادات والمناطق المحفوظة (JSON)"
+
+msgid "&Export Settings & Locations..."
+msgstr "&تصدير الإعدادات والمناطق..."
+
+msgid "&Import Settings..."
+msgstr "ا&ستيراد الإعدادات..."
+
+msgid "Existing encrypted API keys are kept untouched when importing a backup created without API keys."
+msgstr "تُحفظ مفاتيح API المشفّرة الحالية كما هي عند استيراد نسخة احتياطية أُنشئت بدون مفاتيح API."
+
+msgid "GitHub Releases Self-Updater"
+msgstr "المحدّث التلقائي عبر إصدارات GitHub"
+
+msgid "Check for &Updates Now"
+msgstr "ال&تحقق من التحديثات الآن"
+
+msgid "Export Global Weather Models Settings & Locations"
+msgstr "تصدير إعدادات ومناطق راصد نماذج الطقس العالمية"
+
+msgid "JSON files (*.json)|*.json"
+msgstr "ملفات JSON (*.json)|*.json"
+
+msgid "Import Global Weather Models Settings & Locations"
+msgstr "استيراد إعدادات ومناطق راصد نماذج الطقس العالمية"
+
+msgid "Please enter a GitHub repository (owner/repo or URL) first."
+msgstr "يُرجى إدخال مستودع GitHub (بصيغة owner/repo أو رابط) أولًا."
+
+msgid "Published: {date}"
+msgstr "تاريخ النشر: {date}"
+
+msgid "Release notes:"
+msgstr "ملاحظات الإصدار:"
+
+msgid "No release notes provided."
+msgstr "لا توجد ملاحظات إصدار مرفقة."
+
+msgid "&Download & Install Update"
+msgstr "&تنزيل التحديث وتثبيته"
+
+msgid "Open &Download Page"
+msgstr "فتح صفحة الت&نزيل"
+
+msgid "Open &Release Page"
+msgstr "فتح صفحة الإ&صدار"
+
+msgid "Include selected activity indexes in automatic &morning briefing"
+msgstr "تضمين مؤشرات الأنشطة المحددة في &موجز الصباح التلقائي"
+
+msgid "Include selected activity indexes in &detailed forecast reports"
+msgstr "تضمين مؤشرات الأنشطة المحددة في تقارير ال&طقس التفصيلية"
+
+msgid "Exclude &API keys (Gemini / ElevenLabs) from exported backup (recommended)"
+msgstr "استثناء م&فاتيح API (Gemini / ElevenLabs) من النسخة الاحتياطية المصدّرة (موصى به)"
+
+msgid "Automatically check GitHub Releases for &updates when NVDA starts"
+msgstr "التحقق تلقائيًا من إصدارات GitHub بحثًا عن &تحديثات عند بدء تشغيل NVDA"
+
+msgid "Settings and saved locations exported to:\n{path}"
+msgstr "تم تصدير الإعدادات والمناطق المحفوظة إلى:\n{path}"
+
+msgid "Backup restored: {settings} settings and {locations} locations imported."
+msgstr "تمت استعادة النسخة الاحتياطية: تم استيراد {settings} إعدادًا و{locations} منطقة."
+
+msgid "GitHub repository must be in the format owner/repo or a valid https://github.com/owner/repo URL."
+msgstr "يجب أن يكون مستودع GitHub بصيغة owner/repo أو رابط https://github.com/owner/repo صحيح."
+
+msgid "Update package opened for installation in NVDA."
+msgstr "تم فتح حزمة التحديث للتثبيت داخل NVDA."
+
+msgid "Failed to export backup: {error}"
+msgstr "تعذّر تصدير النسخة الاحتياطية: {error}"
+
+msgid "Failed to import backup: {error}"
+msgstr "تعذّر استيراد النسخة الاحتياطية: {error}"
+
+msgid "Invalid GitHub repository format: {error}"
+msgstr "صيغة مستودع GitHub غير صالحة: {error}"
+
+msgid "Failed to download update: {error}"
+msgstr "تعذّر تنزيل التحديث: {error}"
+
+msgid "Update downloaded to {path}. Open it manually to install."
+msgstr "تم تنزيل التحديث إلى {path}. افتحه يدويًا لتثبيته."
+
+msgid "You are already running the latest version (v{version})."
+msgstr "أنت تستخدم أحدث إصدار بالفعل (v{version})."
+
+msgid "Update check failed: {error}"
+msgstr "فشل التحقق من التحديثات: {error}"
+
+msgid "Current & Forecasts"
+msgstr "الطقس الحالي والتنبؤات"
+
+msgid "Radar, Alerts & Specialized"
+msgstr "الرادار والتنبيهات والتقارير المتخصصة"
+
+msgid "Broadcast, AI & Audio"
+msgstr "الإذاعة والذكاء الصناعي والصوتيات"
+
+msgid "History, Travel & Management"
+msgstr "الأرشيف التاريخي والسفر والإدارة"
+
+msgid "Speak Current Weather"
+msgstr "نطق الطقس الحالي"
+
+msgid "Speaks current conditions for the active location and model with weather sound."
+msgstr "ينطق الأحوال الجوية الحالية للمنطقة والنموذج النشطين مع صوت الطقس المرافق."
+
+msgid "Detailed Hourly & 7-Day Report"
+msgstr "التقرير التفصيلي الساعي ولـ 7 أيام"
+
+msgid "Opens the full hourly (24-48h) and 7-day forecast in Browse Mode."
+msgstr "يفتح التنبؤ الساعي الكامل (24–48 ساعة) والتنبؤ اليومي لـ 7 أيام في وضع التصفح."
+
+msgid "7-Day Global Models Outlook"
+msgstr "توقعات النماذج العالمية لأسبوع"
+
+msgid "Detects major weather events and model consensus across the next 7 days."
+msgstr "يرصد الظواهر الجوية الكبرى ونسبة اتفاق النماذج خلال الأيام السبعة القادمة."
+
+msgid "14-Day Ensemble Probabilities"
+msgstr "توقعات المجموعات والاحتمالات لـ 14 يومًا"
+
+msgid "Shows 51-member precipitation probability and temperature spread for 14 days."
+msgstr "يعرض احتمال الهطول الحقيقي ومدى تشتت الحرارة بين أعضاء المجموعة لـ 14 يومًا."
+
+msgid "Compare Global Weather Models"
+msgstr "مقارنة نماذج الطقس العالمية"
+
+msgid "Compares ECMWF, GFS, ICON, GEM, JMA, and UKMO side-by-side in Browse Mode."
+msgstr "يقارن بين نماذج ECMWF وGFS وICON وGEM وJMA وUKMO جنبًا إلى جنب في وضع التصفح."
+
+msgid "Model Run Changes & 10-Year Normals"
+msgstr "تغيرات التحديث الأخير والمعدل المناخي العشري"
+
+msgid "Shows latest NWP run-to-run changes and comparison with 10-year climate normals."
+msgstr "يعرض الفروق بين آخر تحديثين للنموذج ومقارنة الحرارة بالمعدل المناخي لآخر 10 سنوات."
+
+msgid "Directional Weather Radar (8 Compass Sectors)"
+msgstr "رادار الطقس الاتجاهي (8 جهات أصلية وفرعية)"
+
+msgid "Scans 8 directions (~40 km) with stereo audio direction and arrival ETA."
+msgstr "يمسح 8 اتجاهات (~40 كم) مع توجيه صوتي مجسّم وتقدير وقت وصول المطر أو العاصفة."
+
+msgid "Daily Activity Indexes (Driving, Allergy, Outdoor)"
+msgstr "مؤشرات الأنشطة اليومية (القيادة، الحساسية، الرياضة)"
+
+msgid "Scores road driving, allergy/respiratory, and outdoor sports (0-100) for today and tomorrow."
+msgstr "يقيّم ظروف القيادة البريّة والحساسية والتنفس والأنشطة الخارجية (0–100) لليوم والغد."
+
+msgid "Air Quality & Dust Storm Forecast"
+msgstr "جودة الهواء وتوقعات الغبار"
+
+msgid "Displays AQI, PM2.5/PM10 particulates, pollen, and 48-hour desert dust warnings."
+msgstr "يعرض مؤشر جودة الهواء والجسيمات الدقيقة وحبوب اللقاح وتنبيهات العواصف الترابية لـ 48 ساعة."
+
+msgid "Marine Weather, Waves & Coastal Tides"
+msgstr "النشرة البحرية والأمواج والمد والجزر"
+
+msgid "Shows Douglas sea state, wave height/period, swell, and high/low coastal tides."
+msgstr "يعرض حالة البحر وفق مقياس دوغلاس وارتفاع الموج والتيار وأوقات المد الأعلى والجزر الأدنى."
+
+msgid "Astronomy, Moon Distance, Hijri Date & Eclipses"
+msgstr "الفلك وبُعد القمر والتاريخ الهجري والخسوف والكسوف"
+
+msgid "Shows moon phase and distance, Hijri date, upcoming eclipses, and night sky quality."
+msgstr "يعرض طور القمر وبُعده عن الأرض والتاريخ الهجري ومواعيد الخسوف والكسوف وجودة السماء الليلية."
+
+msgid "Severe Weather & Eclipse Alerts"
+msgstr "تنبيهات الطقس القاسي والخسوف والكسوف"
+
+msgid "Scans active severe storms, rapid pressure drops, wind gusts, dust, and eclipses."
+msgstr "يفحص التنبيهات النشطة للعواصف وهبوط الضغط الحاد وهبات الرياح والغبار والخسوف والكسوف."
+
+msgid "Broadcast Weather Bulletin (Text)"
+msgstr "النشرة الجوية الإخبارية المفصلة (نص)"
+
+msgid "Generates a TV/radio style synoptic bulletin with 500/850hPa and pressure analysis."
+msgstr "يولّد نشرة جوية بأسلوب إخباري تتضمن تحليل الضغط وطبقات الجو العليا 500 و850 هكتوباسكال."
+
+msgid "Narrate Bulletin (Human Voice + Music)"
+msgstr "الاستماع للنشرة الإخبارية (المذيع البشري + موسيقى)"
+
+msgid "Reads the detailed bulletin aloud using the online neural human announcer and music bed."
+msgstr "يقرأ النشرة المفصلة بصوت المذيع البشري العصبي مع خلفية موسيقية احترافية."
+
+msgid "Narrate Current Weather (Human Voice)"
+msgstr "الاستماع للطقس الحالي (صوت المذيع البشري)"
+
+msgid "Speaks current conditions briefly with the online neural announcer voice."
+msgstr "ينطق الأحوال الجوية الحالية باختصار عبر صوت المذيع البشري العصبي."
+
+msgid "Ask Gemini AI About Weather"
+msgstr "اسأل Gemini AI عن الطقس"
+
+msgid "Opens an interactive Q&A window powered by Gemini using live and historical weather data."
+msgstr "يفتح نافذة أسئلة تفاعلية مدعومة بـ Gemini بالاعتماد على بيانات الطقس الحية والتاريخية."
+
+msgid "Audio Curve Sonification"
+msgstr "التمثيل الصوتي للمنحنيات الجوية"
+
+msgid "Plays 24-48h temperature, pressure, rain, wind, and dust curves as musical tones."
+msgstr "يعزف منحنيات الحرارة والضغط والمطر والرياح والغبار للـ 24–48 ساعة القادمة كنغمات موسيقية."
+
+msgid "Pause / Resume Narrator & Music"
+msgstr "إيقاف مؤقت / استئناف المذيع والموسيقى"
+
+msgid "Pauses or resumes the active human voice narrator and background music together."
+msgstr "يوقف مؤقتًا أو يستأنف صوت المذيع البشري والموسيقى الخلفية معًا."
+
+msgid "Stop All Weather Audio"
+msgstr "إيقاف جميع أصوات الطقس"
+
+msgid "Immediately stops human voice narration, background music, weather sounds, and curves."
+msgstr "يوقف فورًا صوت المذيع البشري والموسيقى الخلفية والمؤثرات الصوتية والتمثيل الصوتي للمنحنيات."
+
+msgid "Save Last Broadcast Audio"
+msgstr "حفظ آخر نشرة صوتية"
+
+msgid "Exports the latest narrated bulletin (with or without music) as WAV or MP3."
+msgstr "يصدّر آخر نشرة صوتية مسموعة (بالموسيقى أو بدونها) بصيغة WAV أو MP3."
+
+msgid "Toggle Weather Sound Effects"
+msgstr "تبديل المؤثرات الصوتية للطقس"
+
+msgid "Quickly turns ambient weather sound effects on or off."
+msgstr "يشغّل أو يعطّل المؤثرات الصوتية المرافقة لحالة الطقس بسرعة."
+
+msgid "Historical Weather Archive (1940+ & Pre-1940)"
+msgstr "أرشيف الطقس التاريخي (منذ 1940 وما قبل 1940)"
+
+msgid "Explore any historical date (ERA5 or NOAA GHCN pre-1940), causes, and extreme records."
+msgstr "استعرض أي تاريخ قديم (بيانات ERA5 أو محطات NOAA GHCN لما قبل 1940) والتحليل السببي والأرقام القياسية."
+
+msgid "Compares weather across saved cities or along a multi-city travel route."
+msgstr "يقارن الطقس بين جميع المدن المحفوظة أو على طول مسار رحلة متعددة المدن."
+
+msgid "Manage & Search Locations"
+msgstr "إدارة المناطق والبحث الجغرافي"
+
+msgid "Search cities worldwide, enter coordinates, set default, or remove saved places."
+msgstr "ابحث عن أي مدينة في العالم أو أدخل الإحداثيات أو عيّن الموقع الافتراضي أو احذف المواقع."
+
+msgid "Switch Next Global Weather Model"
+msgstr "التبديل إلى النموذج العالمي التالي"
+
+msgid "Cycles active NWP model (Best Match, ECMWF, GFS, ICON, GEM, JMA, UKMO)."
+msgstr "ينتقل إلى النموذج العددي التالي (أفضل تطابق، الأوروبي، الأمريكي، الألماني، الكندي، الياباني، البريطاني)."
+
+msgid "Force Refresh Weather Data"
+msgstr "تحديث البيانات فورًا"
+
+msgid "Bypasses the 10-minute memory cache and fetches fresh data from Open-Meteo."
+msgstr "يتجاوز الذاكرة المؤقتة لـ 10 دقائق ويجلب أحدث البيانات من Open-Meteo فورًا."
+
+msgid "Copy Latest Report to Clipboard"
+msgstr "نسخ آخر تقرير إلى الحافظة"
+
+msgid "Copies the most recent weather or comparison report to the clipboard."
+msgstr "ينسخ أحدث تقرير طقس أو مقارنة نماذج إلى الحافظة."
+
+msgid "Open Add-on Settings"
+msgstr "فتح إعدادات الإضافة"
+
+msgid "Opens Global Weather Models settings panel inside NVDA Settings."
+msgstr "يفتح لوحة إعدادات راصد نماذج الطقس العالمية داخل إعدادات NVDA."
+
+msgid "Global Weather Models — Command Hub"
+msgstr "راصد نماذج الطقس العالمية — مركز القيادة الموحّد"
+
+msgid "Active Context"
+msgstr "السياق النشط"
+
+msgid "Active &location:"
+msgstr "المنطقة ال&نشطة:"
+
+msgid "Active &model:"
+msgstr "ال&نموذج النشط:"
+
+msgid "&Search tools (Arabic or English):"
+msgstr "&ابحث عن أداة (بالعربية أو الإنجليزية):"
+
+msgid "&Tools & reports (press Enter to run):"
+msgstr "الأ&دوات والتقارير (اضغط Enter للتنفيذ):"
+
+msgid "&Execute Selected"
+msgstr "&تنفيذ المحدد"
+
+msgid "Se&ttings..."
+msgstr "الإ&عدادات..."
+
+msgid "No matching tools found for this search."
+msgstr "لا توجد أدوات مطابقة لعبارة البحث الحالية."
+
+msgid "No saved locations"
+msgstr "لا توجد مناطق محفوظة"
+
+msgid "Directional Weather Radar"
+msgstr "رادار الطقس الاتجاهي"
+
+msgid "Daily Activity Indexes"
+msgstr "مؤشرات الأنشطة اليومية"
+
+
+msgid "Earthquake Monitor"
+msgstr "راصد الزلازل"
+
+msgid "Fetching seismic monitoring data from USGS and EMSC, please wait..."
+msgstr "جارٍ جلب بيانات رصد الزلازل من شبكتَي USGS وEMSC، يُرجى الانتظار..."
+
+msgid "Earthquake service request timed out. Please check your internet connection."
+msgstr "انتهت مهلة الاتصال بخدمة رصد الزلازل. يُرجى التحقق من اتصالك بالإنترنت."
+
+msgid "Unable to reach the earthquake monitoring service. Please check your internet connection."
+msgstr "تعذّر الوصول إلى خدمة رصد الزلازل. يُرجى التحقق من اتصالك بالإنترنت."
+
+msgid "Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive since 1940, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط Tab لمركز القيادة، أو W للطقس الحالي، أو Z للرادار الاتجاهي، أو J لمؤشرات الأنشطة، أو Shift+E لراصد الزلازل، أو V لنشرة المذيع الصوتي، أو Shift+V للطقس الحالي بصوت المذيع، أو B للنشرة الإخبارية، أو F لتوقعات الأسبوع، أو N لاحتمالات المجموعات لـ 14 يومًا، أو I لفروق التحديثات والمعدل المناخي، أو Q لسؤال Gemini، أو T لمخطط السفر، أو Y للفلك والهجري والخسوف والكسوف، أو U للأرشيف التاريخي منذ 1940، أو A لجودة الهواء والغبار، أو O للطقس البحري والمد والجزر، أو E للتنبيهات، أو G للتمثيل الصوتي للمنحنيات، أو D للتقرير التفصيلي، أو C لمقارنة النماذج، أو H للمساعدة)."
+
+msgid "Opens the Earthquake Monitor (USGS & EMSC) for nearby tremors, major global earthquakes, tsunami flags, and historical archive since 1900."
+msgstr "يفتح راصد الزلازل (USGS وEMSC) لمتابعة الهزات القريبة، وأبرز الزلازل العالمية، وتحذيرات التسونامي، والأرشيف التاريخي منذ عام 1900."
+
+msgid "Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive (pre-1940 NOAA GHCN, ERA5 cause analysis, and extreme records), A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+msgstr "أوامر طبقة الطقس: Tab لمركز القيادة القابل للبحث، W أو Space أو Enter للطقس الحالي، Z للرادار الاتجاهي ذي الـ 8 جهات بالصوت المجسّم، J لمؤشرات القيادة والحساسية والأنشطة الخارجية، Shift+E لراصد الزلازل العالمي والمحلي، V للاستماع للنشرة الإخبارية بصوت المذيع البشري، Shift+V للطقس الحالي بصوت المذيع، P لإيقاف المذيع مؤقتًا أو استئنافه، K لحفظ آخر نشرة صوتية، B للنشرة الإخبارية النصية، F لتوقعات الأسبوع، N لاحتمالات المجموعات لـ 14 يومًا، I لفروق التحديث الأخير والمعدل المناخي العشري، Q لسؤال Gemini AI عن الطقس، T لمخطط السفر ومقارنة المدن، Y للتقرير الفلكي وبُعد القمر والتاريخ الهجري والخسوف والكسوف، U للأرشيف التاريخي للطقس (محطات NOAA لما قبل 1940 وتحليل ERA5 والأرقام القياسية)، A لجودة الهواء والغبار، O للطقس البحري والأمواج والمد والجزر، E للتنبيهات القاسية والخسوف والكسوف، G للتمثيل الصوتي للمنحنيات، D للتقرير التفصيلي، C لمارنة النماذج، M لتبديل النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو تعطيل أصوات الطقس، X لإيقاف المذيع والأصوات، H للمساعدة، Escape للإلغاء."
+
+msgid "Failed to retrieve earthquake data: {detail}"
+msgstr "تعذّر جلب بيانات الزلازل: {detail}"
+
+msgid "Earthquake service returned an HTTP error ({detail})."
+msgstr "أرجعت خدمة رصد الزلازل خطأ HTTP ({detail})."
+
+msgid "Unexpected error while fetching earthquake data: {error}"
+msgstr "حدث خطأ غير متوقع أثناء جلب بيانات الزلازل: {error}"
+
+msgid "USGS + EMSC Combined"
+msgstr "USGS وEMSC مدمجان"
+
+msgid "USGS Only"
+msgstr "USGS فقط"
+
+msgid "EMSC Only"
+msgstr "EMSC فقط"
+
+msgid "Earthquake data &source:"
+msgstr "&مصدر بيانات الزلازل:"
+
+msgid "Nearby earthquake monitoring &radius (km, 50 to 2000):"
+msgstr "&نصف قطر رصد الزلازل القريبة (كم، من 50 إلى 2000):"
+
+msgid "Minimum &magnitude for nearby alerts:"
+msgstr "الحد الأ&دنى لقوة تنبيهات الزلازل القريبة:"
+
+msgid "Earthquake Monitor & Seismic Archive"
+msgstr "راصد الزلازل والأرشيف الزلزالي"
+
+msgid "Active location: {location} | Radius: {radius} km | Source: {source}"
+msgstr "المنطقة النشطة: {location} | النطاق: {radius} كم | المصدر: {source}"
+
+msgid "Nearby earthquakes (Last 7 days, M 2.0+)"
+msgstr "الزلازل القريبة (آخر 7 أيام، قوة 2.0+)"
+
+msgid "Nearby earthquakes (Last 30 days, M 2.0+)"
+msgstr "الزلازل القريبة (آخر 30 يومًا، قوة 2.0+)"
+
+msgid "Major global earthquakes (Last 24 hours, M 5.0+)"
+msgstr "أبرز الزلازل العالمية (آخر 24 ساعة، قوة 5.0+)"
+
+msgid "Major global earthquakes (Last 7 days, M 5.0+)"
+msgstr "أبرز الزلازل العالمية (آخر 7 أيام، قوة 5.0+)"
+
+msgid "Historical seismic archive around location since 1900 (M 5.0+)"
+msgstr "الأرشيف الزلزالي التاريخي لمحيط المنطقة منذ 1900 (قوة 5.0+)"
+
+msgid "&View Seismic Report"
+msgstr "&عرض التقرير الزلزالي"
+
+msgid "Earthquake Monitoring & Alerts (NVDA+W then Shift+E)"
+msgstr "رصد الزلازل والتنبيهات الفورية (NVDA+W ثم Shift+E)"
+
+msgid "USGS Global + EMSC Euro-Mediterranean combined (Recommended)"
+msgstr "USGS العالمي + EMSC الأورومتوسطي مدمجان (موصى به)"
+
+msgid "USGS Earthquake API only (Global)"
+msgstr "شبكة USGS العالمية فقط"
+
+msgid "EMSC SeismicPortal only (Middle East, Mediterranean & Europe)"
+msgstr "شبكة EMSC الأورومتوسطية فقط (الشرق الأوسط والمتوسط وأوروبا)"
+
+msgid "M 2.5+ (Very sensitive — light tremors)"
+msgstr "2.5+ ريختر (حساسية عالية — هزات خفيفة)"
+
+msgid "M 3.0+ (Light earthquakes)"
+msgstr "3.0+ ريختر (زلازل خفيفة)"
+
+msgid "M 3.5+ (Default — widely felt locally)"
+msgstr "3.5+ ريختر (الافتراضي — محسوسة محليًا)"
+
+msgid "M 4.0+ (Moderate earthquakes)"
+msgstr "4.0+ ريختر (زلازل متوسطة)"
+
+msgid "M 4.5+ (Significant tremors)"
+msgstr "4.5+ ريختر (هزات مؤثرة)"
+
+msgid "M 5.0+ (Strong earthquakes)"
+msgstr "5.0+ ريختر (زلازل قوية)"
+
+msgid "M 5.5+ (Major earthquakes)"
+msgstr "5.5+ ريختر (زلازل عنيفة)"
+
+msgid "Select &earthquake report view:"
+msgstr "&اختر نوع التقرير الزلزالي:"
+
+msgid "Alert on new &nearby earthquakes exceeding magnitude threshold"
+msgstr "التنبيه عند رصد &زلازل قريبة تتجاوز الحد المحدد"
+
+msgid "Alert on major global earthquakes (M 6.5+) and &tsunami alerts"
+msgstr "التنبيه عند الزلازل العالمية الكبرى (6.5+) وتحذيرات ال&تسونامي"
+
+msgid "Earthquake Monitor (USGS & EMSC + Archive)"
+msgstr "راصد الزلازل (USGS وEMSC + الأرشيف التاريخي)"
+
+msgid "Monitors nearby, major global, and historical earthquakes since 1900 with tsunami alerts and seismic audio."
+msgstr "يرصد الزلازل القريبة والعالمية الكبرى والتاريخية منذ 1900 مع تنبيهات التسونامي والصوت المخصص."

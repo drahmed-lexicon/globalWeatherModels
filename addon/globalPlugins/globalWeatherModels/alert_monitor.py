@@ -1,0 +1,855 @@
+# -*- coding: utf-8 -*-
+"""Background severe weather alert monitor with smart cooldown deduplication and clean NVDA lifecycle."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone as dt_timezone
+import html
+import threading
+import time
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+from .api import OpenMeteoClient
+from .config_store import ConfigStore, SavedLocation
+from .earthquakes import (
+	EarthquakeClient,
+	EarthquakeEvent,
+	bearing_to_compass_pair,
+	haversine_km,
+	initial_bearing_deg,
+)
+from .sound_manager import WeatherSoundManager
+from .weather_data import (
+	AirQualityReport,
+	ForecastReport,
+	HourlyForecastPoint,
+	SynopticDataset,
+	UnitPreferences,
+	_build_copy_script_and_button,
+	_short_time,
+	format_precip,
+	format_temp,
+	format_wind_speed,
+	get_translator,
+)
+
+DEFAULT_COOLDOWN_SECONDS = 4.0 * 3600.0  # 4 hours smart deduplication window
+DEFAULT_INITIAL_DELAY_SECONDS = 20.0
+
+
+@dataclass
+class AlertThresholds:
+	"""Scientific meteorological thresholds triggering severe weather alerts."""
+
+	pressure_drop_6h_hpa: float = 5.0
+	wind_gusts_kmh: float = 55.0
+	precip_hourly_mm: float = 10.0
+	precip_24h_mm: float = 25.0
+	cape_jkg: float = 1000.0
+	dust_ugm3: float = 150.0
+	pm10_ugm3: float = 150.0
+	us_aqi: int = 151
+	extreme_heat_c: float = 42.0
+	frost_temp_c: float = 0.0
+
+
+@dataclass
+class SevereWeatherAlert:
+	"""Represents a detected severe weather or air-quality hazard for a saved location."""
+
+	location_id: str
+	location_name: str
+	kind: str
+	severity_score: float
+	peak_time: str
+	title_ar: str
+	title_en: str
+	detail_ar: str
+	detail_en: str
+
+
+def _slice_active_24h(
+	report: ForecastReport,
+	cur_index_hint: Optional[int] = None,
+) -> Tuple[int, List[HourlyForecastPoint]]:
+	hourly = report.hourly
+	if not hourly:
+		return 0, []
+	if cur_index_hint is not None and 0 <= cur_index_hint < len(hourly):
+		start = cur_index_hint
+	else:
+		start = 0
+		prefix = report.current.time[:13] if len(report.current.time) >= 13 else ""
+		for idx, hp in enumerate(hourly):
+			if prefix and hp.time.startswith(prefix):
+				start = idx
+				break
+	return start, hourly[start : start + 24]
+
+
+def evaluate_severe_alerts(
+	location_id: str,
+	location_name: str,
+	forecast_report: Optional[ForecastReport],
+	air_quality_report: Optional[AirQualityReport] = None,
+	cur_hour_index: Optional[int] = None,
+	thresholds: Optional[AlertThresholds] = None,
+	units: Optional[UnitPreferences] = None,
+) -> List[SevereWeatherAlert]:
+	"""Evaluates surface, upper-air, and air-quality data against severe hazard criteria."""
+	th = thresholds or AlertThresholds()
+	u_prefs = units or UnitPreferences()
+	tr_ar, _ = get_translator("ar")
+	tr_en, _ = get_translator("en")
+	alerts: List[SevereWeatherAlert] = []
+
+	if forecast_report is not None:
+		cur = forecast_report.current
+		all_hourly = forecast_report.hourly
+		start_idx, next_24 = _slice_active_24h(forecast_report, cur_hour_index)
+
+		# 1. Rapid 6-hour barometric pressure drop (>= 5 hPa in 6 hours)
+		worst_drop = 0.0
+		drop_time = cur.time
+		check_start = max(0, start_idx - 6)
+		check_end = min(len(all_hourly), start_idx + 19)
+		for i in range(check_start, check_end):
+			j = i + 6
+			if j < len(all_hourly):
+				p_a = all_hourly[i].pressure_msl_hpa
+				p_b = all_hourly[j].pressure_msl_hpa
+				if p_a is not None and p_b is not None:
+					diff = p_b - p_a
+					if diff <= -th.pressure_drop_6h_hpa and abs(diff) > worst_drop:
+						worst_drop = abs(diff)
+						drop_time = all_hourly[j].time
+
+		if worst_drop >= th.pressure_drop_6h_hpa:
+			p_disp_ar = (
+				f"{worst_drop * 0.75006156:.1f} {tr_ar('mmHg')}"
+				if u_prefs.pressure == "mmhg"
+				else f"{worst_drop:.1f} {tr_ar('hPa')}"
+			)
+			p_disp_en = (
+				f"{worst_drop * 0.75006156:.1f} {tr_en('mmHg')}"
+				if u_prefs.pressure == "mmhg"
+				else f"{worst_drop:.1f} {tr_en('hPa')}"
+			)
+			alerts.append(
+				SevereWeatherAlert(
+					location_id=location_id,
+					location_name=location_name,
+					kind="pressure_drop",
+					severity_score=worst_drop,
+					peak_time=drop_time,
+					title_ar="هبوط حاد في الضغط الجوي",
+					title_en="Rapid Barometric Pressure Drop",
+					detail_ar=f"انخفاض سريع في الضغط بمقدار {p_disp_ar} خلال 6 ساعات (حول {_short_time(drop_time)}) مما ينذر باقتراب منخفض جوي نشط أو جبهة هوائية.",
+					detail_en=f"Pressure falling by {p_disp_en} over 6 hours (near {_short_time(drop_time)}), indicating an approaching active low or frontal boundary.",
+				)
+			)
+
+		# 2. Extreme wind gusts (>= 55 km/h)
+		gust_candidates: List[Tuple[str, float]] = []
+		if cur.wind_gusts_kmh is not None:
+			gust_candidates.append((cur.time, cur.wind_gusts_kmh))
+		for hp in next_24:
+			if hp.wind_gusts_kmh is not None:
+				gust_candidates.append((hp.time, hp.wind_gusts_kmh))
+		if gust_candidates:
+			g_time, max_gust = max(gust_candidates, key=lambda x: x[1])
+			if max_gust >= th.wind_gusts_kmh:
+				alerts.append(
+					SevereWeatherAlert(
+						location_id=location_id,
+						location_name=location_name,
+						kind="extreme_wind",
+						severity_score=max_gust,
+						peak_time=g_time,
+						title_ar="رياح وهبات عاتية",
+						title_en="Severe Wind Gusts",
+						detail_ar=f"هبات رياح قوية تصل إلى {format_wind_speed(max_gust, u_prefs, tr_ar)} عند {_short_time(g_time)}.",
+						detail_en=f"Strong wind gusts reaching {format_wind_speed(max_gust, u_prefs, tr_en)} around {_short_time(g_time)}.",
+					)
+				)
+
+		# 3. Heavy rain (>= 10 mm in 1h or >= 25 mm in 24h)
+		hourly_precips: List[Tuple[str, float]] = []
+		if cur.precipitation_mm is not None:
+			hourly_precips.append((cur.time, cur.precipitation_mm))
+		for hp in next_24:
+			if hp.precipitation_mm is not None:
+				hourly_precips.append((hp.time, hp.precipitation_mm))
+		sum_24h = sum((hp.precipitation_mm or 0.0) for hp in next_24)
+		peak_p_time, max_1h = max(hourly_precips, key=lambda x: x[1]) if hourly_precips else (cur.time, 0.0)
+		if max_1h >= th.precip_hourly_mm or sum_24h >= th.precip_24h_mm:
+			score = max(max_1h * 2.5, sum_24h)
+			alerts.append(
+				SevereWeatherAlert(
+					location_id=location_id,
+					location_name=location_name,
+					kind="heavy_rain",
+					severity_score=score,
+					peak_time=peak_p_time,
+					title_ar="أمطار غزيرة",
+					title_en="Heavy Rainfall",
+					detail_ar=(
+						f"هطول مطري غزير: ذروة ساعية {format_precip(max_1h, u_prefs, tr_ar)} "
+						f"ومجموع 24 ساعة {format_precip(sum_24h, u_prefs, tr_ar)} (الذروة عند {_short_time(peak_p_time)})."
+					),
+					detail_en=(
+						f"Heavy rainfall expected: peak hourly rate {format_precip(max_1h, u_prefs, tr_en)} "
+						f"and 24h total {format_precip(sum_24h, u_prefs, tr_en)} (peaking near {_short_time(peak_p_time)})."
+					),
+				)
+			)
+
+		# 4. Severe thunderstorms (WMO 95/96/99 or CAPE >= 1000 J/kg with precipitation)
+		thunder_time = ""
+		max_cape = 0.0
+		has_wmo_thunder = cur.weather_code in (95, 96, 99)
+		if has_wmo_thunder:
+			thunder_time = cur.time
+		for hp in next_24:
+			if hp.weather_code in (95, 96, 99) and not thunder_time:
+				has_wmo_thunder = True
+				thunder_time = hp.time
+			if hp.cape_jkg is not None and hp.cape_jkg > max_cape:
+				max_cape = hp.cape_jkg
+				if hp.cape_jkg >= th.cape_jkg and (hp.precipitation_mm or 0.0) > 0.2 and not thunder_time:
+					thunder_time = hp.time
+
+		if has_wmo_thunder or (max_cape >= th.cape_jkg and (sum_24h >= 1.0 or (cur.precipitation_mm or 0.0) > 0.2)):
+			cape_note_ar = f" (طاقة الحمل الحراري CAPE تبلغ {max_cape:.0f} جول/كجم)" if max_cape >= th.cape_jkg else ""
+			cape_note_en = f" (CAPE reaching {max_cape:.0f} J/kg)" if max_cape >= th.cape_jkg else ""
+			alerts.append(
+				SevereWeatherAlert(
+					location_id=location_id,
+					location_name=location_name,
+					kind="severe_thunderstorm",
+					severity_score=max(1000.0, max_cape),
+					peak_time=thunder_time or cur.time,
+					title_ar="عاصفة رعدية قوية",
+					title_en="Severe Thunderstorm",
+					detail_ar=f"نشاط رعدي قوي مرصود حول {_short_time(thunder_time or cur.time)}{cape_note_ar}.",
+					detail_en=f"Strong thunderstorm activity indicated around {_short_time(thunder_time or cur.time)}{cape_note_en}.",
+				)
+			)
+
+		# 5. Extreme heat (>= 42°C) or frost/freezing (<= 0°C)
+		temp_pts: List[Tuple[str, float]] = []
+		if cur.temperature_c is not None:
+			temp_pts.append((cur.time, cur.temperature_c))
+		for hp in next_24:
+			if hp.temperature_c is not None:
+				temp_pts.append((hp.time, hp.temperature_c))
+		if temp_pts:
+			hot_t, max_t = max(temp_pts, key=lambda x: x[1])
+			cold_t, min_t = min(temp_pts, key=lambda x: x[1])
+			if max_t >= th.extreme_heat_c:
+				alerts.append(
+					SevereWeatherAlert(
+						location_id=location_id,
+						location_name=location_name,
+						kind="extreme_heat",
+						severity_score=max_t,
+						peak_time=hot_t,
+						title_ar="حرارة قصوى شديدة",
+						title_en="Extreme Heat Warning",
+						detail_ar=f"ارتفاع شديد في درجة الحرارة يصل إلى {format_temp(max_t, u_prefs, tr_ar)} عند {_short_time(hot_t)}.",
+						detail_en=f"Extreme high temperature reaching {format_temp(max_t, u_prefs, tr_en)} around {_short_time(hot_t)}.",
+					)
+				)
+			if min_t <= th.frost_temp_c:
+				alerts.append(
+					SevereWeatherAlert(
+						location_id=location_id,
+						location_name=location_name,
+						kind="frost_freeze",
+						severity_score=abs(min_t) + 40.0,
+						peak_time=cold_t,
+						title_ar="صقيع أو انجماد",
+						title_en="Frost / Freezing Alert",
+						detail_ar=f"تدني درجة الحرارة إلى ما دون التجمد ({format_temp(min_t, u_prefs, tr_ar)}) عند {_short_time(cold_t)}.",
+						detail_en=f"Sub-freezing temperature ({format_temp(min_t, u_prefs, tr_en)}) expected around {_short_time(cold_t)}.",
+					)
+				)
+
+	# 6. Dust storm / unhealthy air quality (dust >= 150 or pm10 >= 150 or us_aqi >= 151)
+	if air_quality_report is not None:
+		aq_pts = [air_quality_report.current, *air_quality_report.hourly[:24]]
+		max_dust = 0.0
+		max_pm10 = 0.0
+		max_aqi = 0
+		peak_aq_time = air_quality_report.current.time
+		for pt in aq_pts:
+			d_val = float(pt.dust_ugm3 or 0.0)
+			p_val = float(pt.pm10_ugm3 or 0.0)
+			a_val = int(pt.us_aqi or 0)
+			if d_val > max_dust or p_val > max_pm10 or a_val > max_aqi:
+				if max(d_val, p_val, float(a_val)) > max(max_dust, max_pm10, float(max_aqi)):
+					peak_aq_time = pt.time
+				max_dust = max(max_dust, d_val)
+				max_pm10 = max(max_pm10, p_val)
+				max_aqi = max(max_aqi, a_val)
+
+		if max_dust >= th.dust_ugm3 or max_pm10 >= th.pm10_ugm3 or max_aqi >= th.us_aqi:
+			score = max(max_dust, max_pm10, float(max_aqi))
+			alerts.append(
+				SevereWeatherAlert(
+					location_id=location_id,
+					location_name=location_name,
+					kind="dust_storm",
+					severity_score=score,
+					peak_time=peak_aq_time,
+					title_ar="موجة غبار كثيفة أو تلوث هوائي مرتفع",
+					title_en="Dust Wave / Unhealthy Air Quality",
+					detail_ar=(
+						f"تركيز الغبار يصل إلى {max_dust:.0f} ميكروغرام/م³ (PM10: {max_pm10:.0f}، US AQI: {max_aqi}) "
+						f"عند {_short_time(peak_aq_time)}."
+					),
+					detail_en=(
+						f"Dust concentration reaching {max_dust:.0f} µg/m³ (PM10: {max_pm10:.0f}, US AQI: {max_aqi}) "
+						f"around {_short_time(peak_aq_time)}."
+					),
+				)
+			)
+
+	return alerts
+
+
+ECLIPSE_ALERT_COOLDOWN_SECONDS = 48.0 * 3600.0  # Emit once per 48-hour pre-eclipse window
+EARTHQUAKE_ALERT_COOLDOWN_SECONDS = 7.0 * 24.0 * 3600.0
+
+
+def select_alert_sound_category(alerts: Sequence[SevereWeatherAlert]) -> str:
+	"""Selects the most expressive alert sound (`earthquake`, `dust`, `eclipse`, or `alert`)."""
+	if any(a.kind.startswith(("earthquake_", "tsunami_")) for a in alerts):
+		return "earthquake"
+	if any(a.kind == "dust_storm" for a in alerts):
+		return "dust"
+	if any(a.kind.startswith("eclipse_") for a in alerts):
+		return "eclipse"
+	return "alert"
+
+
+def evaluate_earthquake_alerts(
+	location_id: str,
+	location_name: str,
+	latitude: float,
+	longitude: float,
+	nearby_events: Sequence[EarthquakeEvent] = (),
+	global_events: Sequence[EarthquakeEvent] = (),
+	min_nearby_mag: float = 3.5,
+	global_min_mag: float = 6.5,
+	include_nearby: bool = True,
+	include_global_tsunami: bool = True,
+) -> List[SevereWeatherAlert]:
+	"""Converts recent seismic detections into SevereWeatherAlert notifications without duplicates."""
+	out: List[SevereWeatherAlert] = []
+	seen_ids: set[str] = set()
+
+	if include_nearby:
+		for ev in nearby_events:
+			if ev.magnitude < float(min_nearby_mag):
+				continue
+			if ev.event_id in seen_ids:
+				continue
+			seen_ids.add(ev.event_id)
+
+			dist = ev.distance_km
+			d_ar = ev.direction_ar
+			d_en = ev.direction_en
+			if dist is None:
+				dist = round(haversine_km(latitude, longitude, ev.latitude, ev.longitude), 1)
+				d_ar, d_en = bearing_to_compass_pair(
+					initial_bearing_deg(latitude, longitude, ev.latitude, ev.longitude)
+				)
+			depth_ar = f"وبعمق {ev.depth_km:.1f} كم" if ev.depth_km is not None else "بعمق غير محدد"
+			depth_en = f"at depth {ev.depth_km:.1f} km" if ev.depth_km is not None else "depth unknown"
+			ts_ar = " — مع تحذير تسونامي!" if ev.tsunami else ""
+			ts_en = " — TSUNAMI WARNING!" if ev.tsunami else ""
+			kind_prefix = "tsunami" if ev.tsunami else "earthquake"
+
+			out.append(
+				SevereWeatherAlert(
+					location_id=location_id,
+					location_name=location_name,
+					kind=f"{kind_prefix}_{ev.event_id}",
+					severity_score=ev.magnitude * (20.0 if ev.tsunami else 12.0),
+					peak_time=ev.time_iso,
+					title_ar=(
+						f"تحذير تسونامي وزلزال قريب (قوة {ev.magnitude:.1f})"
+						if ev.tsunami
+						else f"زلزال قريب بقوة {ev.magnitude:.1f} ريختر"
+					),
+					title_en=(
+						f"Nearby Earthquake & Tsunami Alert (M {ev.magnitude:.1f})"
+						if ev.tsunami
+						else f"Nearby Earthquake M {ev.magnitude:.1f}"
+					),
+					detail_ar=(
+						f"رُصد زلزال بقوة {ev.magnitude:.1f} ريختر على بُعد {dist:.0f} كم {d_ar} "
+						f"من {location_name} ({ev.place})، {depth_ar}{ts_ar}."
+					),
+					detail_en=(
+						f"Magnitude {ev.magnitude:.1f} earthquake detected {dist:.0f} km {d_en} "
+						f"of {location_name} ({ev.place}), {depth_en}{ts_en}."
+					),
+				)
+			)
+
+	if include_global_tsunami:
+		for ev in global_events:
+			if ev.event_id in seen_ids:
+				continue
+			if not (ev.magnitude >= float(global_min_mag) or ev.tsunami):
+				continue
+			seen_ids.add(ev.event_id)
+
+			depth_ar = f"وبعمق {ev.depth_km:.1f} كم" if ev.depth_km is not None else "بعمق غير محدد"
+			depth_en = f"depth {ev.depth_km:.1f} km" if ev.depth_km is not None else "depth unknown"
+			ts_ar = " — مع تحذير تسونامي فعّال!" if ev.tsunami else ""
+			ts_en = " — ACTIVE TSUNAMI WARNING!" if ev.tsunami else ""
+			kind_prefix = "tsunami" if ev.tsunami else "earthquake"
+
+			out.append(
+				SevereWeatherAlert(
+					location_id="global",
+					location_name=ev.place,
+					kind=f"{kind_prefix}_{ev.event_id}",
+					severity_score=ev.magnitude * (22.0 if ev.tsunami else 15.0),
+					peak_time=ev.time_iso,
+					title_ar=(
+						f"تحذير تسونامي عالمي (قوة {ev.magnitude:.1f})"
+						if ev.tsunami
+						else f"زلزال عالمي كبير بقوة {ev.magnitude:.1f} ريختر"
+					),
+					title_en=(
+						f"Global Tsunami Warning (M {ev.magnitude:.1f})"
+						if ev.tsunami
+						else f"Major Global Earthquake M {ev.magnitude:.1f}"
+					),
+					detail_ar=f"زلزال عالمي كبير في {ev.place} بقوة {ev.magnitude:.1f} ريختر، {depth_ar}{ts_ar}.",
+					detail_en=f"Major global earthquake near {ev.place}, magnitude {ev.magnitude:.1f}, {depth_en}{ts_en}.",
+				)
+			)
+
+	return out
+
+
+def evaluate_eclipse_alerts(
+	location_id: str,
+	location_name: str,
+	latitude: float,
+	longitude: float,
+	timezone_name: str = "UTC",
+	utc_offset_seconds: Optional[int] = None,
+	now_utc: Optional[datetime] = None,
+	horizon_hours: float = 48.0,
+) -> List[SevereWeatherAlert]:
+	"""Checks if any Solar or Lunar Eclipse visible at `(latitude, longitude)` occurs within `horizon_hours`."""
+	from .astronomy import find_imminent_visible_eclipses
+
+	ref_dt = now_utc or datetime.now(dt_timezone.utc)
+	if ref_dt.tzinfo is None:
+		ref_dt = ref_dt.replace(tzinfo=dt_timezone.utc)
+
+	upcoming = find_imminent_visible_eclipses(
+		latitude=latitude,
+		longitude=longitude,
+		now_utc=ref_dt,
+		horizon_hours=horizon_hours,
+		timezone_name=timezone_name,
+		utc_offset_seconds=utc_offset_seconds,
+	)
+	out: List[SevereWeatherAlert] = []
+	for vis_ec in upcoming:
+		hours_left = max(0.0, (vis_ec.event.peak_utc - ref_dt).total_seconds() / 3600.0)
+		hrs_txt_ar = f"خلال نحو {max(1, int(round(hours_left)))} ساعة" if hours_left >= 0.8 else "قريبًا جدًا"
+		hrs_txt_en = f"in about {max(1, int(round(hours_left)))} hours" if hours_left >= 0.8 else "very soon"
+		out.append(
+			SevereWeatherAlert(
+				location_id=location_id,
+				location_name=location_name,
+				kind=f"eclipse_{vis_ec.event.id}",
+				severity_score=50.0,
+				peak_time=vis_ec.peak_local_str,
+				title_ar=f"حدث فلكي مرئي قريبًا: {vis_ec.type_label_ar}",
+				title_en=f"Upcoming Visible Astronomical Event: {vis_ec.type_label_en}",
+				detail_ar=(
+					f"ستشهد سماء المنطقة {vis_ec.type_label_ar} {hrs_txt_ar}، ويبلغ ذروته عند {vis_ec.peak_local_str} "
+					f"({vis_ec.hijri_date_ar}). {vis_ec.visibility_note_ar}"
+				),
+				detail_en=(
+					f"A {vis_ec.type_label_en} will be visible {hrs_txt_en}, peaking at {vis_ec.peak_local_str} "
+					f"({vis_ec.hijri_date_en}). {vis_ec.visibility_note_en}"
+				),
+			)
+		)
+	return out
+
+
+class AlertDeduplicator:
+	"""Prevents duplicate alert spam within a cooldown window unless hazard severity escalates (>=20%)."""
+
+	def __init__(
+		self,
+		cooldown_seconds: float = DEFAULT_COOLDOWN_SECONDS,
+		clock: Callable[[], float] = time.monotonic,
+	) -> None:
+		self.cooldown_seconds = float(cooldown_seconds)
+		self._clock = clock
+		self._lock = threading.Lock()
+		# (location_id, kind) -> (emitted_timestamp, severity_score)
+		self._history: Dict[Tuple[str, str], Tuple[float, float]] = {}
+		self._alerted_event_ids: set[str] = set()
+
+	def filter_new_or_escalated(self, alerts: Sequence[SevereWeatherAlert]) -> List[SevereWeatherAlert]:
+		now = self._clock()
+		emitted: List[SevereWeatherAlert] = []
+		with self._lock:
+			for alert in alerts:
+				if alert.kind.startswith(("earthquake_", "tsunami_")):
+					ev_id = alert.kind.split("_", 1)[1]
+					if ev_id in self._alerted_event_ids:
+						continue
+					self._alerted_event_ids.add(ev_id)
+					emitted.append(alert)
+					continue
+
+				key = (alert.location_id, alert.kind)
+				prev = self._history.get(key)
+				if prev is None:
+					self._history[key] = (now, alert.severity_score)
+					emitted.append(alert)
+					continue
+
+				prev_time, prev_score = prev
+				eff_cooldown = (
+					max(self.cooldown_seconds, ECLIPSE_ALERT_COOLDOWN_SECONDS)
+					if alert.kind.startswith("eclipse_")
+					else self.cooldown_seconds
+				)
+				if (now - prev_time) >= eff_cooldown:
+					self._history[key] = (now, alert.severity_score)
+					emitted.append(alert)
+				elif alert.severity_score >= prev_score * 1.20 and (alert.severity_score - prev_score) >= 2.0:
+					# Hazard escalated significantly during cooldown -> re-alert user
+					self._history[key] = (now, alert.severity_score)
+					emitted.append(alert)
+		return emitted
+
+	def clear(self) -> None:
+		with self._lock:
+			self._history.clear()
+			self._alerted_event_ids.clear()
+
+
+def format_alerts_spoken(alerts: Sequence[SevereWeatherAlert], lang_preference: str = "auto") -> str:
+	"""Concise spoken summary for background notification or immediate status check."""
+	_tr, lang = get_translator(lang_preference)
+	if not alerts:
+		return (
+			"لا توجد تنبيهات جوية قاسية مرصودة حاليًا للمنطقة المحددة."
+			if lang == "ar"
+			else "No severe weather alerts are currently active for the monitored location."
+		)
+	if lang == "ar":
+		items = [f"{a.location_name}: {a.title_ar} ({a.detail_ar})" for a in alerts[:3]]
+		prefix = f"تنبيه جوي ({len(alerts)}): "
+		return prefix + " | ".join(items)
+	items_en = [f"{a.location_name}: {a.title_en} ({a.detail_en})" for a in alerts[:3]]
+	return f"Severe Weather Alert ({len(alerts)}): " + " | ".join(items_en)
+
+
+def format_alerts_text(alerts: Sequence[SevereWeatherAlert], lang_preference: str = "auto") -> str:
+	"""Plain-text severe weather alerts report for clipboard export."""
+	_tr, lang = get_translator(lang_preference)
+	header = (
+		"سجل التنبيهات والظواهر الجوية القاسية النشطة"
+		if lang == "ar"
+		else "Active Severe Weather & Air Quality Alerts"
+	)
+	lines = [f"=== {header} ===", ""]
+	if not alerts:
+		lines.append(format_alerts_spoken(alerts, lang_preference))
+		return "\n".join(lines)
+
+	for a in alerts:
+		if lang == "ar":
+			lines.append(f"* [{a.location_name}] {a.title_ar}: {a.detail_ar}")
+		else:
+			lines.append(f"* [{a.location_name}] {a.title_en}: {a.detail_en}")
+	return "\n".join(lines)
+
+
+def format_alerts_html(alerts: Sequence[SevereWeatherAlert], lang_preference: str = "auto") -> str:
+	"""Accessible semantic HTML report of active severe weather alerts."""
+	tr, lang = get_translator(lang_preference)
+	direction = "rtl" if lang == "ar" else "ltr"
+	e = html.escape
+	plain_text = format_alerts_text(alerts, lang_preference)
+	title = (
+		"التنبيهات والظواهر الجوية القاسية النشطة"
+		if lang == "ar"
+		else "Active Severe Weather & Air Quality Alerts"
+	)
+
+	if not alerts:
+		msg = e(format_alerts_spoken(alerts, lang_preference))
+		body = f"<h1>{e(title)}</h1><p>{msg}</p>"
+	else:
+		rows = []
+		for a in alerts:
+			t_lbl = a.title_ar if lang == "ar" else a.title_en
+			d_lbl = a.detail_ar if lang == "ar" else a.detail_en
+			rows.append(
+				"<tr>"
+				f"<th scope=\"row\">{e(a.location_name)}</th>"
+				f"<td>{e(t_lbl)}</td>"
+				f"<td>{e(_short_time(a.peak_time))}</td>"
+				f"<td>{e(d_lbl)}</td>"
+				"</tr>"
+			)
+		body = (
+			f"<h1>{e(title)} ({len(alerts)})</h1>"
+			f"{_build_copy_script_and_button(plain_text, tr)}"
+			f"<table border=\"1\"><caption>{e(title)}</caption>"
+			"<thead><tr>"
+			f"<th scope=\"col\">{e(tr('Location'))}</th>"
+			f"<th scope=\"col\">{'نوع التنبيه' if lang == 'ar' else 'Alert Type'}</th>"
+			f"<th scope=\"col\">{'وقت الذروة' if lang == 'ar' else 'Peak Time'}</th>"
+			f"<th scope=\"col\">{'التفاصيل' if lang == 'ar' else 'Details'}</th>"
+			f"</tr></thead><tbody>{''.join(rows)}</tbody></table>"
+		)
+
+	return (
+		f"<!DOCTYPE html><html lang=\"{lang}\" dir=\"{direction}\"><head><meta charset=\"utf-8\">"
+		f"<title>{e(title)}</title></head><body>{body}</body></html>"
+	)
+
+
+class SevereWeatherAlertMonitor:
+	"""Clean-shutdown background monitor polling saved locations for severe weather hazards."""
+
+	def __init__(
+		self,
+		store: ConfigStore,
+		client: OpenMeteoClient,
+		sound_manager: WeatherSoundManager,
+		on_alert_callback: Callable[[List[SevereWeatherAlert]], None],
+		deduplicator: Optional[AlertDeduplicator] = None,
+		initial_delay_seconds: float = DEFAULT_INITIAL_DELAY_SECONDS,
+		earthquake_client: Optional[EarthquakeClient] = None,
+	) -> None:
+		self.store = store
+		self.client = client
+		self.sound_manager = sound_manager
+		self._on_alert = on_alert_callback
+		self.deduplicator = deduplicator or AlertDeduplicator()
+		self._initial_delay = float(initial_delay_seconds)
+		self.earthquake_client = earthquake_client or EarthquakeClient()
+
+		self._stop_event = threading.Event()
+		self._wake_event = threading.Event()
+		self._lock = threading.Lock()
+		self._thread: Optional[threading.Thread] = None
+		self._latest_active_alerts: List[SevereWeatherAlert] = []
+
+	@property
+	def is_running(self) -> bool:
+		t = self._thread
+		return bool(t is not None and t.is_alive() and not self._stop_event.is_set())
+
+	def get_latest_alerts(self) -> List[SevereWeatherAlert]:
+		with self._lock:
+			return list(self._latest_active_alerts)
+
+	def start(self) -> None:
+		with self._lock:
+			if self._thread is not None and self._thread.is_alive():
+				return
+			self._stop_event.clear()
+			self._wake_event.clear()
+			t = threading.Thread(target=self._run_loop, name="GWM-SevereAlertMonitor", daemon=True)
+			self._thread = t
+			t.start()
+
+	def stop(self, timeout: float = 1.5) -> None:
+		"""Signals immediate shutdown and joins background thread safely for NVDA termination."""
+		self._stop_event.set()
+		self._wake_event.set()
+		with self._lock:
+			t = self._thread
+			self._thread = None
+		if t is not None and t.is_alive() and t is not threading.current_thread():
+			t.join(timeout=timeout)
+
+	def notify_settings_changed(self) -> None:
+		self._wake_event.set()
+
+	def _target_locations(self) -> List[SavedLocation]:
+		if self.store.alert_scope == "all":
+			return self.store.list_locations()
+		active = self.store.get_active_location()
+		return [active] if active is not None else []
+
+	def scan_locations(
+		self,
+		locations: Optional[Sequence[SavedLocation]] = None,
+		force_refresh: bool = False,
+	) -> List[SevereWeatherAlert]:
+		"""Synchronously scans the specified (or configured) locations and returns all active alerts."""
+		targets = list(locations) if locations is not None else self._target_locations()
+		if not targets:
+			return []
+
+		units = UnitPreferences(
+			temperature=self.store.temperature_unit,
+			wind_speed=self.store.wind_speed_unit,
+			pressure=self.store.pressure_unit,
+			precipitation=self.store.precipitation_unit,
+			hourly_hours=self.store.hourly_hours,
+		)
+		model_id = self.store.active_model
+		found: List[SevereWeatherAlert] = []
+		eq_nearby_on = bool(getattr(self.store, "earthquake_nearby_alerts_enabled", True))
+		eq_global_on = bool(getattr(self.store, "earthquake_global_alerts_enabled", True))
+		eq_radius = float(getattr(self.store, "earthquake_radius_km", 500))
+		eq_min_mag = float(getattr(self.store, "earthquake_min_alert_mag", 3.5))
+		eq_source = str(getattr(self.store, "earthquake_source", "both") or "both")
+		global_eq_checked = False
+
+		for loc in targets:
+			if self._stop_event.is_set():
+				break
+			syn_ds: Optional[SynopticDataset] = None
+			fc_rep: Optional[ForecastReport] = None
+			cur_idx: Optional[int] = None
+			try:
+				syn_ds = self.client.fetch_synoptic_data(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				fc_rep = syn_ds.report
+				cur_idx = syn_ds.current_hour_index
+			except Exception:
+				try:
+					fc_rep = self.client.fetch_forecast(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						model_id=model_id,
+						timezone=loc.timezone,
+						force_refresh=force_refresh,
+					)
+				except Exception:
+					fc_rep = None
+
+			if self._stop_event.is_set():
+				break
+
+			aq_rep: Optional[AirQualityReport] = None
+			try:
+				aq_rep = self.client.fetch_air_quality(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+			except Exception:
+				aq_rep = None
+
+			loc_alerts = evaluate_severe_alerts(
+				location_id=loc.id,
+				location_name=loc.display_name(),
+				forecast_report=fc_rep,
+				air_quality_report=aq_rep,
+				cur_hour_index=cur_idx,
+				units=units,
+			)
+			if getattr(self.store, "eclipse_alerts_enabled", True):
+				try:
+					ec_alerts = evaluate_eclipse_alerts(
+						location_id=loc.id,
+						location_name=loc.display_name(),
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						timezone_name=(fc_rep.timezone if fc_rep is not None else loc.timezone),
+						utc_offset_seconds=(fc_rep.utc_offset_seconds if fc_rep is not None else None),
+					)
+					loc_alerts.extend(ec_alerts)
+				except Exception:
+					pass
+
+			if eq_nearby_on or (eq_global_on and not global_eq_checked):
+				try:
+					check_glob_now = eq_global_on and not global_eq_checked
+					nearby_eqs, global_eqs = self.earthquake_client.fetch_recent_for_alerts(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						radius_km=eq_radius,
+						min_nearby_mag=eq_min_mag,
+						check_nearby=eq_nearby_on,
+						check_global=check_glob_now,
+						global_min_mag=6.5,
+						source_mode=eq_source,
+						lookback_hours=2.0,
+					)
+					if check_glob_now:
+						global_eq_checked = True
+					loc_alerts.extend(
+						evaluate_earthquake_alerts(
+							location_id=loc.id,
+							location_name=loc.display_name(),
+							latitude=loc.latitude,
+							longitude=loc.longitude,
+							nearby_events=nearby_eqs,
+							global_events=global_eqs,
+							min_nearby_mag=eq_min_mag,
+							global_min_mag=6.5,
+							include_nearby=eq_nearby_on,
+							include_global_tsunami=check_glob_now,
+						)
+					)
+				except Exception:
+					pass
+
+			found.extend(loc_alerts)
+
+		with self._lock:
+			self._latest_active_alerts = list(found)
+		return found
+
+	def _wait_interruptible(self, seconds: float) -> bool:
+		"""Waits up to `seconds`, returning True if stop was requested."""
+		self._wake_event.wait(timeout=max(0.0, seconds))
+		self._wake_event.clear()
+		return self._stop_event.is_set()
+
+	def _run_loop(self) -> None:
+		if self._initial_delay > 0:
+			if self._wait_interruptible(self._initial_delay):
+				return
+
+		while not self._stop_event.is_set():
+			if self.store.alerts_enabled:
+				try:
+					active_alerts = self.scan_locations(force_refresh=False)
+					if not self._stop_event.is_set() and active_alerts:
+						new_alerts = self.deduplicator.filter_new_or_escalated(active_alerts)
+						if new_alerts:
+							self._on_alert(new_alerts)
+				except Exception:
+					pass
+
+			interval_sec = float(self.store.alert_interval_minutes) * 60.0
+			if self._wait_interruptible(interval_sec):
+				return

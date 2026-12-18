@@ -1,0 +1,162 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: globalWeatherModels 2.1.0\n"
+"POT-Creation-Date: 2026-12-14 16:05+0200\n"
+"PO-Revision-Date: 2026-12-14 16:05+0200\n"
+"Last-Translator: Global Weather Models Contributors\n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Global Weather Models"
+msgstr "Global Weather Models"
+
+msgid "Best Match (Auto)"
+msgstr "Best Match (Auto)"
+
+msgid "ECMWF IFS (European)"
+msgstr "ECMWF IFS (European)"
+
+msgid "NOAA GFS (American)"
+msgstr "NOAA GFS (American)"
+
+msgid "DWD ICON (German)"
+msgstr "DWD ICON (German)"
+
+msgid "CMC GEM (Canadian)"
+msgstr "CMC GEM (Canadian)"
+
+msgid "JMA Seamless (Japanese)"
+msgstr "JMA Seamless (Japanese)"
+
+msgid "Met Office UKMO (British)"
+msgstr "Met Office UKMO (British)"
+
+msgid "Clear sky"
+msgstr "Clear sky"
+
+msgid "Mainly clear"
+msgstr "Mainly clear"
+
+msgid "Partly cloudy"
+msgstr "Partly cloudy"
+
+msgid "Overcast"
+msgstr "Overcast"
+
+msgid "Fog"
+msgstr "Fog"
+
+msgid "Depositing rime fog"
+msgstr "Depositing rime fog"
+
+msgid "Light drizzle"
+msgstr "Light drizzle"
+
+msgid "Moderate drizzle"
+msgstr "Moderate drizzle"
+
+msgid "Dense drizzle"
+msgstr "Dense drizzle"
+
+msgid "Light freezing drizzle"
+msgstr "Light freezing drizzle"
+
+msgid "Dense freezing drizzle"
+msgstr "Dense freezing drizzle"
+
+msgid "Slight rain"
+msgstr "Slight rain"
+
+msgid "Moderate rain"
+msgstr "Moderate rain"
+
+msgid "Heavy rain"
+msgstr "Heavy rain"
+
+msgid "Light freezing rain"
+msgstr "Light freezing rain"
+
+msgid "Heavy freezing rain"
+msgstr "Heavy freezing rain"
+
+msgid "Slight snow fall"
+msgstr "Slight snow fall"
+
+msgid "Moderate snow fall"
+msgstr "Moderate snow fall"
+
+msgid "Heavy snow fall"
+msgstr "Heavy snow fall"
+
+msgid "Snow grains"
+msgstr "Snow grains"
+
+msgid "Slight rain showers"
+msgstr "Slight rain showers"
+
+msgid "Moderate rain showers"
+msgstr "Moderate rain showers"
+
+msgid "Violent rain showers"
+msgstr "Violent rain showers"
+
+msgid "Slight snow showers"
+msgstr "Slight snow showers"
+
+msgid "Heavy snow showers"
+msgstr "Heavy snow showers"
+
+msgid "Thunderstorm"
+msgstr "Thunderstorm"
+
+msgid "Thunderstorm with slight hail"
+msgstr "Thunderstorm with slight hail"
+
+msgid "Thunderstorm with heavy hail"
+msgstr "Thunderstorm with heavy hail"
+
+msgid "Unknown weather condition"
+msgstr "Unknown weather condition"
+
+msgid "Air Quality & Dust Report"
+msgstr "Air Quality & Dust Report"
+
+msgid "Marine Weather & Wave Bulletin"
+msgstr "Marine Weather & Wave Bulletin"
+
+msgid "Active Severe Weather & Air Quality Alerts"
+msgstr "Active Severe Weather & Air Quality Alerts"
+
+msgid "Audio Sonification of Weather Curves - {location}"
+msgstr "Audio Sonification of Weather Curves - {location}"
+
+msgid "14-Day Ensemble & Probabilistic Forecast"
+msgstr "14-Day Ensemble & Probabilistic Forecast"
+
+msgid "Run-to-Run Diff & Climate Normals"
+msgstr "Run-to-Run Diff & Climate Normals"
+
+msgid "City Comparison & Travel Weather Planner"
+msgstr "City Comparison & Travel Weather Planner"
+
+msgid "Astronomy, Moon Phase & Night-Sky Report"
+msgstr "Astronomy, Moon Phase & Night-Sky Report"
+
+msgid "Ask About Weather (Gemini AI) - {location}"
+msgstr "Ask About Weather (Gemini AI) - {location}"
+
+msgid "Historical Weather Archive"
+msgstr "Historical Weather Archive"
+
+msgid "Historical Extreme Weather Records Since 1940"
+msgstr "Historical Extreme Weather Records Since 1940"
+
+msgid "Historical Weather Archive Since 1940 - {location}"
+msgstr "Historical Weather Archive Since 1940 - {location}"
+
+msgid "Historical Weather Archive (ERA5 & Pre-1940 NOAA) - {location}"
+msgstr "Historical Weather Archive (ERA5 & Pre-1940 NOAA) - {location}"

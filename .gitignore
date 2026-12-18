@@ -1,0 +1,28 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+
+# --- Environments & dependencies ---
+.venv/
+node_modules/
+
+# --- Raw & intermediate audio workspaces (large; not needed to build the add-on) ---
+raw_*/
+processed_audio/
+converted_word/
+results/
+src/
+
+# --- Built packages (release artifacts) ---
+*.nvda-addon
+
+# --- Unrelated local documents & presentation tooling ---
+*.pdf
+*.docx
+*.pptx
+main.py
+split_pdf.py
+index.html
+generate_deck.js
+package.json
+package-lock.json
