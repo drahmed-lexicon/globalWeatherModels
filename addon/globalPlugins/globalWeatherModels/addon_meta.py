@@ -13,12 +13,9 @@ from __future__ import annotations
 import re
 
 ADDON_NAME = "globalWeatherModels"
-ADDON_VERSION = "2.1.0"
+ADDON_VERSION = "2.3.0"
 
-# TODO(publish): replace the placeholder GitHub owner with the real account or
-# organization that hosts the repository, then cut a release. While the owner
-# stays "OWNER", the self-updater reports "unconfigured" instead of querying GitHub.
-ADDON_GITHUB_REPO = "OWNER/globalWeatherModels"
+ADDON_GITHUB_REPO = "drahmed-lexicon/globalWeatherModels"
 ADDON_GITHUB_URL = f"https://github.com/{ADDON_GITHUB_REPO}"
 _PLACEHOLDER_GITHUB_OWNERS = frozenset({"owner"})
 

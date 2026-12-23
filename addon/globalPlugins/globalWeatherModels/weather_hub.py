@@ -17,6 +17,7 @@ except Exception:
 		def _(msg: str) -> str:
 			return msg
 
+from .doc_help import bind_f1_help
 from .weather_data import WEATHER_MODELS, get_model_label, translate_ui
 
 _MODULE_ADDON_GETTEXT = _
@@ -320,6 +321,14 @@ def build_hub_catalog() -> List[HubCommandItem]:
 			description=_("Opens Global Weather Models settings panel inside NVDA Settings."),
 			search_tags=("اعدادات", "خيارات", "تفضيلات", "تحديث", "نسخ احتياطي", "settings", "backup", "update"),
 		),
+		HubCommandItem(
+			action_id="open_help",
+			category=cat_manage,
+			title=_("Open Add-on User Guide (F1)"),
+			shortcut="F1",
+			description=_("Opens the localized Global Weather Models user guide (readme.html) in your default browser."),
+			search_tags=("دليل", "مساعدة", "توثيق", "readme", "help", "guide", "documentation", "f1"),
+		),
 	]
 
 
@@ -446,6 +455,7 @@ if HAS_WX:
 			self.SetSizerAndFit(main_sizer)
 			self.SetMinSize((640, 480))
 			self.CentreOnParent()
+			bind_f1_help(self)
 
 			# Event bindings
 			self.location_choice.Bind(wx.EVT_CHOICE, self._on_location_changed)

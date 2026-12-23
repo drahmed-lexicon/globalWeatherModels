@@ -194,10 +194,15 @@ def check_github_latest_release(
 		payload = json.loads(body)
 		return parse_github_release_payload(payload, current_version=current_version)
 	except urllib.error.HTTPError as exc:
+		err_msg = f"HTTP {exc.code}: {exc.reason}"
+		try:
+			exc.close()
+		except Exception:
+			pass
 		return UpdateCheckResult(
 			status="error",
 			current_version=current_version,
-			error_message=f"HTTP {exc.code}: {exc.reason}",
+			error_message=err_msg,
 		)
 	except Exception as exc:
 		return UpdateCheckResult(

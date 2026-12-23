@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.1.0\n"
+"Project-Id-Version: globalWeatherModels 2.3.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -160,3 +160,6 @@ msgstr "Historical Weather Archive Since 1940 - {location}"
 
 msgid "Historical Weather Archive (ERA5 & Pre-1940 NOAA) - {location}"
 msgstr "Historical Weather Archive (ERA5 & Pre-1940 NOAA) - {location}"
+
+msgid "Choose a period to rank the Top 5 hottest days, coldest daytime highs, coldest nights, wettest days, and strongest wind days. ERA5 gridded data covers 1940 onward. For any custom period starting before 1940, NOAA GHCN-Daily station data before 1940 is merged with ERA5 from 1940 onward (an entirely pre-1940 period uses GHCN-Daily only)."
+msgstr "Choose a period to rank the Top 5 hottest days, coldest daytime highs, coldest nights, wettest days, and strongest wind days. ERA5 gridded data covers 1940 onward. For any custom period starting before 1940, NOAA GHCN-Daily station data before 1940 is merged with ERA5 from 1940 onward (an entirely pre-1940 period uses GHCN-Daily only)."

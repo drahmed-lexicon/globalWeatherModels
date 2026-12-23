@@ -42,6 +42,7 @@ from .historical_records import (
 	CityExtremeRecords,
 	HistoricalDayReport,
 	detect_historical_query_intent,
+	pre1940_unavailable_warning,
 )
 from .outlook_analyzer import WeeklyOutlookResult, consensus_label
 from .run_diff import RunDiffResult, format_run_diff_bulletin_paragraph
@@ -316,26 +317,74 @@ def build_grounding_context(
 		ctx["historical_archive_notice"] = historical_notice
 
 	if extreme_records is not None:
+		ds = getattr(extreme_records, "data_source", "era5")
+
+		def _entry_source(entry: Any) -> str:
+			raw = str(getattr(entry, "source", "") or "").strip().lower()
+			if raw in ("ghcn", "ghcn_daily", "ghcn-daily"):
+				return "GHCN"
+			if raw == "era5":
+				return "ERA5"
+			if ds in ("ghcn", "ghcn_daily"):
+				return "GHCN"
+			if ds == "hybrid":
+				return "GHCN" if str(getattr(entry, "date", "")) < "1940-01-01" else "ERA5"
+			return "ERA5"
+
+		eff_start = getattr(extreme_records, "effective_start_date", "") or extreme_records.start_date
+		eff_end = getattr(extreme_records, "effective_end_date", "") or extreme_records.end_date
 		ext_ctx: Dict[str, Any] = {
 			"archive_span": f"{extreme_records.start_date} to {extreme_records.end_date}",
+			"actual_available_span": f"{eff_start} to {eff_end}",
+			"data_source": ds,
+			"pre_1940_days_fetched": int(getattr(extreme_records, "pre_1940_days_fetched", 0) or 0),
+			"pre1940_data_unavailable": bool(getattr(extreme_records, "pre1940_unavailable", False)),
 			"total_days_analyzed": extreme_records.total_days_analyzed,
+			"missing_days": getattr(extreme_records, "missing_days", 0),
 			"top_5_hottest_days": [
-				{"rank": e.rank, "date": e.date, "max_temp": format_temp(e.value, units, tr)}
+				{"rank": e.rank, "date": e.date, "max_temp": format_temp(e.value, units, tr), "source": _entry_source(e)}
 				for e in extreme_records.hottest_days
 			],
+			"top_5_coldest_daytime_highs": [
+				{
+					"rank": e.rank,
+					"date": e.date,
+					"daytime_max_temp": format_temp(e.value, units, tr),
+					"source": _entry_source(e),
+				}
+				for e in getattr(extreme_records, "coldest_daytime_maxima", [])
+			],
 			"top_5_coldest_nights": [
-				{"rank": e.rank, "date": e.date, "min_temp": format_temp(e.value, units, tr)}
+				{"rank": e.rank, "date": e.date, "min_temp": format_temp(e.value, units, tr), "source": _entry_source(e)}
 				for e in extreme_records.coldest_nights
 			],
 			"top_5_wettest_days": [
-				{"rank": e.rank, "date": e.date, "precipitation": format_precip(e.value, units, tr)}
+				{
+					"rank": e.rank,
+					"date": e.date,
+					"precipitation": format_precip(e.value, units, tr),
+					"source": _entry_source(e),
+				}
 				for e in extreme_records.wettest_days
 			],
 			"top_5_windiest_days": [
-				{"rank": e.rank, "date": e.date, "max_wind_or_gust": format_wind_speed(e.value, units, tr)}
+				{
+					"rank": e.rank,
+					"date": e.date,
+					"max_wind_or_gust": format_wind_speed(e.value, units, tr),
+					"source": _entry_source(e),
+				}
 				for e in extreme_records.windiest_days
 			],
 		}
+		if getattr(extreme_records, "pre1940_unavailable", False):
+			ext_ctx["data_warning"] = pre1940_unavailable_warning(lang_preference)
+		if getattr(extreme_records, "station_name", "") or getattr(extreme_records, "station_id", ""):
+			ext_ctx["ghcn_station"] = {
+				"station_id": getattr(extreme_records, "station_id", ""),
+				"station_name": getattr(extreme_records, "station_name", ""),
+				"distance_km": getattr(extreme_records, "station_distance_km", None),
+			}
 		if extreme_records.top_record_causes:
 			ext_ctx["top_record_causes"] = {
 				k: {"headline": v.headline(lang), "summary": v.summary(lang)}
@@ -452,19 +501,68 @@ def resolve_historical_context_for_question(
 			except Exception:
 				hist_day = None
 
-	if intent.wants_extremes and hasattr(client, "fetch_city_extreme_records"):
-		try:
-			ext_rec = client.fetch_city_extreme_records(
-				latitude=latitude,
-				longitude=longitude,
-				location_name=location_name,
-				timezone=timezone,
-				extreme_cache=extreme_cache,
-				force_refresh=False,
-				include_top_causes=True,
-			)
-		except Exception:
-			ext_rec = None
+	if intent.wants_extremes:
+		range_start = intent.start_date or ""
+		range_end = intent.end_date or ""
+		if range_start and range_end and range_end < "1940-01-01":
+			if ghcn_client is not None and hasattr(ghcn_client, "fetch_pre1940_extreme_records"):
+				try:
+					cached_ghcn = None
+					if extreme_cache is not None:
+						try:
+							cached_ghcn = extreme_cache.get(
+								latitude,
+								longitude,
+								location_name=location_name,
+								start_date=range_start,
+								end_date=range_end,
+								source="ghcn_daily",
+							)
+						except Exception:
+							cached_ghcn = None
+					if cached_ghcn is not None:
+						ext_rec = cached_ghcn
+					else:
+						ext_rec = ghcn_client.fetch_pre1940_extreme_records(
+							latitude=latitude,
+							longitude=longitude,
+							location_name=location_name,
+							start_date=range_start,
+							end_date=range_end,
+							on_status=on_status,
+							force_refresh=False,
+						)
+						if extreme_cache is not None:
+							try:
+								extreme_cache.put(latitude, longitude, ext_rec)
+							except Exception:
+								pass
+				except Exception as exc:
+					ext_rec = None
+					if notice_out is not None:
+						notice_out.append(str(exc))
+		elif hasattr(client, "fetch_city_extreme_records"):
+			try:
+				extreme_kwargs: Dict[str, Any] = {
+					"latitude": latitude,
+					"longitude": longitude,
+					"location_name": location_name,
+					"timezone": timezone,
+					"extreme_cache": extreme_cache,
+					"force_refresh": False,
+					"include_top_causes": True,
+					"start_date": range_start,
+					"end_date": range_end,
+				}
+				if ghcn_client is not None:
+					extreme_kwargs["ghcn_client"] = ghcn_client
+				if on_status is not None:
+					extreme_kwargs["on_status"] = on_status
+				ext_rec = client.fetch_city_extreme_records(**extreme_kwargs)
+			except Exception as exc:
+				ext_rec = None
+				if notice_out is not None:
+					notice_out.append(str(exc))
 
 	return hist_day, ext_rec
 
@@ -512,39 +610,49 @@ class GeminiWeatherAnalyst:
 		user_prompt: str,
 		store: bool = False,
 		previous_interaction_id: Optional[str] = None,
+		use_google_search: bool = False,
 	) -> Tuple[str, str]:
-		"""Calls `POST /v1beta/interactions` and returns `(cleaned_text, interaction_id)`."""
+		"""Calls `POST /v1beta/interactions` and returns `(cleaned_text, interaction_id)`.
+
+		When `use_google_search=True`, sends `\"tools\": [{\"google_search\": {}}]` and falls back
+		safely to a standard request without `tools` if the model rejects the tool payload.
+		"""
 		if not self.api_key:
 			raise GeminiAnalystError("Gemini API key is not configured.")
 
-		payload: Dict[str, Any] = {
-			"model": self.model,
-			"system_instruction": system_instruction,
-			"input": [
-				{
-					"type": "user_input",
-					"content": [{"type": "text", "text": user_prompt}],
-				}
-			],
-			"store": bool(store),
-		}
-		if store and previous_interaction_id:
-			payload["previous_interaction_id"] = previous_interaction_id
+		def _send(with_search: bool) -> bytes:
+			payload: Dict[str, Any] = {
+				"model": self.model,
+				"system_instruction": system_instruction,
+				"input": [
+					{
+						"type": "user_input",
+						"content": [{"type": "text", "text": user_prompt}],
+					}
+				],
+				"store": bool(store),
+			}
+			if store and previous_interaction_id:
+				payload["previous_interaction_id"] = previous_interaction_id
+			if with_search:
+				payload["tools"] = [{"google_search": {}}]
 
-		raw_body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-		req = urllib.request.Request(
-			INTERACTIONS_ENDPOINT,
-			data=raw_body,
-			method="POST",
-			headers={
-				"Content-Type": "application/json; charset=utf-8",
-				"x-goog-api-key": self.api_key,
-				"Api-Revision": API_REVISION,
-			},
-		)
-		try:
+			raw_body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+			req = urllib.request.Request(
+				INTERACTIONS_ENDPOINT,
+				data=raw_body,
+				method="POST",
+				headers={
+					"Content-Type": "application/json; charset=utf-8",
+					"x-goog-api-key": self.api_key,
+					"Api-Revision": API_REVISION,
+				},
+			)
 			with self._urlopen(req, timeout=self.timeout) as resp:
-				resp_bytes = resp.read()
+				return resp.read()
+
+		try:
+			resp_bytes = _send(with_search=bool(use_google_search))
 		except urllib.error.HTTPError as exc:
 			detail = ""
 			try:
@@ -556,7 +664,25 @@ class GeminiWeatherAnalyst:
 					exc.close()
 				except Exception:
 					pass
-			raise GeminiAnalystError(f"Gemini HTTP {exc.code}: {detail or exc.reason}") from exc
+			if use_google_search and exc.code in (400, 404, 422, 501):
+				try:
+					resp_bytes = _send(with_search=False)
+				except urllib.error.HTTPError as exc2:
+					detail2 = ""
+					try:
+						detail2 = exc2.read().decode("utf-8", "replace")[:300]
+					except Exception:
+						pass
+					finally:
+						try:
+							exc2.close()
+						except Exception:
+							pass
+					raise GeminiAnalystError(f"Gemini HTTP {exc2.code}: {detail2 or exc2.reason}") from exc2
+				except (socket.timeout, TimeoutError, urllib.error.URLError, OSError) as exc2:
+					raise GeminiAnalystError(f"Gemini network error: {exc2}") from exc2
+			else:
+				raise GeminiAnalystError(f"Gemini HTTP {exc.code}: {detail or exc.reason}") from exc
 		except (socket.timeout, TimeoutError, urllib.error.URLError, OSError) as exc:
 			raise GeminiAnalystError(f"Gemini network error: {exc}") from exc
 
@@ -673,17 +799,32 @@ class GeminiWeatherAnalyst:
 		)
 		grounding_json = json.dumps(grounding, ensure_ascii=False, indent=2)
 
+		is_chronicle_q = detect_historical_chronicle_intent(clean_q)
 		if lang == "ar":
 			sys_inst = (
 				"أنت مستشار أرصاد جوية خبير تجيب عن أسئلة مستخدم قارئ الشاشة NVDA باللغة العربية الفصحى الواضحة والمباشرة. "
 				"اعتمد حصريًا على أرقام وتوقعات ملف JSON المرفق دون اختلاق أي بيانات من خارجه، وقدّم إجابة عملية منظمة وسهلة السماع دون نجوم أو رموز Markdown."
 			)
+			if is_chronicle_q:
+				sys_inst += (
+					" ولأن سؤال المستخدم يتناول وقائع تاريخية قديمة عبر العصور قد لا تغطيها محطات الرصد الحديثة: "
+					"اذكر فقط أبرز الوقائع المناخية أو الزلزالية الموثّقة في كتب التاريخ والحوليات والكتالوجات العلمية للمدينة أو إقليمها، "
+					"مع ذكر التاريخ الميلادي والهجري والمصدر التاريخي قدر الإمكان، ويُمنع منعًا باتًا اختلاق درجات حرارة رقمية دقيقة لحقب ما قبل أجهزة القياس، "
+					"مع التنويه في بداية إجابتك أن هذه المعلومات مستخلصة من المصادر التاريخية وليس من محطة رصد مباشرة."
+				)
 			prompt = f"بيانات الرصد والتوقعات الموثقة للمنطقة:\n{grounding_json}\n\nسؤال المستخدم: {clean_q}"
 		else:
 			sys_inst = (
 				"You are an expert meteorological advisor answering an NVDA screen-reader user's question in clear, direct English. "
 				"Rely strictly on the attached verified JSON forecast data without inventing any numbers, and avoid Markdown formatting symbols."
 			)
+			if is_chronicle_q:
+				sys_inst += (
+					" Because the user is asking about historical climate or seismic chronicles across the ages beyond modern station records: "
+					"report only well-documented historical events for the city or its region with Gregorian (and Hijri where relevant) dates and historical sources/catalogs. "
+					"NEVER fabricate exact numeric temperatures for pre-instrumental eras; clearly distinguish qualitative historical accounts from modern measurements, "
+					"and note upfront that these accounts come from historical sources rather than direct weather station telemetry."
+				)
 			prompt = f"Verified atmospheric dataset for active location:\n{grounding_json}\n\nUser question: {clean_q}"
 
 		return self._create_interaction(
@@ -691,6 +832,69 @@ class GeminiWeatherAnalyst:
 			user_prompt=prompt,
 			store=True,
 			previous_interaction_id=previous_interaction_id,
+			use_google_search=is_chronicle_q,
+		)
+
+	def generate_historical_chronicles(
+		self,
+		location_name: str,
+		latitude: float,
+		longitude: float,
+		topic: str = "all",
+		era: str = "all_ages",
+		lang_preference: str = "auto",
+	) -> Tuple[str, str]:
+		"""Synthesizes documented historical climate & seismic chronicles across the ages via Gemini + Google Search."""
+		tr, lang = get_translator(lang_preference)
+		topic_key, topic_ar, topic_en = resolve_chronicle_topic(topic)
+		era_key, era_ar, era_en = resolve_chronicle_era(era)
+
+		if lang == "ar":
+			sys_inst = (
+				"أنت مؤرخ علمي متخصص في تاريخ المناخ والزلازل تكتب تقريرًا موثّقًا لمستخدم قارئ الشاشة NVDA بالعربية الفصحى السلسة. "
+				"قواعد صارمة لا يجوز مخالفتها إطلاقًا:\n"
+				"1) اذكر فقط أبرز الوقائع المناخية والزلزالية الموثّقة تاريخيًا أو علميًا لهذه المدينة أو إقليمها التاريخي، مرتّبة زمنيًا من الأقدم إلى الأحدث.\n"
+				"2) اذكر التاريخ الميلادي (والتاريخ الهجري الموافق إن أمكن) لكل واقعة.\n"
+				"3) اذكر المصادر التاريخية أو المراجع العلمية المعروفة لكل واقعة (مثل كتب الحوليات كالمقريزي والسيوطي وابن تغري بردي وابن كثير، أو سجلات المراصد القديمة، أو كتالوجات الزلازل التاريخية المعتمدة).\n"
+				"4) يُمنع منعًا باتًا اختلاق أو تخمين أي درجات حرارة رقمية دقيقة لحقب ما قبل اختراع أجهزة القياس الآلي، مع التفريق الصريح بين الوصف النوعي التاريخي (مثل تجمد المياه أو تساقط الثلج أو الجفاف الشديد) والقياسات الآلية الحديثة.\n"
+				"5) نظّم التقرير بعناوين واضحة تبدأ بـ '## ' فقط دون رموز Markdown زخرفية أو نجوم."
+			)
+			user_msg = (
+				f"المدينة / الإقليم: {location_name} (إحداثيات تقريبية: {latitude:.3f}, {longitude:.3f}).\n"
+				f"نوع البحث: {topic_ar}.\n"
+				f"الحقبة الزمنية المطلوبة: {era_ar}.\n"
+				"أعدّ تقريرًا تاريخيًا موثّقًا بأبرز الوقائع المناخية والزلزالية الكبرى وفق القواعد الصارمة أعلاه."
+			)
+		else:
+			sys_inst = (
+				"You are a scientific historian specializing in historical climatology and historical seismology, writing an accessible report for an NVDA screen-reader user. "
+				"Strict non-negotiable rules:\n"
+				"1) Report ONLY well-documented major climate and seismic events for this city or its historical region, ordered chronologically from earliest to most recent.\n"
+				"2) Include the Gregorian date (and corresponding Hijri date where historically relevant) for each event.\n"
+				"3) Cite known historical chronicles, classical annals, observatory logs, or scholarly historical earthquake catalogs for each event.\n"
+				"4) STRICTLY FORBIDDEN to fabricate or guess exact numeric temperatures for pre-instrumental eras; explicitly distinguish qualitative historical descriptions from modern instrumental measurements.\n"
+				"5) Organize the report with clean '## ' section headings only, without decorative Markdown symbols or asterisks."
+			)
+			user_msg = (
+				f"City / Region: {location_name} (approx. coordinates: {latitude:.3f}, {longitude:.3f}).\n"
+				f"Topic focus: {topic_en}.\n"
+				f"Time era: {era_en}.\n"
+				"Prepare a well-documented chronological report of major historical events strictly following the rules above."
+			)
+
+		ai_text, _iid = self._create_interaction(
+			system_instruction=sys_inst,
+			user_prompt=user_msg,
+			store=False,
+			use_google_search=True,
+		)
+		return format_historical_chronicles_outputs(
+			ai_raw_text=ai_text,
+			location_name=location_name,
+			topic=topic_key,
+			era=era_key,
+			tr=tr,
+			lang=lang,
 		)
 
 	def enrich_historical_cause(
@@ -892,3 +1096,211 @@ def enrich_historical_day_cause_with_fallback(
 	except Exception:
 		pass
 	return False
+
+
+CHRONICLE_TOPICS: Tuple[Tuple[str, str, str], ...] = (
+	("all", "شامل: طقس وزلازل", "Comprehensive (Weather & Earthquakes)"),
+	("heat_drought", "موجات حر وجفاف", "Heatwaves & Droughts"),
+	("cold_snow", "موجات برد وثلوج نادرة", "Cold Waves & Rare Snowfall"),
+	("floods", "فيضانات وسيول", "Floods & Torrential Rains"),
+	("earthquakes", "زلازل تاريخية عنيفة", "Major Historical Earthquakes"),
+)
+
+CHRONICLE_ERAS: Tuple[Tuple[str, str, str], ...] = (
+	("all_ages", "عبر كل العصور", "Across All Ages"),
+	("ancient", "العصور القديمة", "Ancient Era"),
+	("medieval", "العصور الوسطى والإسلامية", "Medieval Era"),
+	("early_modern", "العصر الحديث المبكر (1500–1800)", "Early Modern Era (1500–1800)"),
+	("19th_century", "القرن التاسع عشر (1800–1900)", "19th Century (1800–1900)"),
+	("20th_century", "القرن العشرون (1900–2000)", "20th Century (1900–2000)"),
+)
+
+_CHRONICLE_KEYWORDS_AR: Tuple[str, ...] = (
+	"عبر العصور",
+	"عبر التاريخ",
+	"كتب التاريخ",
+	"الحوليات",
+	"العصور الوسطى",
+	"العصور القديمة",
+	"التاريخ القديم",
+	"في التاريخ القديم",
+	"الزلازل التاريخية",
+	"زلازل تاريخية",
+	"زلزال تاريخي",
+	"موجات البرد التاريخية",
+	"موجات الحر التاريخية",
+	"الفيضانات التاريخية",
+	"فيضان تاريخي",
+	"وقائع تاريخية",
+	"الوقائع المناخية",
+	"القرن الثامن عشر",
+	"القرن السابع عشر",
+	"القرن السادس عشر",
+	"القرن الخامس عشر",
+	"القرن الرابع عشر",
+	"القرن التاسع عشر",
+	"المقريزي",
+	"السيوطي",
+)
+
+_CHRONICLE_KEYWORDS_EN: Tuple[str, ...] = (
+	"across the ages",
+	"through the ages",
+	"throughout history",
+	"historical chronicles",
+	"historical annals",
+	"medieval",
+	"ancient era",
+	"ancient history",
+	"historical earthquakes",
+	"historic earthquakes",
+	"centuries ago",
+	"18th century",
+	"17th century",
+	"16th century",
+	"15th century",
+	"14th century",
+	"19th century",
+	"before modern records",
+)
+
+
+def resolve_chronicle_topic(topic: str) -> Tuple[str, str, str]:
+	key = (topic or "all").strip().lower()
+	for item in CHRONICLE_TOPICS:
+		if item[0] == key:
+			return item
+	return CHRONICLE_TOPICS[0]
+
+
+def resolve_chronicle_era(era: str) -> Tuple[str, str, str]:
+	key = (era or "all_ages").strip().lower()
+	for item in CHRONICLE_ERAS:
+		if item[0] == key:
+			return item
+	return CHRONICLE_ERAS[0]
+
+
+def detect_historical_chronicle_intent(question: str) -> bool:
+	"""Returns True when `question` asks about historical chronicles across the ages beyond station data."""
+	q = (question or "").strip()
+	if not q:
+		return False
+	low_q = q.lower()
+	if any(kw in q for kw in _CHRONICLE_KEYWORDS_AR):
+		return True
+	if any(kw in low_q for kw in _CHRONICLE_KEYWORDS_EN):
+		return True
+	return False
+
+
+def format_historical_chronicles_outputs(
+	ai_raw_text: str,
+	location_name: str,
+	topic: str,
+	era: str,
+	tr: Callable[[str], str],
+	lang: str,
+) -> Tuple[str, str]:
+	"""Formats AI-synthesized historical chronicles into `(plain_text, semantic_html)` with clear disclaimer."""
+	_t_key, topic_ar, topic_en = resolve_chronicle_topic(topic)
+	_e_key, era_ar, era_en = resolve_chronicle_era(era)
+
+	sections: List[Tuple[str, List[str]]] = []
+	default_heading = "الوقائع التاريخية الموثّقة" if lang == "ar" else "Documented Historical Chronicles"
+	cur_heading = default_heading
+	cur_paras: List[str] = []
+
+	for raw_line in (ai_raw_text or "").splitlines():
+		line = raw_line.strip()
+		if not line:
+			continue
+		if line.startswith("#"):
+			heading_txt = line.lstrip("#").strip()
+			if heading_txt:
+				if cur_paras:
+					sections.append((cur_heading, cur_paras))
+					cur_paras = []
+				cur_heading = heading_txt
+			continue
+		cleaned_bullet = line.lstrip("*-• ").strip() if line.startswith(("*", "-", "•")) else line
+		if cleaned_bullet:
+			cur_paras.append(cleaned_bullet)
+
+	if cur_paras:
+		sections.append((cur_heading, cur_paras))
+	if not sections:
+		sections.append((default_heading, [(ai_raw_text or "").strip()]))
+
+	if lang == "ar":
+		title = f"الوقائع المناخية والزلزالية عبر العصور: {location_name}"
+		meta_line = f"نوع البحث: {topic_ar} | الحقبة: {era_ar}"
+		disclaimer = (
+			"تنويه مهم: هذا التقرير مستخلص بالذكاء الاصطناعي (Gemini) من المصادر والكتب والكتالوجات التاريخية، "
+			"وليس قراءات مباشرة من محطات رصد جوي آلية."
+		)
+	else:
+		title = f"Historical Climate & Seismic Chronicles Across the Ages: {location_name}"
+		meta_line = f"Topic: {topic_en} | Era: {era_en}"
+		disclaimer = (
+			"Important notice: This report is synthesized by AI (Gemini) from historical chronicles, annals, "
+			"and scholarly catalogs, and does NOT represent direct instrumental weather station telemetry."
+		)
+
+	plain_lines: List[str] = [f"=== {title} ===", meta_line, disclaimer, ""]
+	for heading, paras in sections:
+		plain_lines.append(f"--- {heading} ---")
+		for p in paras:
+			plain_lines.append(p)
+		plain_lines.append("")
+	plain_out = "\n".join(plain_lines).strip()
+
+	direction = "rtl" if lang == "ar" else "ltr"
+	e = html.escape
+	body_parts: List[str] = [
+		f"<h1>{e(title)}</h1>",
+		f"<p role=\"note\"><strong>{e(disclaimer)}</strong></p>",
+		f"<p>{e(meta_line)}</p>",
+		_build_copy_script_and_button(plain_out, tr),
+	]
+	for heading, paras in sections:
+		body_parts.append(f"<h2>{e(heading)}</h2>")
+		for p in paras:
+			body_parts.append(f"<p>{e(p)}</p>")
+
+	html_out = (
+		f"<!DOCTYPE html><html lang=\"{lang}\" dir=\"{direction}\"><head><meta charset=\"utf-8\">"
+		f"<title>{e(title)}</title></head><body>{''.join(body_parts)}</body></html>"
+	)
+	return plain_out, html_out
+
+
+def generate_historical_chronicles_report(
+	location_name: str,
+	latitude: float,
+	longitude: float,
+	api_key: str,
+	topic: str = "all",
+	era: str = "all_ages",
+	lang_preference: str = "auto",
+	ai_model: str = DEFAULT_ANALYST_MODEL,
+	urlopen_fn: Callable[..., Any] = urllib.request.urlopen,
+) -> Tuple[str, str]:
+	"""High-level entry point for Historical Chronicles; raises `GeminiAnalystError` if API key is missing."""
+	clean_key = (api_key or "").strip()
+	if not clean_key:
+		raise GeminiAnalystError("Gemini API key is required for Historical Chronicles across the ages.")
+	analyst = GeminiWeatherAnalyst(
+		api_key=clean_key,
+		model=ai_model,
+		timeout=30.0,
+		urlopen_fn=urlopen_fn,
+	)
+	return analyst.generate_historical_chronicles(
+		location_name=location_name,
+		latitude=latitude,
+		longitude=longitude,
+		topic=topic,
+		era=era,
+		lang_preference=lang_preference,
+	)

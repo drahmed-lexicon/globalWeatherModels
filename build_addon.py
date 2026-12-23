@@ -55,6 +55,7 @@ REQUIRED_ARCHIVE_PATHS = (
 	"globalPlugins/globalWeatherModels/weather_data.py",
 	"globalPlugins/globalWeatherModels/config_store.py",
 	"globalPlugins/globalWeatherModels/dialogs.py",
+	"globalPlugins/globalWeatherModels/doc_help.py",
 	"globalPlugins/globalWeatherModels/sound_manager.py",
 	"globalPlugins/globalWeatherModels/bulletin_generator.py",
 	"globalPlugins/globalWeatherModels/outlook_analyzer.py",

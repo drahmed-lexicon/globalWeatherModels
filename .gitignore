@@ -1,20 +1,37 @@
 # --- Python ---
 __pycache__/
 *.py[cod]
+.pytest_cache/
 
 # --- Environments & dependencies ---
 .venv/
 node_modules/
 
 # --- Raw & intermediate audio workspaces (large; not needed to build the add-on) ---
+raw_sounds/
+raw_music/
 raw_*/
 processed_audio/
 converted_word/
 results/
 src/
 
-# --- Built packages (release artifacts) ---
+# --- Built packages & release artifacts ---
 *.nvda-addon
+dist/
+build/
+
+# --- Secrets & local configuration ---
+.env
+.env.*
+*.key
+*.pem
+*secret*.json
+*secret*.txt
+*secret*.env
+secrets/
+*config*.json
+!*_store.py
 
 # --- Unrelated local documents & presentation tooling ---
 *.pdf

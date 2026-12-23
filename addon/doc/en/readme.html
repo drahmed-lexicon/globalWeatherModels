@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Global Weather Models - NVDA Add-on User Guide (v2.1.0)</title>
+<title>Global Weather Models - NVDA Add-on User Guide (v2.2.1)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.6; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,48 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>Global Weather Models for NVDA — Version 2.1.0</h1>
+<h1>Global Weather Models for NVDA — Version 2.2.1</h1>
 <p>
 <strong>Global Weather Models</strong> is a comprehensive numerical weather prediction (NWP), dual-source earthquake monitor, directional audio radar, multi-century climate archive, marine, astronomy, and broadcast journalism workstation for <strong>NVDA</strong>—featuring a <strong>multi-provider AI &amp; neural human weather announcer</strong> (<strong>Microsoft Edge Neural TTS</strong> free, <strong>Google Gemini 3.8 TTS</strong>, or <strong>ElevenLabs</strong>) backed by a <strong>44.1/48 kHz Stereo Broadcast Music Layer</strong>.
 </p>
+
+<h2>What's New in Version 2.2.1</h2>
+<ul>
+<li><strong>Complete Pre-1940 Coverage &amp; Hybrid GHCN-Daily + ERA5 Extreme Records (<kbd>NVDA+W</kbd> then <kbd>U</kbd>):</strong>
+  <ul>
+    <li>Periods ending before <code>1940-01-01</code> (for example <code>1910-01-01..1935-12-31</code>) are fetched in full from <strong>NOAA GHCN-Daily</strong>, with no clipping to 1940.</li>
+    <li>Periods crossing 1940 (for example <code>1900-01-01..1950-12-31</code>) fetch <code>start_date..1939-12-31</code> from GHCN-Daily and <code>1940-01-01..end_date</code> from ERA5, then merge the daily series <em>before</em> extracting the Top 5, so a pre-1940 record can rank first and every entry is tagged <strong>GHCN</strong> or <strong>ERA5</strong>.</li>
+    <li>Station selection verifies <code>TMAX</code>/<code>TMIN</code>/<code>PRCP</code> coverage for the requested period through <code>ghcnd-inventory.txt</code> and then the station CSV, automatically skipping uncovered stations within a <strong>200 km</strong> radius and reporting the chosen station name and distance.</li>
+    <li>If a hybrid period has no pre-1940 coverage, an explicit warning is placed at the top of the text and HTML reports and spoken in the narration, the actual available period starts in 1940, and the result is cached under the requested period and the <code>hybrid</code> source.</li>
+    <li>Report headers now show the requested period, the actual available period, the number of pre-1940 days fetched, and GHCN station details. Wind extremes come from ERA5 because GHCN-Daily carries no wind element; temperature and precipitation records are never dropped.</li>
+  </ul>
+</li>
+</ul>
+
+<h2>What's New in Version 2.2.0</h2>
+<ul>
+<li><strong>Instant User Guide via <kbd>F1</kbd>:</strong>
+  <ul>
+    <li>Opens the localized <code>readme.html</code> guide in your default browser or viewer through a central helper that calls <code>addonHandler.getCodeAddon().getDocFilePath("readme.html")</code>, follows NVDA's UI language and safely falls back to English when the requested translation is unavailable, then launches via <code>os.startfile</code> or <code>webbrowser.open</code> and reports failures through <code>ui.message</code>.</li>
+    <li>Works inside the command layer (<kbd>NVDA+W</kbd> then <kbd>F1</kbd>), inside every add-on dialog including the Command Hub, and inside the NVDA Settings panel while the Global Weather Models category is displayed—without reserving <kbd>F1</kbd> globally. The command is also exposed as an assignable script in <strong>NVDA Input Gestures</strong>.</li>
+  </ul>
+</li>
+<li><strong>Customizable Period for Historical Extreme Records (<kbd>NVDA+W</kbd> then <kbd>U</kbd>):</strong>
+  <ul>
+    <li>Independent start/end controls (day / month / year using <code>wx.SpinCtrl</code>) plus ready-made presets: <strong>Full available ERA5 archive (1940 – yesterday)</strong>, <strong>Last 10 years</strong>, <strong>Last 30 years</strong>, <strong>Reference period 1961–1990</strong>, <strong>Reference period 1991–2020</strong>, and <strong>Custom period</strong>; choosing a preset fills the date controls automatically.</li>
+    <li>Validates <code>start &le; end</code> and <code>end &le; yesterday</code> (rejecting invalid calendar dates), and rejects dates before <code>1763-01-01</code> with clear translated messages.</li>
+    <li>An entirely pre-1940 period is automatically ranked from the nearest <strong>NOAA GHCN-Daily</strong> station (including <code>TMAX</code>). For a mixed period starting before 1940 and ending on or after it, GHCN-Daily observations before 1940 are merged with ERA5 data from 1940 onward before the Top 5 records are extracted.</li>
+    <li>The local cache is isolated by <code>(location_key, start_date, end_date, source)</code>, so results from one period are never reused for another. Text, HTML, and spoken reports display the selected period, valid analyzed days, and missing days.</li>
+  </ul>
+</li>
+<li><strong>New “Top 5 Coldest Daytime Highs” Category:</strong>
+  <ul>
+    <li>Ranks the five lowest <code>temperature_2m_max</code> values in ascending order (coldest first), ignores <code>None</code> values, never repeats the same date, and supports <code>TMAX</code> from pre-1940 <code>GHCN-Daily</code> stations, including merged hybrid GHCN + ERA5 series.</li>
+    <li>Appears in a dedicated <strong>Top 5 Coldest Daytime Highs</strong> section clearly separated from <strong>Top 5 Coldest Nights (Nighttime Lows)</strong>, with synoptic cause analysis for the coldest daytime high alongside the other top records.</li>
+    <li>The new category and selected period are included automatically in adaptive <strong>Gemini</strong> weather Q&amp;A context (<kbd>Q</kbd>), and year-range questions such as “between 1961 and 1990” are recognized.</li>
+  </ul>
+</li>
+</ul>
 
 <h2>What's New in Version 2.1.0</h2>
 <ul>
@@ -60,7 +98,7 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 <li><strong>Pre-1940 Historical Climate Records via NOAA GHCN-Daily (<kbd>NVDA+W</kbd>, <kbd>U</kbd> &amp; <kbd>Q</kbd>):</strong>
   <ul>
     <li>Whenever you query any historical date prior to <code>1940-01-01</code> (such as 1925, 1910, or 1898), the add-on automatically switches from Open-Meteo ERA5 to <strong>NOAA GHCN-Daily</strong> ground station records (zero API keys required).</li>
-    <li>Downloads and compacts NOAA's fixed-width <code>ghcnd-stations.txt</code> &amp; <code>ghcnd-inventory.txt</code> index on-demand on first pre-1940 query into a permanent local JSON cache, locates the nearest active station within 150 km using Haversine distance, converts tenths-of-°C / tenths-of-mm CSV measurements, and reports the <strong>station name, distance in km, max/min temperatures, precipitation, and snowfall</strong>.</li>
+    <li>Downloads and compacts NOAA's fixed-width <code>ghcnd-stations.txt</code> &amp; <code>ghcnd-inventory.txt</code> index on-demand on first pre-1940 query into a permanent local JSON cache, then locates the nearest station within <strong>200 km</strong> using Haversine distance after verifying <code>TMAX</code>/<code>TMIN</code>/<code>PRCP</code> coverage for the requested period through the inventory and the station CSV (uncovered stations are skipped automatically). It converts tenths-of-°C / tenths-of-mm measurements and reports the <strong>station name, distance in km, max/min temperatures, precipitation, and snowfall</strong>.</li>
   </ul>
 </li>
 <li><strong>Historical Meteorological Cause Reconstruction (ERA5 Since 1940):</strong>
@@ -157,7 +195,7 @@ Press <kbd>NVDA+W</kbd> once to activate the command layer (a short ready tone p
 </tr>
 <tr>
 <th scope="row"><kbd>Q</kbd></th>
-<td>Opens the interactive <strong>Ask About Weather (Gemini AI)</strong> Q&amp;A dialog (live forecasts + historical archive since 1940).</td>
+<td>Opens the interactive <strong>Ask About Weather (Gemini AI)</strong> Q&amp;A dialog (live forecasts, historical dates since 1763, year ranges, pre-1940 GHCN-Q&amp;A, and city extreme records including coldest daytime highs).</td>
 </tr>
 <tr>
 <th scope="row"><kbd>T</kbd></th>
@@ -169,7 +207,7 @@ Press <kbd>NVDA+W</kbd> once to activate the command layer (a short ready tone p
 </tr>
 <tr>
 <th scope="row"><kbd>U</kbd></th>
-<td>Opens the <strong>Historical Weather Archive Since 1940 &amp; City Extreme Records</strong> dialog with Narrator support.</td>
+<td>Opens the <strong>Historical Weather Archive (1763 to yesterday: pre-1940 NOAA GHCN-Daily &amp; 1940+ ERA5) and Customizable-Period City Extreme Records</strong> dialog (Top 5 hottest days, coldest daytime highs, coldest nights, wettest days, and strongest wind days) with synoptic cause analysis and Narrator support.</td>
 </tr>
 <tr>
 <th scope="row"><kbd>A</kbd></th>
@@ -228,16 +266,27 @@ Press <kbd>NVDA+W</kbd> once to activate the command layer (a short ready tone p
 <td>Speaks a concise summary of all command layer keys.</td>
 </tr>
 <tr>
+<th scope="row"><kbd>F1</kbd></th>
+<td>Opens the <strong>localized add-on user guide (<code>readme.html</code>)</strong> in the NVDA UI language with safe English fallback. <kbd>F1</kbd> also works inside all add-on dialogs and the Settings panel without being reserved globally; the guide action is also an assignable script in NVDA Input Gestures.</td>
+</tr>
+<tr>
 <th scope="row"><kbd>Escape</kbd></th>
 <td>Cancels the command layer and stops active audio playback.</td>
 </tr>
 </tbody>
 </table>
 
+<h2>What's New in Version 2.3.0</h2>
+<ul>
+<li><strong>Progressive Multi-Ring Historical Station Search (NOAA GHCN-Daily):</strong> Per-element coverage indexing (<code>TMAX</code>, <code>TMIN</code>, <code>PRCP</code>) from fixed-width <code>ghcnd-inventory.txt</code>, automatic progressive radius expansion (<code>150 &rarr; 400 &rarr; 800 &rarr; 1500 &rarr; 2500 km</code>) with explicit regional fallback alerts when using a neighboring country's station, and guaranteed responsive messaging when no station exists up to 2500 km.</li>
+<li><strong>Multi-Station Composite Gap-Filling &amp; Hybrid ERA5 Merge:</strong> Combines the nearest 3–5 historical stations per day and per variable to fill missing observations seamlessly before merging with <code>ERA5</code> from 1940 onward, reporting coverage percentage, participating stations with distances, gap-filled day count, and per-record station attribution.</li>
+<li><strong>Historical Climate &amp; Seismic Chronicles Across the Ages (Gemini AI):</strong> New section inside the Historical Weather Archive dialog (<kbd>NVDA+W</kbd> then <kbd>U</kbd>) and automatic detection in Smart Q&amp;A (<kbd>Q</kbd>) that synthesizes documented historical climate and earthquake events with Google Search Grounding (and safe fallback), strict anti-fabrication rules for pre-instrumental eras, clear AI historical-source notice, and full human-voice narration support.</li>
+</ul>
+
 <h2>Fully Localized 6-Tab NVDA Settings Panel</h2>
 <p>
 Open <strong>NVDA Menu &rightarrow; Preferences &rightarrow; Settings &rightarrow; Global Weather Models</strong> to configure all options across six accessible tabs:
-<strong>(1) General &amp; Units</strong>, <strong>(2) Sounds, Music &amp; Narrator</strong>, <strong>(3) Alerts &amp; Morning Briefing</strong> (plus Activity Indexes and 48-hour visible eclipse alerts), <strong>(4) Gemini AI</strong>, <strong>(5) Advanced Models</strong> (including radar scan radius), and <strong>(6) Backup &amp; Updates</strong> (JSON export/import and GitHub Releases updater, whose update packages are verified against the SHA-256 digest published in the release asset metadata before installation).
+<strong>(1) General &amp; Units</strong>, <strong>(2) Sounds, Music &amp; Narrator</strong>, <strong>(3) Alerts &amp; Morning Briefing</strong> (plus Activity Indexes and 48-hour visible eclipse alerts), <strong>(4) Gemini AI</strong>, <strong>(5) Advanced Models</strong> (including radar scan radius), and <strong>(6) Backup &amp; Updates</strong> (JSON export/import and GitHub Releases updater, whose update packages are verified against the SHA-256 digest published in the release asset metadata before installation). Pressing <kbd>F1</kbd> while this add-on category is displayed opens the user guide.
 </p>
 
 <h2>Third-Party Audio Credits &amp; Licenses</h2>

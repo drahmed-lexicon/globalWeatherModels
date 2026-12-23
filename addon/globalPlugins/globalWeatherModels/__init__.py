@@ -44,8 +44,10 @@ except ImportError:
 		return _decorator
 
 from .ai_analyst import (
+	GeminiAnalystError,
 	GeminiWeatherAnalyst,
 	enrich_historical_day_cause_with_fallback,
+	generate_historical_chronicles_report,
 	generate_smart_bulletin_with_fallback,
 	resolve_earthquake_context_for_question,
 	resolve_historical_context_for_question,
@@ -100,6 +102,7 @@ from .dialogs import (
 	WeatherManagerDialog,
 	WeatherQADialog,
 )
+from .doc_help import bind_f1_help, open_addon_documentation
 from .earthquakes import (
 	EarthquakeApiError,
 	EarthquakeClient,
@@ -120,14 +123,19 @@ from .historical_records import (
 	CityExtremeRecords,
 	ExtremeRecordsCache,
 	HistoricalDayReport,
+	HistoricalPeriodError,
 	format_extreme_records_html,
 	format_extreme_records_narration,
 	format_extreme_records_text,
 	format_historical_day_html,
 	format_historical_day_narration,
 	format_historical_day_text,
+	format_regional_fallback_warning,
+	extreme_period_source,
 	latest_available_archive_date,
+	pre1940_unavailable_warning,
 	select_historical_sound,
+	validate_historical_period,
 )
 from .morning_briefing import MorningBriefingManager
 from .music_bed_manager import resolve_effective_music_track
@@ -273,6 +281,7 @@ _LAYER_KEY_MAP: Dict[str, str] = {
 	"h": "layer_help",
 	"أ": "layer_help",
 	"ا": "layer_help",
+	"f1": "open_help",
 	"z": "radar_nowcast",
 	"ئ": "radar_nowcast",
 	"j": "activity_indexes",
@@ -311,6 +320,7 @@ _LAYER_VK_MAP: Dict[int, str] = {
 	0x53: "toggle_sounds",    # VK_S
 	0x58: "stop_sound",       # VK_X
 	0x48: "layer_help",       # VK_H
+	0x70: "open_help",        # VK_F1 (only while NVDA+W layer is active)
 	0x5A: "radar_nowcast",    # VK_Z
 	0x4A: "activity_indexes",  # VK_J
 	0x09: "command_hub",      # VK_TAB
@@ -644,6 +654,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"activity_indexes": self.script_showActivityIndexes,
 			"command_hub": self.script_openCommandHub,
 			"layer_help": self.script_announceLayerHelp,
+			"open_help": self.script_openAddonHelp,
 		}
 
 		if action == "cancel":
@@ -2238,6 +2249,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"force_refresh": lambda: self._fetch_and_present_weather(full_report=False, force_refresh=True),
 			"copy_last_report": self._copy_last_or_active_report,
 			"open_settings": self._open_settings_panel,
+			"open_help": lambda: self.script_openAddonHelp(None),
 		}
 		fn = dispatch.get(action_id)
 		if fn is not None:
@@ -2483,6 +2495,13 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 						"Preparing global NOAA GHCN-Daily historical station index for the first time, please wait a few seconds..."
 					),
 				)
+			elif code == "searching_ghcn_stations":
+				_call_on_ui(ui.message, _("Searching for nearest historical weather stations..."))
+			elif code == "expanding_ghcn_radius":
+				_call_on_ui(
+					ui.message,
+					_("No local historical station found; expanding search to neighboring regions..."),
+				)
 
 		def _worker() -> None:
 			try:
@@ -2558,6 +2577,14 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		lang_pref = self.store.report_language
 		tr, _lang = get_translator(lang_pref)
 		self._last_report_text = format_historical_day_text(hist_rep, units, lang_pref)
+		if getattr(hist_rep, "is_regional_fallback", False) and hist_rep.station_name:
+			ui.message(
+				format_regional_fallback_warning(
+					hist_rep.station_name,
+					hist_rep.station_distance_km,
+					_lang,
+				)
+			)
 		if self.store.weather_sounds_enabled:
 			hist_cat = select_historical_sound(self.sound_manager.sounds_dir)
 			played_hist = bool(
@@ -2582,18 +2609,52 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		title = f"{tr('Historical Weather Archive')} ({hist_rep.date}) - {hist_rep.location_name}"
 		ui.browseableMessage(html_doc, title=title, isHtml=True)
 
+	def _show_period_error(self, code: str) -> None:
+		if code == "start_after_end":
+			ui.message(_("Invalid historical period: the start date must be on or before the end date."))
+		elif code == "end_in_future":
+			ui.message(_("Invalid historical period: the end date cannot be later than yesterday."))
+		else:
+			ui.message(
+				_(
+					"Invalid historical period. Choose a start and end date between 1763-01-01 and yesterday."
+				)
+			)
+
 	def _fetch_and_present_extreme_records(
 		self,
 		loc: SavedLocation,
 		force_refresh: bool = False,
 		narrate_only: bool = False,
+		start_date: str = "",
+		end_date: str = "",
 	) -> None:
+		start_raw = (start_date or "").strip() or "1940-01-01"
+		end_raw = (end_date or "").strip() or latest_available_archive_date().isoformat()
+		try:
+			start_dt, end_dt = validate_historical_period(start_raw, end_raw, allow_pre_1940=True)
+		except HistoricalPeriodError as exc:
+			self._show_period_error(exc.code)
+			return
+		source = extreme_period_source(start_dt, end_dt)
+		start_iso = start_dt.isoformat()
+		end_iso = end_dt.isoformat()
+
 		cached = (
 			None
 			if force_refresh
-			else self.extreme_records_cache.get(loc.latitude, loc.longitude, location_name=loc.display_name())
+			else self.extreme_records_cache.get(
+				loc.latitude,
+				loc.longitude,
+				location_name=loc.display_name(),
+				start_date=start_iso,
+				end_date=end_iso,
+				source=source,
+			)
 		)
-		if isinstance(cached, CityExtremeRecords) and (narrate_only or cached.top_record_causes):
+		if isinstance(cached, CityExtremeRecords) and (
+			narrate_only or source == "ghcn_daily" or cached.top_record_causes
+		):
 			if narrate_only:
 				script_txt = format_extreme_records_narration(
 					cached,
@@ -2611,20 +2672,55 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			return
 
 		wait_msg = _(
-			"Analyzing multi-decade historical extreme weather records since 1940 and their synoptic causes, please wait..."
+			"Analyzing historical extreme weather records for the selected period and their synoptic causes, please wait..."
 		)
+
+		def _on_ghcn_status(code: str) -> None:
+			if code == "preparing_ghcn_index":
+				_call_on_ui(
+					ui.message,
+					_(
+						"Preparing global NOAA GHCN-Daily historical station index for the first time, please wait a few seconds..."
+					),
+				)
+			elif code == "searching_ghcn_stations":
+				_call_on_ui(ui.message, _("Searching for nearest historical weather stations..."))
+			elif code == "expanding_ghcn_radius":
+				_call_on_ui(
+					ui.message,
+					_("No local historical station found; expanding search to neighboring regions..."),
+				)
 
 		def _worker() -> None:
 			try:
-				records: CityExtremeRecords = self.client.fetch_city_extreme_records(
-					latitude=loc.latitude,
-					longitude=loc.longitude,
-					location_name=loc.display_name(),
-					timezone=loc.timezone,
-					extreme_cache=self.extreme_records_cache,
-					force_refresh=force_refresh,
-					include_top_causes=True,
-				)
+				if source == "ghcn_daily":
+					records: CityExtremeRecords = self.ghcn_client.fetch_pre1940_extreme_records(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						start_date=start_iso,
+						end_date=end_iso,
+						on_status=_on_ghcn_status,
+						force_refresh=force_refresh,
+					)
+					try:
+						self.extreme_records_cache.put(loc.latitude, loc.longitude, records, source=source)
+					except Exception:
+						pass
+				else:
+					records = self.client.fetch_city_extreme_records(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						timezone=loc.timezone,
+						extreme_cache=self.extreme_records_cache,
+						force_refresh=force_refresh,
+						include_top_causes=True,
+						start_date=start_iso,
+						end_date=end_iso,
+						ghcn_client=self.ghcn_client,
+						on_status=_on_ghcn_status,
+					)
 				if narrate_only:
 					script_txt = format_extreme_records_narration(
 						records,
@@ -2640,8 +2736,12 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 					)
 				else:
 					_call_on_ui(self._present_extreme_records, records)
+			except GhcnNoDataError as exc:
+				_call_on_ui(ui.message, str(exc))
 			except WeatherApiError as exc:
 				_call_on_ui(ui.message, self._format_api_error(exc))
+			except ValueError as exc:
+				_call_on_ui(ui.message, str(exc))
 			except Exception as exc:
 				_call_on_ui(
 					ui.message,
@@ -2655,6 +2755,17 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		lang_pref = self.store.report_language
 		tr, _lang = get_translator(lang_pref)
 		self._last_report_text = format_extreme_records_text(records, units, lang_pref)
+		if getattr(records, "regional_fallback_used", False) and (records.station_name or records.station_id):
+			ui.message(
+				format_regional_fallback_warning(
+					records.station_name or records.station_id,
+					records.station_distance_km,
+					_lang,
+				)
+			)
+		if getattr(records, "pre1940_unavailable", False):
+			warn_prefix = "تنبيه: " if _lang == "ar" else "Warning: "
+			ui.message(warn_prefix + pre1940_unavailable_warning(lang_pref))
 		if self.store.weather_sounds_enabled:
 			hist_cat = select_historical_sound(self.sound_manager.sounds_dir) or "windy"
 			self.sound_manager.play_category(
@@ -2664,8 +2775,80 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 				fallback_category="windy",
 			)
 		html_doc = format_extreme_records_html(records, units, lang_pref)
-		title = f"{tr('Historical Extreme Weather Records Since 1940')} - {records.location_name}"
+		title = (
+			f"{_('Historical Extreme Weather Records')} ({records.start_date} – {records.end_date}) - {records.location_name}"
+		)
 		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_historical_chronicles(
+		self,
+		loc: SavedLocation,
+		topic: str = "all",
+		era: str = "all_ages",
+		narrate_only: bool = False,
+	) -> None:
+		api_key = (self.store.gemini_api_key or "").strip()
+		if not api_key:
+			ui.message(
+				_(
+					"Historical Chronicles across the ages require a free Gemini API key. Open NVDA Settings > Global Weather Models to add your Gemini API key."
+				)
+			)
+			return
+
+		wait_msg = _(
+			"Researching documented historical climate and seismic chronicles across the ages via Gemini AI, please wait..."
+		)
+
+		def _worker() -> None:
+			try:
+				plain_txt, html_doc = generate_historical_chronicles_report(
+					location_name=loc.display_name(),
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					api_key=api_key,
+					topic=topic,
+					era=era,
+					lang_preference=self.store.report_language,
+					ai_model=self.store.ai_analyst_model,
+				)
+				if narrate_only:
+					_call_on_ui(
+						self._launch_neural_narration,
+						plain_txt,
+						self._stub_report_for_location(loc),
+						f"chronicles_{loc.name}_{topic}",
+						False,
+					)
+				else:
+					def _present() -> None:
+						self._last_report_text = plain_txt
+						if self.store.weather_sounds_enabled:
+							hist_cat = select_historical_sound(self.sound_manager.sounds_dir) or "windy"
+							self.sound_manager.play_category(
+								hist_cat,
+								volume=self.store.weather_sound_volume,
+								duration_preset=self.store.weather_sound_duration,
+								fallback_category="windy",
+							)
+						title = _("Historical Climate & Seismic Chronicles Across the Ages - {location}").format(
+							location=loc.display_name()
+						)
+						ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+					_call_on_ui(_present)
+			except GeminiAnalystError as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unable to generate historical chronicles via Gemini: {error}").format(error=str(exc)),
+				)
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
 
 	def _open_historical_archive_dialog(self) -> None:
 		loc = self._require_active_location()
@@ -2694,16 +2877,30 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 					location_label=loc.display_name(),
 					on_view_day=lambda iso: self._fetch_and_present_historical_day(loc, iso, narrate_only=False),
 					on_narrate_day=lambda iso: self._fetch_and_present_historical_day(loc, iso, narrate_only=True),
-					on_view_extremes=lambda force: self._fetch_and_present_extreme_records(
-						loc, force_refresh=force, narrate_only=False
+					on_view_extremes=lambda force, start_iso="", end_iso="": self._fetch_and_present_extreme_records(
+						loc,
+						force_refresh=force,
+						narrate_only=False,
+						start_date=start_iso,
+						end_date=end_iso,
 					),
-					on_narrate_extremes=lambda: self._fetch_and_present_extreme_records(
-						loc, force_refresh=False, narrate_only=True
+					on_narrate_extremes=lambda start_iso="", end_iso="": self._fetch_and_present_extreme_records(
+						loc,
+						force_refresh=False,
+						narrate_only=True,
+						start_date=start_iso,
+						end_date=end_iso,
 					),
 					on_stop_audio=lambda: self.voice_narrator.stop(),
 					cached_extremes=cached_ext,
 					on_inspect_extreme=lambda iso, hint: self._fetch_and_present_historical_day(
 						loc, iso, narrate_only=False, event_hint=hint
+					),
+					on_view_chronicles=lambda topic, era: self._fetch_and_present_historical_chronicles(
+						loc, topic=topic, era=era, narrate_only=False
+					),
+					on_narrate_chronicles=lambda topic, era: self._fetch_and_present_historical_chronicles(
+						loc, topic=topic, era=era, narrate_only=True
 					),
 				)
 				self._historical_dlg = dlg
@@ -2874,7 +3071,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	@_weather_script(
 		# Translators: Input help message for NVDA+W command layer entry shortcut.
 		description=_(
-			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive since 1940, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help)."
+			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
 		),
 		gesture="kb:NVDA+w",
 	)
@@ -3062,7 +3259,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	@_weather_script(
 		# Translators: Input help message for opening Historical Weather Archive dialog.
 		description=_(
-			"Opens the Historical Weather Archive dialog (ERA5 since 1940 with synoptic cause analysis, pre-1940 NOAA GHCN-Daily station records, and city extreme records)."
+			"Opens the Historical Weather Archive dialog (ERA5 since 1940 with synoptic cause analysis, pre-1940 NOAA GHCN-Daily station records, and city extreme records with a customizable period including coldest daytime highs)."
 		),
 	)
 	def script_openHistoricalArchiveDialog(self, gesture: Any) -> None:
@@ -3167,9 +3364,18 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def script_announceLayerHelp(self, gesture: Any) -> None:
 		ui.message(
 			_(
-				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive (pre-1940 NOAA GHCN, ERA5 cause analysis, and extreme records), A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, Escape to cancel."
+				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
 			)
 		)
+
+	@_weather_script(
+		# Translators: Input help message for opening the add-on user guide (readme.html) in the default browser.
+		description=_(
+			"Opens the Global Weather Models user guide (readme.html) in your default browser or viewer. You can assign any shortcut to this command from NVDA Input Gestures."
+		),
+	)
+	def script_openAddonHelp(self, gesture: Any) -> None:
+		open_addon_documentation()
 
 	@_weather_script(
 		# Translators: Input help message for copying the latest report to clipboard.

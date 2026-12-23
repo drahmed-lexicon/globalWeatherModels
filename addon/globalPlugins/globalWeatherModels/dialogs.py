@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 import threading
 from typing import Any, Callable, List, Optional, Tuple
 
@@ -46,11 +47,22 @@ from .config_store import ConfigStore, SavedLocation
 from .elevenlabs_tts import ElevenLabsTTSClient, ElevenLabsTTSError
 from .ensemble_analyzer import ENSEMBLE_MODELS
 from .gemini_tts import GEMINI_PREBUILT_VOICES
+from .doc_help import bind_f1_help, open_addon_documentation
 from .historical_records import (
 	CityExtremeRecords,
+	ERA5_MIN_YEAR,
 	HISTORICAL_MIN_YEAR,
+	PERIOD_PRESET_1961_1990,
+	PERIOD_PRESET_1991_2020,
+	PERIOD_PRESET_CUSTOM,
+	PERIOD_PRESET_FULL,
+	PERIOD_PRESET_LAST10,
+	PERIOD_PRESET_LAST30,
+	HistoricalPeriodError,
 	latest_available_archive_date,
 	normalize_historical_date_input,
+	period_preset_dates,
+	validate_historical_period,
 )
 from .music_bed_manager import (
 	DEFAULT_CALM_TRACK,
@@ -207,6 +219,7 @@ if HAS_WX:
 			main_sizer.Fit(self)
 			self.SetMinSize((620, 380))
 			self.CentreOnScreen()
+			bind_f1_help(self)
 
 			# Event bindings
 			self.search_btn.Bind(wx.EVT_BUTTON, self._on_search)
@@ -348,6 +361,7 @@ if HAS_WX:
 			self.SetSizer(main_sizer)
 			main_sizer.Fit(self)
 			self.CentreOnScreen()
+			bind_f1_help(self)
 
 			self.Bind(wx.EVT_BUTTON, self._on_ok, id=wx.ID_OK)
 			self.SetEscapeId(wx.ID_CANCEL)
@@ -484,6 +498,9 @@ if HAS_WX:
 
 		def _on_char_hook(self, event: wx.KeyEvent) -> None:
 			key_code = event.GetKeyCode()
+			if key_code == wx.WXK_F1:
+				open_addon_documentation()
+				return
 			if key_code in (ord("X"), ord("x")) and not event.HasAnyModifiers():
 				self._on_stop()
 				return
@@ -616,6 +633,7 @@ if HAS_WX:
 			main_sizer.Fit(self)
 			self.SetMinSize((650, 430))
 			self.CentreOnScreen()
+			bind_f1_help(self)
 
 			# Bindings
 			self.model_choice.Bind(wx.EVT_CHOICE, self._on_model_changed)
@@ -871,6 +889,7 @@ if HAS_WX:
 			main_sizer.Add(s_helper.sizer, 1, wx.EXPAND | wx.ALL, 12)
 			self.SetSizerAndFit(main_sizer)
 			self.CentreOnScreen()
+			bind_f1_help(self)
 			self.question_ctrl.SetFocus()
 
 		def _on_example_selected(self, event: wx.Event) -> None:
@@ -1016,6 +1035,7 @@ if HAS_WX:
 			self._sync_route_controls()
 			self.SetSizerAndFit(main_sizer)
 			self.CentreOnScreen()
+			bind_f1_help(self)
 			self.mode_choice.SetFocus()
 
 		def _rebuild_city_choices(self, init_defaults: bool = False) -> None:
@@ -1113,11 +1133,13 @@ if HAS_WX:
 			location_label: str,
 			on_view_day: Callable[[str], None],
 			on_narrate_day: Callable[[str], None],
-			on_view_extremes: Callable[[bool], None],
-			on_narrate_extremes: Callable[[], None],
+			on_view_extremes: Callable[[bool, str, str], None],
+			on_narrate_extremes: Callable[[str, str], None],
 			on_stop_audio: Callable[[], None],
 			cached_extremes: Optional[CityExtremeRecords] = None,
 			on_inspect_extreme: Optional[Callable[[str, str], None]] = None,
+			on_view_chronicles: Optional[Callable[[str, str], None]] = None,
+			on_narrate_chronicles: Optional[Callable[[str, str], None]] = None,
 		) -> None:
 			super().__init__(
 				parent,
@@ -1130,9 +1152,21 @@ if HAS_WX:
 			self._on_narrate_extremes = on_narrate_extremes
 			self._on_stop_audio = on_stop_audio
 			self._on_inspect_extreme = on_inspect_extreme
+			self._on_view_chronicles = on_view_chronicles
+			self._on_narrate_chronicles = on_narrate_chronicles
 			self._syncing_date = False
+			self._syncing_extreme_period = False
+			self._extreme_preset_keys: List[str] = [
+				PERIOD_PRESET_FULL,
+				PERIOD_PRESET_LAST10,
+				PERIOD_PRESET_LAST30,
+				PERIOD_PRESET_1961_1990,
+				PERIOD_PRESET_1991_2020,
+				PERIOD_PRESET_CUSTOM,
+			]
 
 			max_dt = latest_available_archive_date()
+			self._max_archive_date = max_dt
 
 			main_sizer = wx.BoxSizer(wx.VERTICAL)
 			s_helper = guiHelper.BoxSizerHelper(self, orientation=wx.VERTICAL)
@@ -1174,16 +1208,78 @@ if HAS_WX:
 			day_group.addItem(day_btns)
 			s_helper.addItem(day_group)
 
-			# Group 2: City All-Time Extreme Records Archive (1940 to yesterday)
-			ext_box = wx.StaticBox(self, label=_("City Extreme Weather Records Archive (Since 1940)"))
+			# Group 2: City Historical Extreme Records Archive (customizable period; ERA5 1940+ or GHCN pre-1940)
+			ext_box = wx.StaticBox(self, label=_("City Historical Extreme Weather Records (Customizable Period)"))
 			ext_group = guiHelper.BoxSizerHelper(self, sizer=wx.StaticBoxSizer(ext_box, wx.VERTICAL))
 			ext_note = wx.StaticText(
 				self,
+				wx.ID_ANY,
 				label=_(
-					"Extracts the Top 5 hottest days, coldest nights, wettest days, and strongest wind days since 1940 with synoptic cause analysis and caches them locally."
+					"Choose a period to rank the Top 5 hottest days, coldest daytime highs, coldest nights, wettest days, and strongest wind days. ERA5 gridded data covers 1940 onward. For any custom period starting before 1940, NOAA GHCN-Daily station data before 1940 is merged with ERA5 from 1940 onward (an entirely pre-1940 period uses GHCN-Daily only)."
 				),
 			)
+			ext_note.Wrap(720)
 			ext_group.addItem(ext_note)
+
+			preset_labels = [
+				_("Full available ERA5 archive (1940 – yesterday)"),
+				_("Last 10 years"),
+				_("Last 30 years"),
+				_("Reference period 1961–1990"),
+				_("Reference period 1991–2020"),
+				_("Custom period"),
+			]
+			self.extreme_preset_choice = ext_group.addLabeledControl(
+				_("Extreme records &period preset:"),
+				wx.Choice,
+				choices=preset_labels,
+			)
+			self.extreme_preset_choice.SetSelection(0)
+			self.extreme_preset_choice.Bind(wx.EVT_CHOICE, self._on_extreme_preset_changed)
+
+			def _make_period_row(
+				row_label: str,
+				init_day: int,
+				init_month: int,
+				init_year: int,
+			) -> Tuple[wx.BoxSizer, wx.SpinCtrl, wx.SpinCtrl, wx.SpinCtrl]:
+				row = wx.BoxSizer(wx.HORIZONTAL)
+				lbl = wx.StaticText(self, wx.ID_ANY, label=row_label)
+				day_spin = wx.SpinCtrl(self, min=1, max=31, initial=init_day)
+				month_spin = wx.SpinCtrl(self, min=1, max=12, initial=init_month)
+				year_spin = wx.SpinCtrl(self, min=HISTORICAL_MIN_YEAR, max=max_dt.year, initial=init_year)
+				row.Add(lbl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
+				row.Add(day_spin, 0, wx.RIGHT, 6)
+				row.Add(month_spin, 0, wx.RIGHT, 6)
+				row.Add(year_spin, 0)
+				return row, day_spin, month_spin, year_spin
+
+			start_row, self.ext_start_day_spin, self.ext_start_month_spin, self.ext_start_year_spin = _make_period_row(
+				_("Start date (&day / month / year):"),
+				1,
+				1,
+				ERA5_MIN_YEAR,
+			)
+			end_row, self.ext_end_day_spin, self.ext_end_month_spin, self.ext_end_year_spin = _make_period_row(
+				_("End date (day / month / &year):"),
+				max_dt.day,
+				max_dt.month,
+				max_dt.year,
+			)
+			ext_group.addItem(start_row)
+			ext_group.addItem(end_row)
+
+			for _spin in (
+				self.ext_start_day_spin,
+				self.ext_start_month_spin,
+				self.ext_start_year_spin,
+				self.ext_end_day_spin,
+				self.ext_end_month_spin,
+				self.ext_end_year_spin,
+			):
+				_spin.Bind(wx.EVT_SPINCTRL, self._on_extreme_period_edited)
+				_spin.Bind(wx.EVT_TEXT, self._on_extreme_period_edited)
+			self._apply_extreme_period_controls("1940-01-01", max_dt.isoformat())
 
 			ext_btns = guiHelper.ButtonHelper(wx.HORIZONTAL)
 			self.view_ext_btn = ext_btns.addButton(self, label=_("View &Extreme Records"))
@@ -1196,6 +1292,16 @@ if HAS_WX:
 				for ent in cached_extremes.hottest_days:
 					self._extreme_choices.append(
 						(ent.date, "heatwave", _("#{rank} Hottest: {date} ({val}°C)").format(rank=ent.rank, date=ent.date, val=f"{ent.value:.1f}"))
+					)
+				for ent in getattr(cached_extremes, "coldest_daytime_maxima", []):
+					self._extreme_choices.append(
+						(
+							ent.date,
+							"cold_wave",
+							_("#{rank} Coldest Daytime High: {date} ({val}°C)").format(
+								rank=ent.rank, date=ent.date, val=f"{ent.value:.1f}"
+							),
+						)
 					)
 				for ent in cached_extremes.coldest_nights:
 					self._extreme_choices.append(
@@ -1228,6 +1334,69 @@ if HAS_WX:
 
 			s_helper.addItem(ext_group)
 
+			# Group 3: Historical Climate & Seismic Chronicles Across the Ages (AI Historical Sources)
+			self._chronicle_topic_keys: List[str] = [
+				"all",
+				"heat_drought",
+				"cold_snow",
+				"floods",
+				"earthquakes",
+			]
+			self._chronicle_era_keys: List[str] = [
+				"all_ages",
+				"ancient",
+				"medieval",
+				"early_modern",
+				"19th_century",
+				"20th_century",
+			]
+			chron_box = wx.StaticBox(
+				self,
+				label=_("Historical Climate & Seismic Chronicles Across the Ages (Historical Sources)"),
+			)
+			chron_group = guiHelper.BoxSizerHelper(self, sizer=wx.StaticBoxSizer(chron_box, wx.VERTICAL))
+			chron_row = wx.BoxSizer(wx.HORIZONTAL)
+			topic_lbl = wx.StaticText(self, label=_("Chronicle &topic:"))
+			self.chronicle_topic_choice = wx.Choice(
+				self,
+				choices=[
+					_("Comprehensive (Weather & Earthquakes)"),
+					_("Heatwaves & Droughts"),
+					_("Cold Waves & Rare Snowfall"),
+					_("Floods & Torrential Rains"),
+					_("Major Historical Earthquakes"),
+				],
+			)
+			self.chronicle_topic_choice.SetSelection(0)
+			era_lbl = wx.StaticText(self, label=_("Time &era:"))
+			self.chronicle_era_choice = wx.Choice(
+				self,
+				choices=[
+					_("Across All Ages"),
+					_("Ancient Era"),
+					_("Medieval Era"),
+					_("Early Modern Era (1500–1800)"),
+					_("19th Century (1800–1900)"),
+					_("20th Century (1900–2000)"),
+				],
+			)
+			self.chronicle_era_choice.SetSelection(0)
+			chron_row.Add(topic_lbl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
+			chron_row.Add(self.chronicle_topic_choice, 1, wx.RIGHT, 10)
+			chron_row.Add(era_lbl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
+			chron_row.Add(self.chronicle_era_choice, 1)
+			chron_group.addItem(chron_row, flag=wx.EXPAND)
+
+			chron_btns = guiHelper.ButtonHelper(wx.HORIZONTAL)
+			self.view_chronicles_btn = chron_btns.addButton(
+				self, label=_("View Historical C&hronicles (AI)")
+			)
+			self.narrate_chronicles_btn = chron_btns.addButton(
+				self, label=_("Listen to Historical Ch&ronicles (Narrator)")
+			)
+			chron_group.addItem(chron_btns)
+			s_helper.addItem(chron_group)
+
 			bottom_btns = guiHelper.ButtonHelper(wx.HORIZONTAL)
 			self.stop_btn = bottom_btns.addButton(self, label=_("St&op Audio"))
 			self.close_btn = bottom_btns.addButton(self, id=wx.ID_CANCEL, label=_("&Close"))
@@ -1243,6 +1412,8 @@ if HAS_WX:
 			self.view_ext_btn.Bind(wx.EVT_BUTTON, lambda e: self._trigger_extremes(force_refresh=False))
 			self.refresh_ext_btn.Bind(wx.EVT_BUTTON, lambda e: self._trigger_extremes(force_refresh=True))
 			self.narrate_ext_btn.Bind(wx.EVT_BUTTON, self._on_narrate_ext_clicked)
+			self.view_chronicles_btn.Bind(wx.EVT_BUTTON, self._on_view_chronicles_clicked)
+			self.narrate_chronicles_btn.Bind(wx.EVT_BUTTON, self._on_narrate_chronicles_clicked)
 			self.stop_btn.Bind(wx.EVT_BUTTON, lambda e: self._on_stop_audio())
 			self.Bind(wx.EVT_BUTTON, self._on_cancel, id=wx.ID_CANCEL)
 			self.Bind(wx.EVT_CLOSE, self._on_window_close)
@@ -1251,6 +1422,7 @@ if HAS_WX:
 			main_sizer.Add(s_helper.sizer, 1, wx.EXPAND | wx.ALL, 12)
 			self.SetSizerAndFit(main_sizer)
 			self.CentreOnScreen()
+			bind_f1_help(self)
 			self.date_text_ctrl.SetFocus()
 
 		def _on_spins_changed(self, event: wx.Event) -> None:
@@ -1310,9 +1482,92 @@ if HAS_WX:
 				return
 			self._on_narrate_day(iso)
 
+		def _apply_extreme_period_controls(self, start_iso: str, end_iso: str) -> None:
+			try:
+				start_dt = normalize_historical_date_input(start_iso, allow_pre_1940=True)
+				end_dt = normalize_historical_date_input(end_iso, allow_pre_1940=True)
+			except ValueError:
+				return
+			self._syncing_extreme_period = True
+			try:
+				self.ext_start_day_spin.SetValue(start_dt.day)
+				self.ext_start_month_spin.SetValue(start_dt.month)
+				self.ext_start_year_spin.SetValue(start_dt.year)
+				self.ext_end_day_spin.SetValue(end_dt.day)
+				self.ext_end_month_spin.SetValue(end_dt.month)
+				self.ext_end_year_spin.SetValue(end_dt.year)
+			finally:
+				self._syncing_extreme_period = False
+
+		def _on_extreme_preset_changed(self, event: wx.Event) -> None:
+			idx = self.extreme_preset_choice.GetSelection()
+			if 0 <= idx < len(self._extreme_preset_keys):
+				key = self._extreme_preset_keys[idx]
+				if key != PERIOD_PRESET_CUSTOM:
+					try:
+						# Anchor presets to the dialog's "yesterday" so the UI stays consistent.
+						start_iso, end_iso = period_preset_dates(
+							key,
+							self._max_archive_date + timedelta(days=1),
+						)
+						self._apply_extreme_period_controls(start_iso, end_iso)
+					except ValueError:
+						pass
+			if event is not None:
+				event.Skip()
+
+		def _on_extreme_period_edited(self, event: wx.Event) -> None:
+			if not self._syncing_extreme_period:
+				self._syncing_extreme_period = True
+				try:
+					self.extreme_preset_choice.SetSelection(len(self._extreme_preset_keys) - 1)
+				finally:
+					self._syncing_extreme_period = False
+			if event is not None:
+				event.Skip()
+
+		def _read_extreme_period_raw(self) -> Tuple[str, str]:
+			start_raw = (
+				f"{int(self.ext_start_year_spin.GetValue()):04d}-"
+				f"{int(self.ext_start_month_spin.GetValue()):02d}-"
+				f"{int(self.ext_start_day_spin.GetValue()):02d}"
+			)
+			end_raw = (
+				f"{int(self.ext_end_year_spin.GetValue()):04d}-"
+				f"{int(self.ext_end_month_spin.GetValue()):02d}-"
+				f"{int(self.ext_end_day_spin.GetValue()):02d}"
+			)
+			return start_raw, end_raw
+
+		def _validated_extreme_period(self) -> Optional[Tuple[str, str]]:
+			start_raw, end_raw = self._read_extreme_period_raw()
+			try:
+				start_dt, end_dt = validate_historical_period(
+					start_raw,
+					end_raw,
+					allow_pre_1940=True,
+				)
+			except HistoricalPeriodError as exc:
+				if exc.code == "start_after_end":
+					msg = _("The start date must be on or before the end date.")
+				elif exc.code == "end_in_future":
+					msg = _("The end date cannot be later than yesterday ({yesterday}).").format(
+						yesterday=self._max_archive_date.isoformat()
+					)
+				elif exc.code == "before_min":
+					msg = _("Dates must be on or after 1763-01-01.")
+				else:
+					msg = _("Please enter a valid calendar date in the start and end date fields.")
+				_show_error(self, msg)
+				return None
+			return start_dt.isoformat(), end_dt.isoformat()
+
 		def _trigger_extremes(self, force_refresh: bool) -> None:
+			period = self._validated_extreme_period()
+			if period is None:
+				return
 			self.EndModal(wx.ID_OK)
-			wx.CallAfter(self._on_view_extremes, force_refresh)
+			wx.CallAfter(self._on_view_extremes, force_refresh, period[0], period[1])
 
 		def _on_inspect_selected_extreme(self, event: wx.Event) -> None:
 			if self.extreme_inspect_choice is None or self._on_inspect_extreme is None:
@@ -1324,7 +1579,30 @@ if HAS_WX:
 				wx.CallAfter(self._on_inspect_extreme, date_iso, hint)
 
 		def _on_narrate_ext_clicked(self, event: wx.Event) -> None:
-			self._on_narrate_extremes()
+			period = self._validated_extreme_period()
+			if period is None:
+				return
+			self._on_narrate_extremes(period[0], period[1])
+
+		def _selected_chronicle_params(self) -> Tuple[str, str]:
+			t_idx = self.chronicle_topic_choice.GetSelection()
+			e_idx = self.chronicle_era_choice.GetSelection()
+			topic_key = self._chronicle_topic_keys[t_idx] if 0 <= t_idx < len(self._chronicle_topic_keys) else "all"
+			era_key = self._chronicle_era_keys[e_idx] if 0 <= e_idx < len(self._chronicle_era_keys) else "all_ages"
+			return topic_key, era_key
+
+		def _on_view_chronicles_clicked(self, event: wx.Event) -> None:
+			if self._on_view_chronicles is None:
+				return
+			topic_key, era_key = self._selected_chronicle_params()
+			self.EndModal(wx.ID_OK)
+			wx.CallAfter(self._on_view_chronicles, topic_key, era_key)
+
+		def _on_narrate_chronicles_clicked(self, event: wx.Event) -> None:
+			if self._on_narrate_chronicles is None:
+				return
+			topic_key, era_key = self._selected_chronicle_params()
+			self._on_narrate_chronicles(topic_key, era_key)
 
 		def _on_cancel(self, event: wx.Event) -> None:
 			self.EndModal(wx.ID_CANCEL)
@@ -1394,6 +1672,7 @@ if HAS_WX:
 
 			self.SetSizerAndFit(main_sizer)
 			self.CentreOnParent()
+			bind_f1_help(self)
 
 			self.install_btn.Bind(wx.EVT_BUTTON, self._on_install_clicked)
 			self.later_btn.Bind(wx.EVT_BUTTON, lambda _e: self.EndModal(wx.ID_CANCEL))
@@ -1509,6 +1788,7 @@ if HAS_WX:
 
 			self.SetSizerAndFit(main_sizer)
 			self.CentreOnParent()
+			bind_f1_help(self)
 
 			self.view_btn.Bind(wx.EVT_BUTTON, self._on_view_clicked)
 			self.close_btn.Bind(wx.EVT_BUTTON, lambda _e: self.EndModal(wx.ID_CANCEL))
@@ -2428,6 +2708,11 @@ if HAS_WX:
 			self._sync_provider_controls()
 			self._sync_music_controls()
 			self._refresh_staged_locations()
+			bind_f1_help(
+				self,
+				is_active=lambda: self.IsShownOnScreen(),
+				bind_top_level=True,
+			)
 
 		@staticmethod
 		def _select_key(choice_ctrl: wx.Choice, pairs: list, current_key: object) -> None:

@@ -9,10 +9,12 @@ Capabilities:
      analyzes surface pressure trends, 5-point spatial pressure gradients (Low/High center direction),
      winds, dew point spread, low/mid/high cloud layers, and shortwave solar radiation to explain
      *why* a heatwave, cold wave, rainstorm, or windstorm occurred.
-  3. City All-Time Extreme Records Archive (`1940-01-01` through yesterday): Top-5 hottest, coldest,
-     wettest, and windiest days with permanent local JSON caching and top-record cause explanations.
+  3. City Extreme Records Archive (`1940-01-01` through yesterday via ERA5, or entirely pre-1940
+     ranges via NOAA GHCN-Daily): Top-5 hottest days, coldest daytime highs, coldest nights,
+     wettest days, and windiest days with a customizable period, period-isolated local JSON
+     caching, missing-day accounting, and top-record cause explanations.
   4. Natural-Language Historical Query Detection for Gemini Weather Q&A (`NVDA+W` -> `Q`),
-     covering both ERA5 (`>= 1940`) and NOAA GHCN-Daily (`< 1940`).
+     covering ERA5 (`>= 1940`), NOAA GHCN-Daily (`< 1940`), and custom year ranges.
 """
 
 from __future__ import annotations
@@ -50,6 +52,30 @@ ERA5_MIN_DATE = dt_date(1940, 1, 1)
 
 HISTORICAL_MIN_YEAR = 1763
 HISTORICAL_MIN_DATE = dt_date(1763, 1, 1)
+
+# Historical extreme-records period presets (keys are stable; labels live in dialogs.py).
+PERIOD_PRESET_FULL = "full"
+PERIOD_PRESET_LAST10 = "last10"
+PERIOD_PRESET_LAST30 = "last30"
+PERIOD_PRESET_1961_1990 = "ref1961_1990"
+PERIOD_PRESET_1991_2020 = "ref1991_2020"
+PERIOD_PRESET_CUSTOM = "custom"
+HISTORICAL_PERIOD_PRESETS: Tuple[str, ...] = (
+	PERIOD_PRESET_FULL,
+	PERIOD_PRESET_LAST10,
+	PERIOD_PRESET_LAST30,
+	PERIOD_PRESET_1961_1990,
+	PERIOD_PRESET_1991_2020,
+	PERIOD_PRESET_CUSTOM,
+)
+
+
+class HistoricalPeriodError(ValueError):
+	"""Validation error for a custom historical period with a stable machine-readable code."""
+
+	def __init__(self, code: str, message: str = "") -> None:
+		self.code = code
+		super().__init__(message or code)
 
 HISTORICAL_DAY_DAILY_VARS = (
 	"weather_code,"
@@ -188,31 +214,149 @@ def select_historical_sound(sounds_dir: Optional[str] = None) -> Optional[str]:
 	return None
 
 
-def normalize_historical_date_input(
-	raw_date: str,
-	today: Optional[dt_date] = None,
-	allow_pre_1940: bool = True,
-) -> dt_date:
-	"""Parses `YYYY-MM-DD` (or `DD/MM/YYYY`, `YYYY/MM/DD`) and validates archive bounds."""
+def parse_historical_date_input(raw_date: str) -> dt_date:
+	"""Parses `YYYY-MM-DD`, `YYYY/MM/DD`, `YYYY.MM.DD`, `DD/MM/YYYY`, or `DD-MM-YYYY` (Arabic digits allowed)."""
 	cleaned = (raw_date or "").strip().translate(_ARABIC_DIGITS_MAP)
 	cleaned = cleaned.replace("/", "-").replace(".", "-")
 	parts = [p.strip() for p in cleaned.split("-") if p.strip()]
 	if len(parts) != 3:
 		raise ValueError("Invalid date format; expected YYYY-MM-DD.")
 
-	if len(parts[0]) == 4:
-		year, month, day = int(parts[0]), int(parts[1]), int(parts[2])
-	elif len(parts[2]) == 4:
-		day, month, year = int(parts[0]), int(parts[1]), int(parts[2])
-	else:
-		raise ValueError("Invalid year in date; expected 4-digit year (e.g. 1992-08-15).")
+	try:
+		if len(parts[0]) == 4:
+			year, month, day = int(parts[0]), int(parts[1]), int(parts[2])
+		elif len(parts[2]) == 4:
+			day, month, year = int(parts[0]), int(parts[1]), int(parts[2])
+		else:
+			raise ValueError("Invalid year in date; expected 4-digit year (e.g. 1992-08-15).")
+		return dt_date(year, month, day)
+	except HistoricalPeriodError:
+		raise
+	except ValueError as exc:
+		raise ValueError(str(exc)) from exc
 
-	parsed = dt_date(year, month, day)
+
+def normalize_historical_date_input(
+	raw_date: str,
+	today: Optional[dt_date] = None,
+	allow_pre_1940: bool = True,
+) -> dt_date:
+	"""Parses a date input and validates it against the historical archive bounds."""
+	parsed = parse_historical_date_input(raw_date)
 	min_dt = HISTORICAL_MIN_DATE if allow_pre_1940 else ERA5_MIN_DATE
 	max_dt = latest_available_archive_date(today)
 	if parsed < min_dt or parsed > max_dt:
 		raise ValueError(f"Date out of historical archive range ({min_dt.isoformat()} to {max_dt.isoformat()}).")
 	return parsed
+
+
+def validate_historical_period(
+	start_date: str,
+	end_date: str,
+	today: Optional[dt_date] = None,
+	allow_pre_1940: bool = True,
+) -> Tuple[dt_date, dt_date]:
+	"""Validates a custom start/end period (inclusive); end may not exceed yesterday.
+
+	Raises `HistoricalPeriodError` with a stable `.code`:
+	  - `invalid_date`: malformed or non-existent calendar date.
+	  - `before_min`: start/end earlier than 1763-01-01 (or 1940-01-01 when `allow_pre_1940=False`).
+	  - `end_in_future`: start or end later than yesterday.
+	  - `start_after_end`: start date is after the end date.
+	"""
+	try:
+		start_dt = parse_historical_date_input(start_date)
+		end_dt = parse_historical_date_input(end_date)
+	except ValueError as exc:
+		raise HistoricalPeriodError("invalid_date", str(exc)) from exc
+
+	min_dt = HISTORICAL_MIN_DATE if allow_pre_1940 else ERA5_MIN_DATE
+	max_dt = latest_available_archive_date(today)
+	if start_dt < min_dt or end_dt < min_dt:
+		raise HistoricalPeriodError(
+			"before_min",
+			f"Period must not start before {min_dt.isoformat()}.",
+		)
+	if start_dt > max_dt or end_dt > max_dt:
+		raise HistoricalPeriodError(
+			"end_in_future",
+			f"Period must not end after {max_dt.isoformat()}.",
+		)
+	if start_dt > end_dt:
+		raise HistoricalPeriodError(
+			"start_after_end",
+			"Start date must be on or before the end date.",
+		)
+	return start_dt, end_dt
+
+
+def _replace_year_safe(value: dt_date, year: int) -> dt_date:
+	try:
+		return value.replace(year=year)
+	except ValueError:
+		# Feb 29 -> Feb 28 in non-leap years.
+		return value.replace(year=year, day=28)
+
+
+def period_preset_dates(preset_key: str, today: Optional[dt_date] = None) -> Tuple[str, str]:
+	"""Returns inclusive ISO `(start_date, end_date)` for a named historical period preset."""
+	key = (preset_key or "").strip().lower()
+	end_dt = latest_available_archive_date(today)
+	if key == PERIOD_PRESET_FULL:
+		return ERA5_MIN_DATE.isoformat(), end_dt.isoformat()
+	if key == PERIOD_PRESET_LAST10:
+		start_dt = _replace_year_safe(end_dt, end_dt.year - 10) + timedelta(days=1)
+		return max(start_dt, ERA5_MIN_DATE).isoformat(), end_dt.isoformat()
+	if key == PERIOD_PRESET_LAST30:
+		start_dt = _replace_year_safe(end_dt, end_dt.year - 30) + timedelta(days=1)
+		return max(start_dt, ERA5_MIN_DATE).isoformat(), end_dt.isoformat()
+	if key == PERIOD_PRESET_1961_1990:
+		return "1961-01-01", "1990-12-31"
+	if key == PERIOD_PRESET_1991_2020:
+		return "1991-01-01", "2020-12-31"
+	raise ValueError(f"Unknown historical period preset: {preset_key!r}")
+
+
+def extreme_period_source(start_date: Any, end_date: Any) -> str:
+	"""Classifies an inclusive extreme-records period for fetching and cache isolation.
+
+	Returns:
+	  - `"ghcn_daily"` when the entire period ends before 1940-01-01 (NOAA GHCN-Daily only).
+	  - `"hybrid"` when the period starts before 1940-01-01 and reaches it or later
+	    (GHCN-Daily before 1940 merged with ERA5 from 1940 onward).
+	  - `"era5"` when the entire period is on/after 1940-01-01 (ERA5 only).
+	"""
+	def _as_date(value: Any) -> dt_date:
+		if isinstance(value, dt_date):
+			return value
+		return parse_historical_date_input(str(value))
+
+	try:
+		start_dt = _as_date(start_date)
+		end_dt = _as_date(end_date)
+	except ValueError:
+		return "era5"
+	if end_dt < ERA5_MIN_DATE:
+		return "ghcn_daily"
+	if start_dt < ERA5_MIN_DATE <= end_dt:
+		return "hybrid"
+	return "era5"
+
+
+PRE1940_UNAVAILABLE_WARNING_AR = (
+	"لم تتوفر بيانات محطات GHCN-Daily قبل 1940 لهذه المدينة، "
+	"لذا عُرضت البيانات المتاحة من 1940 فقط."
+)
+PRE1940_UNAVAILABLE_WARNING_EN = (
+	"No GHCN-Daily station data before 1940 were available for this city, "
+	"so only the available data from 1940 onward are shown."
+)
+
+
+def pre1940_unavailable_warning(lang_preference: str = "auto") -> str:
+	"""Returns the localized explicit warning shown/spoken when pre-1940 GHCN data is unavailable."""
+	_tr, lang = get_translator(lang_preference)
+	return PRE1940_UNAVAILABLE_WARNING_AR if lang == "ar" else PRE1940_UNAVAILABLE_WARNING_EN
 
 
 @dataclass
@@ -379,6 +523,7 @@ class HistoricalDayReport:
 	station_name: Optional[str] = None
 	station_distance_km: Optional[float] = None
 	station_elevation_m: Optional[float] = None
+	is_regional_fallback: bool = False
 	snowfall_mm: Optional[float] = None
 	snow_depth_mm: Optional[float] = None
 	cause_analysis: Optional[HistoricalCauseAnalysis] = None
@@ -388,16 +533,19 @@ class HistoricalDayReport:
 
 @dataclass
 class ExtremeRecordEntry:
-	"""A single ranked all-time extreme day for a city."""
+	"""A single ranked all-time extreme day for a city, tagged with its data source and station."""
 
 	rank: int
 	date: str
 	value: float
+	source: str = ""
+	station_name: str = ""
+	station_distance_km: Optional[float] = None
 
 
 @dataclass
 class CityExtremeRecords:
-	"""Top-5 all-time meteorological records for a city from 1940 through yesterday."""
+	"""Top-5 meteorological records for a city over a customizable inclusive period."""
 
 	location_name: str
 	latitude: float
@@ -407,10 +555,66 @@ class CityExtremeRecords:
 	total_days_analyzed: int
 	fetched_at: str
 	hottest_days: List[ExtremeRecordEntry] = field(default_factory=list)
+	coldest_daytime_maxima: List[ExtremeRecordEntry] = field(default_factory=list)
 	coldest_nights: List[ExtremeRecordEntry] = field(default_factory=list)
 	wettest_days: List[ExtremeRecordEntry] = field(default_factory=list)
 	windiest_days: List[ExtremeRecordEntry] = field(default_factory=list)
 	top_record_causes: Dict[str, HistoricalCauseAnalysis] = field(default_factory=dict)
+	data_source: str = "era5"
+	station_id: str = ""
+	station_name: str = ""
+	station_distance_km: Optional[float] = None
+	participating_stations: List[Dict[str, Any]] = field(default_factory=list)
+	gap_filled_days: int = 0
+	regional_fallback_used: bool = False
+	effective_start_date: str = ""
+	effective_end_date: str = ""
+	pre_1940_days_fetched: int = 0
+	pre1940_unavailable: bool = False
+	pre1940_unavailable_detail: str = ""
+
+	@property
+	def coverage_pct(self) -> float:
+		"""Percentage of calendar days in the requested period covered by valid observations."""
+		expected = self.expected_days
+		if expected <= 0:
+			return 0.0
+		return round(min(100.0, (100.0 * max(0, int(self.total_days_analyzed))) / float(expected)), 1)
+
+	@property
+	def expected_days(self) -> int:
+		"""Number of calendar days in the requested inclusive period (0 if unknown)."""
+		try:
+			start_dt = parse_historical_date_input(self.start_date)
+			end_dt = parse_historical_date_input(self.end_date)
+		except ValueError:
+			return 0
+		if end_dt < start_dt:
+			return 0
+		return (end_dt - start_dt).days + 1
+
+	@property
+	def missing_days(self) -> int:
+		"""Count of calendar days in the period with no valid analyzed observation."""
+		expected = self.expected_days
+		if expected <= 0:
+			return 0
+		return max(0, expected - max(0, int(self.total_days_analyzed)))
+
+	@property
+	def available_start_date(self) -> str:
+		"""First date actually available in the analyzed series (falls back to requested start)."""
+		return self.effective_start_date or self.start_date
+
+	@property
+	def available_end_date(self) -> str:
+		"""Last date actually available in the analyzed series (falls back to requested end)."""
+		return self.effective_end_date or self.end_date
+
+	@property
+	def has_ghcn_station(self) -> bool:
+		"""True when any GHCN-Daily station metadata is attached to this record set."""
+		return bool(self.station_name or self.station_id or self.station_distance_km is not None)
 
 	def to_dict(self) -> Dict[str, Any]:
 		return {
@@ -422,10 +626,23 @@ class CityExtremeRecords:
 			"total_days_analyzed": self.total_days_analyzed,
 			"fetched_at": self.fetched_at,
 			"hottest_days": [asdict(e) for e in self.hottest_days],
+			"coldest_daytime_maxima": [asdict(e) for e in self.coldest_daytime_maxima],
 			"coldest_nights": [asdict(e) for e in self.coldest_nights],
 			"wettest_days": [asdict(e) for e in self.wettest_days],
 			"windiest_days": [asdict(e) for e in self.windiest_days],
 			"top_record_causes": {k: v.to_dict() for k, v in self.top_record_causes.items()},
+			"data_source": self.data_source,
+			"station_id": self.station_id,
+			"station_name": self.station_name,
+			"station_distance_km": self.station_distance_km,
+			"participating_stations": list(self.participating_stations),
+			"gap_filled_days": int(self.gap_filled_days),
+			"regional_fallback_used": bool(self.regional_fallback_used),
+			"effective_start_date": self.effective_start_date,
+			"effective_end_date": self.effective_end_date,
+			"pre_1940_days_fetched": self.pre_1940_days_fetched,
+			"pre1940_unavailable": self.pre1940_unavailable,
+			"pre1940_unavailable_detail": self.pre1940_unavailable_detail,
 		}
 
 	@classmethod
@@ -437,11 +654,19 @@ class CityExtremeRecords:
 			out: List[ExtremeRecordEntry] = []
 			for idx, item in enumerate(arr, start=1):
 				if isinstance(item, dict) and item.get("date") is not None and item.get("value") is not None:
+					raw_edist = item.get("station_distance_km")
+					try:
+						edist = float(raw_edist) if raw_edist is not None else None
+					except (TypeError, ValueError):
+						edist = None
 					out.append(
 						ExtremeRecordEntry(
 							rank=int(item.get("rank") or idx),
 							date=str(item["date"]),
 							value=float(item["value"]),
+							source=str(item.get("source") or ""),
+							station_name=str(item.get("station_name") or ""),
+							station_distance_km=edist,
 						)
 					)
 			return out
@@ -453,24 +678,60 @@ class CityExtremeRecords:
 				if isinstance(val, dict):
 					parsed_causes[str(k)] = HistoricalCauseAnalysis.from_dict(val)
 
+		raw_dist = raw.get("station_distance_km")
+		try:
+			station_distance = float(raw_dist) if raw_dist is not None else None
+		except (TypeError, ValueError):
+			station_distance = None
+		data_source = str(raw.get("data_source") or "era5")
+		try:
+			total_days = int(raw.get("total_days_analyzed") or 0)
+		except (TypeError, ValueError):
+			total_days = 0
+		raw_pre = raw.get("pre_1940_days_fetched")
+		try:
+			pre_days = int(raw_pre) if raw_pre is not None else (total_days if data_source == "ghcn_daily" else 0)
+		except (TypeError, ValueError):
+			pre_days = 0
 		return cls(
 			location_name=str(raw.get("location_name") or ""),
 			latitude=float(raw.get("latitude") or 0.0),
 			longitude=float(raw.get("longitude") or 0.0),
 			start_date=str(raw.get("start_date") or "1940-01-01"),
 			end_date=str(raw.get("end_date") or ""),
-			total_days_analyzed=int(raw.get("total_days_analyzed") or 0),
+			total_days_analyzed=total_days,
 			fetched_at=str(raw.get("fetched_at") or ""),
 			hottest_days=_parse_entries("hottest_days"),
+			coldest_daytime_maxima=_parse_entries("coldest_daytime_maxima"),
 			coldest_nights=_parse_entries("coldest_nights"),
 			wettest_days=_parse_entries("wettest_days"),
 			windiest_days=_parse_entries("windiest_days"),
 			top_record_causes=parsed_causes,
+			data_source=data_source,
+			station_id=str(raw.get("station_id") or ""),
+			station_name=str(raw.get("station_name") or ""),
+			station_distance_km=station_distance,
+			participating_stations=[
+				dict(st) for st in (raw.get("participating_stations") or []) if isinstance(st, dict)
+			],
+			gap_filled_days=max(0, int(raw.get("gap_filled_days") or 0)),
+			regional_fallback_used=bool(raw.get("regional_fallback_used", False)),
+			effective_start_date=str(raw.get("effective_start_date") or ""),
+			effective_end_date=str(raw.get("effective_end_date") or ""),
+			pre_1940_days_fetched=max(0, pre_days),
+			pre1940_unavailable=bool(raw.get("pre1940_unavailable", False)),
+			pre1940_unavailable_detail=str(raw.get("pre1940_unavailable_detail") or ""),
 		)
 
 
 class ExtremeRecordsCache:
-	"""Permanent local JSON cache (`globalWeatherModels_extreme_records.json`) for city extreme records."""
+	"""Permanent local JSON cache (`globalWeatherModels_extreme_records.json`) for city extreme records.
+
+	Cache keys isolate every requested period and source:
+	`(location_key, start_date, end_date, source)`.  Legacy latitude/longitude-only
+	entries are migrated to the new key format on load, while a no-period `get()`
+	still returns the preferred cached ERA5 record for backwards compatibility.
+	"""
 
 	FILENAME = "globalWeatherModels_extreme_records.json"
 
@@ -487,8 +748,24 @@ class ExtremeRecordsCache:
 		return os.path.join(self._storage_dir, self.FILENAME)
 
 	@staticmethod
-	def make_key(latitude: float, longitude: float) -> str:
+	def make_location_key(latitude: float, longitude: float) -> str:
 		return f"{round(float(latitude), 2):.2f},{round(float(longitude), 2):.2f}"
+
+	@staticmethod
+	def make_key(
+		latitude: float,
+		longitude: float,
+		start_date: str = "",
+		end_date: str = "",
+		source: str = "era5",
+	) -> str:
+		base = ExtremeRecordsCache.make_location_key(latitude, longitude)
+		start_s = (start_date or "").strip()
+		end_s = (end_date or "").strip()
+		source_s = (source or "era5").strip().lower() or "era5"
+		if start_s or end_s:
+			return f"{base}:{start_s}:{end_s}:{source_s}"
+		return base
 
 	def _ensure_loaded(self) -> None:
 		with self._lock:
@@ -503,8 +780,20 @@ class ExtremeRecordsCache:
 					raw = json.load(fp)
 				if isinstance(raw, dict):
 					for k, item in raw.items():
-						if isinstance(item, dict):
-							self._mem[str(k)] = CityExtremeRecords.from_dict(item)
+						if not isinstance(item, dict):
+							continue
+						rec = CityExtremeRecords.from_dict(item)
+						key_s = str(k)
+						if ":" not in key_s:
+							# Migrate legacy lat/lon-only key to period+source key.
+							key_s = self.make_key(
+								rec.latitude,
+								rec.longitude,
+								rec.start_date,
+								rec.end_date,
+								rec.data_source or "era5",
+							)
+						self._mem[key_s] = rec
 			except Exception:
 				self._mem = {}
 
@@ -523,30 +812,102 @@ class ExtremeRecordsCache:
 			except Exception:
 				pass
 
-	def get(self, latitude: float, longitude: float, location_name: str = "") -> Optional[CityExtremeRecords]:
+	def get(
+		self,
+		latitude: float,
+		longitude: float,
+		location_name: str = "",
+		start_date: str = "",
+		end_date: str = "",
+		source: str = "era5",
+	) -> Optional[CityExtremeRecords]:
 		self._ensure_loaded()
-		key = self.make_key(latitude, longitude)
+		base = self.make_location_key(latitude, longitude)
+		has_period = bool((start_date or "").strip() or (end_date or "").strip())
+		key = self.make_key(latitude, longitude, start_date, end_date, source)
 		with self._lock:
 			rec = self._mem.get(key)
+			if rec is None and not has_period:
+				source_s = (source or "era5").strip().lower() or "era5"
+				candidates: List[CityExtremeRecords] = []
+				for k, item in self._mem.items():
+					if k == base or k.startswith(base + ":"):
+						item_source = (item.data_source or "era5").strip().lower() or "era5"
+						if item_source == source_s:
+							candidates.append(item)
+				if candidates:
+					# Prefer the default full 1940+ ERA5 archive, then the newest record.
+					candidates.sort(
+						key=lambda r: (
+							r.start_date == ERA5_MIN_DATE.isoformat(),
+							r.end_date,
+							r.fetched_at,
+						),
+						reverse=True,
+					)
+					rec = candidates[0]
 			if rec is None:
 				return None
 			if location_name and rec.location_name != location_name:
 				rec.location_name = location_name
 			return rec
 
-	def put(self, latitude: float, longitude: float, records: CityExtremeRecords) -> None:
+	def put(
+		self,
+		latitude: float,
+		longitude: float,
+		records: CityExtremeRecords,
+		start_date: Optional[str] = None,
+		end_date: Optional[str] = None,
+		source: Optional[str] = None,
+	) -> None:
 		self._ensure_loaded()
-		key = self.make_key(latitude, longitude)
+		start_s = records.start_date if start_date is None else start_date
+		end_s = records.end_date if end_date is None else end_date
+		source_s = (records.data_source or "era5") if source is None else source
+		key = self.make_key(latitude, longitude, start_s, end_s, source_s)
+		base = self.make_location_key(latitude, longitude)
 		with self._lock:
+			# Drop an unmigrated legacy key for this location to avoid stale duplicates.
+			if base in self._mem:
+				del self._mem[base]
 			self._mem[key] = records
 			self._persist()
 
-	def invalidate(self, latitude: float, longitude: float) -> None:
+	def invalidate(
+		self,
+		latitude: float,
+		longitude: float,
+		start_date: str = "",
+		end_date: str = "",
+		source: str = "",
+	) -> None:
 		self._ensure_loaded()
-		key = self.make_key(latitude, longitude)
+		base = self.make_location_key(latitude, longitude)
+		start_s = (start_date or "").strip()
+		end_s = (end_date or "").strip()
+		source_s = (source or "").strip().lower()
 		with self._lock:
-			if key in self._mem:
-				del self._mem[key]
+			keys: List[str] = []
+			if start_s and end_s and source_s:
+				key = self.make_key(latitude, longitude, start_s, end_s, source_s)
+				if key in self._mem:
+					keys = [key]
+			else:
+				for k, rec in self._mem.items():
+					if k != base and not k.startswith(base + ":"):
+						continue
+					if start_s and rec.start_date != start_s:
+						continue
+					if end_s and rec.end_date != end_s:
+						continue
+					if source_s and ((rec.data_source or "era5").strip().lower() or "era5") != source_s:
+						continue
+					keys.append(k)
+			removed = bool(keys)
+			for k in keys:
+				self._mem.pop(k, None)
+			if removed:
 				self._persist()
 
 
@@ -1104,14 +1465,272 @@ def parse_historical_day_payload(
 	)
 
 
+_EXTREME_DAILY_SERIES_KEYS = (
+	"temperature_2m_max",
+	"temperature_2m_min",
+	"precipitation_sum",
+	"wind_gusts_10m_max",
+	"wind_speed_10m_max",
+)
+
+
+def _normalize_entry_source(raw_source: Any, fallback: str = "era5") -> str:
+	"""Normalizes source names to the compact per-entry codes `ghcn` / `era5`."""
+	val = str(raw_source or "").strip().lower()
+	if val in ("ghcn", "ghcn_daily", "ghcn-daily"):
+		return "ghcn"
+	if val in ("era5", "era5_land"):
+		return "era5"
+	return "era5" if fallback != "ghcn" else "ghcn"
+
+
+def _normalize_dataset_source(raw_source: Any) -> str:
+	val = str(raw_source or "").strip().lower()
+	if val in ("ghcn", "ghcn_daily", "ghcn-daily"):
+		return "ghcn_daily"
+	if val == "hybrid":
+		return "hybrid"
+	return "era5"
+
+
+def build_extreme_daily_payload_from_rows(
+	rows: List[Dict[str, Any]],
+	source: str = "ghcn",
+) -> Dict[str, Any]:
+	"""Builds an Open-Meteo-compatible daily payload from normalized per-day observation rows.
+
+	Each row may provide `date`, `temperature_2m_max`, `temperature_2m_min`,
+	`precipitation_sum`, `wind_gusts_10m_max`, and `wind_speed_10m_max`.
+	Rows are sorted by date, deduplicated (first valid row per date), and tagged with `_sources`.
+	"""
+	src_code = _normalize_entry_source(source, fallback="ghcn")
+	daily: Dict[str, Any] = {key: [] for key in _EXTREME_DAILY_SERIES_KEYS}
+	daily["time"] = []
+	daily["_sources"] = []
+	seen: set[str] = set()
+	normalized_rows: List[Tuple[str, Dict[str, Any]]] = []
+	for row in rows or []:
+		if not isinstance(row, dict):
+			continue
+		date_s = str(row.get("date") or "").strip()[:10]
+		if len(date_s) != 10 or date_s in seen:
+			continue
+		try:
+			dt_date.fromisoformat(date_s)
+		except ValueError:
+			continue
+		vals = {key: _to_float(row.get(key)) for key in _EXTREME_DAILY_SERIES_KEYS}
+		if src_code == "ghcn":
+			# GHCN-Daily CSV has no wind speed/gusts; wind records always come from ERA5.
+			vals["wind_gusts_10m_max"] = None
+			vals["wind_speed_10m_max"] = None
+		if all(v is None for v in vals.values()):
+			continue
+		seen.add(date_s)
+		normalized_rows.append((date_s, vals))
+	normalized_rows.sort(key=lambda item: item[0])
+	for date_s, vals in normalized_rows:
+		daily["time"].append(date_s)
+		daily["_sources"].append(src_code)
+		for key in _EXTREME_DAILY_SERIES_KEYS:
+			daily[key].append(vals[key])
+	return {"daily": daily}
+
+
+def merge_extreme_daily_payloads(
+	ghcn_payload: Optional[Dict[str, Any]],
+	era5_payload: Optional[Dict[str, Any]],
+	era5_cutoff: dt_date = ERA5_MIN_DATE,
+) -> Dict[str, Any]:
+	"""Merges pre-1940 GHCN-Daily rows and post-1940 ERA5 rows into one unified daily series.
+
+	The merge happens *before* Top-N extraction so every category is ranked across the complete
+	requested period. GHCN rows never overwrite ERA5 wind values (GHCN wind stays missing),
+	but their TMAX/TMIN/PRCP values are preserved for all thermal/rainfall categories.
+	"""
+	cutoff_iso = (era5_cutoff or ERA5_MIN_DATE).isoformat()
+	merged: Dict[str, Dict[str, Any]] = {}
+	_var_attr_keys = ("temperature_2m_max", "temperature_2m_min", "precipitation_sum")
+	for payload, src_code in ((ghcn_payload, "ghcn"), (era5_payload, "era5")):
+		if not isinstance(payload, dict):
+			continue
+		daily = payload.get("daily")
+		if not isinstance(daily, dict):
+			continue
+		times = daily.get("time") if isinstance(daily.get("time"), list) else []
+		raw_sources = daily.get("_sources")
+		if not isinstance(raw_sources, list):
+			raw_sources = daily.get("sources")
+		raw_st_names = daily.get("_station_names") if isinstance(daily.get("_station_names"), list) else []
+		raw_st_dists = daily.get("_station_dists") if isinstance(daily.get("_station_dists"), list) else []
+		raw_names_by_var = daily.get("_station_names_by_var") if isinstance(daily.get("_station_names_by_var"), dict) else {}
+		raw_dists_by_var = daily.get("_station_dists_by_var") if isinstance(daily.get("_station_dists_by_var"), dict) else {}
+		for idx, raw_dt in enumerate(times):
+			date_s = str(raw_dt or "").strip()[:10]
+			if len(date_s) != 10:
+				continue
+			try:
+				dt_date.fromisoformat(date_s)
+			except ValueError:
+				continue
+			if src_code == "ghcn" and date_s >= cutoff_iso:
+				continue
+			if src_code == "era5" and date_s < cutoff_iso:
+				continue
+			row_source = src_code
+			if isinstance(raw_sources, list) and idx < len(raw_sources):
+				row_source = _normalize_entry_source(raw_sources[idx], fallback=src_code)
+			# Enforce source boundaries regardless of any payload tag.
+			row_source = "ghcn" if date_s < cutoff_iso else "era5"
+			vals = {key: _to_float(_list_at(daily.get(key), idx)) for key in _EXTREME_DAILY_SERIES_KEYS}
+			if row_source == "ghcn":
+				vals["wind_gusts_10m_max"] = None
+				vals["wind_speed_10m_max"] = None
+			if all(v is None for v in vals.values()):
+				continue
+			st_name = str(raw_st_names[idx]) if (row_source == "ghcn" and idx < len(raw_st_names)) else ""
+			st_dist = _to_float(raw_st_dists[idx]) if (row_source == "ghcn" and idx < len(raw_st_dists)) else None
+			var_st_names: Dict[str, str] = {}
+			var_st_dists: Dict[str, Optional[float]] = {}
+			if row_source == "ghcn":
+				for vk in _var_attr_keys:
+					vn_list = raw_names_by_var.get(vk)
+					vd_list = raw_dists_by_var.get(vk)
+					var_st_names[vk] = str(vn_list[idx]) if (isinstance(vn_list, list) and idx < len(vn_list)) else st_name
+					var_st_dists[vk] = _to_float(vd_list[idx]) if (isinstance(vd_list, list) and idx < len(vd_list)) else st_dist
+			# Later ERA5 post-cutoff rows win only on overlapping dates; partitions are disjoint.
+			merged[date_s] = {
+				"source": row_source,
+				"station_name": st_name,
+				"station_dist": st_dist,
+				"var_st_names": var_st_names,
+				"var_st_dists": var_st_dists,
+				**vals,
+			}
+	ordered_dates = sorted(merged.keys())
+	daily_out: Dict[str, Any] = {key: [] for key in _EXTREME_DAILY_SERIES_KEYS}
+	daily_out["time"] = []
+	daily_out["_sources"] = []
+	daily_out["_station_names"] = []
+	daily_out["_station_dists"] = []
+	daily_out["_station_names_by_var"] = {vk: [] for vk in _var_attr_keys}
+	daily_out["_station_dists_by_var"] = {vk: [] for vk in _var_attr_keys}
+	for date_s in ordered_dates:
+		row = merged[date_s]
+		daily_out["time"].append(date_s)
+		daily_out["_sources"].append(str(row["source"]))
+		daily_out["_station_names"].append(str(row.get("station_name") or ""))
+		daily_out["_station_dists"].append(row.get("station_dist"))
+		for vk in _var_attr_keys:
+			daily_out["_station_names_by_var"][vk].append(str((row.get("var_st_names") or {}).get(vk) or ""))
+			daily_out["_station_dists_by_var"][vk].append((row.get("var_st_dists") or {}).get(vk))
+		for key in _EXTREME_DAILY_SERIES_KEYS:
+			daily_out[key].append(row.get(key))
+	out: Dict[str, Any] = {"daily": daily_out}
+	if isinstance(era5_payload, dict):
+		for meta_key in ("latitude", "longitude", "timezone", "elevation"):
+			if meta_key in era5_payload:
+				out[meta_key] = era5_payload[meta_key]
+	return out
+
+
+def _merge_ranked_entries(
+	sources_and_entries: List[Tuple[str, List[ExtremeRecordEntry]]],
+	descending: bool,
+	top_n: int = 5,
+) -> List[ExtremeRecordEntry]:
+	by_date: Dict[str, Tuple[float, str]] = {}
+	for src_code, entries in sources_and_entries:
+		for ent in entries or []:
+			if ent.date in by_date:
+				continue
+			by_date[ent.date] = (float(ent.value), _normalize_entry_source(ent.source or src_code, fallback=src_code))
+	items = [(val, dt_s, src) for dt_s, (val, src) in by_date.items()]
+	ordered = (
+		heapq.nlargest(max(1, int(top_n)), items, key=lambda x: (x[0], x[1]))
+		if descending
+		else heapq.nsmallest(max(1, int(top_n)), items, key=lambda x: (x[0], x[1]))
+	)
+	return [
+		ExtremeRecordEntry(rank=i, date=dt_s, value=round(val, 1), source=src)
+		for i, (val, dt_s, src) in enumerate(ordered, start=1)
+	]
+
+
+def merge_extreme_record_catalogs(
+	ghcn_records: CityExtremeRecords,
+	era5_records: CityExtremeRecords,
+	location_name: str = "",
+	latitude: Optional[float] = None,
+	longitude: Optional[float] = None,
+	period_start: str = "",
+	period_end: str = "",
+) -> CityExtremeRecords:
+	"""Merges two already-ranked record sets when a GHCN client only exposes top-N aggregates."""
+	ghcn_src = "ghcn"
+	era5_src = "era5"
+	pairs = ((ghcn_src, ghcn_records), (era5_src, era5_records))
+	start_iso = period_start or ghcn_records.start_date or era5_records.start_date
+	end_iso = period_end or era5_records.end_date or ghcn_records.end_date
+	effective_candidates_start = [
+		str(r.effective_start_date or r.start_date)
+		for r in (ghcn_records, era5_records)
+		if (r.effective_start_date or r.start_date)
+	]
+	effective_candidates_end = [
+		str(r.effective_end_date or r.end_date)
+		for r in (ghcn_records, era5_records)
+		if (r.effective_end_date or r.end_date)
+	]
+	effective_start = min(effective_candidates_start) if effective_candidates_start else ""
+	effective_end = max(effective_candidates_end) if effective_candidates_end else ""
+	merged = CityExtremeRecords(
+		location_name=location_name or era5_records.location_name or ghcn_records.location_name,
+		latitude=float(latitude if latitude is not None else (era5_records.latitude or ghcn_records.latitude)),
+		longitude=float(longitude if longitude is not None else (era5_records.longitude or ghcn_records.longitude)),
+		start_date=start_iso,
+		end_date=end_iso,
+		total_days_analyzed=int(ghcn_records.total_days_analyzed or 0) + int(era5_records.total_days_analyzed or 0),
+		fetched_at=datetime.now(dt_timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+		hottest_days=_merge_ranked_entries([(s, getattr(r, "hottest_days", [])) for s, r in pairs], True),
+		coldest_daytime_maxima=_merge_ranked_entries(
+			[(s, getattr(r, "coldest_daytime_maxima", [])) for s, r in pairs], False
+		),
+		coldest_nights=_merge_ranked_entries([(s, getattr(r, "coldest_nights", [])) for s, r in pairs], False),
+		wettest_days=_merge_ranked_entries([(s, getattr(r, "wettest_days", [])) for s, r in pairs], True),
+		windiest_days=_merge_ranked_entries([(s, getattr(r, "windiest_days", [])) for s, r in pairs], True),
+		top_record_causes=dict(getattr(era5_records, "top_record_causes", {}) or {}),
+		data_source="hybrid",
+		station_id=str(getattr(ghcn_records, "station_id", "") or ""),
+		station_name=str(getattr(ghcn_records, "station_name", "") or ""),
+		station_distance_km=getattr(ghcn_records, "station_distance_km", None),
+		effective_start_date=effective_start,
+		effective_end_date=effective_end,
+		pre_1940_days_fetched=int(
+			getattr(ghcn_records, "pre_1940_days_fetched", 0)
+			or ghcn_records.total_days_analyzed
+			or 0
+		),
+		pre1940_unavailable=False,
+	)
+	return merged
+
+
 def extract_extreme_records_from_archive(
 	payload: Dict[str, Any],
 	location_name: str,
 	latitude: float,
 	longitude: float,
 	top_n: int = 5,
+	period_start: str = "",
+	period_end: str = "",
+	data_source: Optional[str] = None,
 ) -> CityExtremeRecords:
-	"""Extracts Top-N hottest days, coldest nights, wettest days, and windiest days from multi-decade daily arrays."""
+	"""Extracts Top-N hottest days, coldest daytime highs, coldest nights, wettest days, and windiest days.
+
+	When the payload carries a per-date `daily._sources` list (GHCN + ERA5 hybrid series),
+	every ranked entry is tagged with its source (`ghcn` or `era5`) and the day is never duplicated.
+	"""
 	daily = payload.get("daily") or {}
 	times = daily.get("time") if isinstance(daily.get("time"), list) else []
 	t_max = daily.get("temperature_2m_max") if isinstance(daily.get("temperature_2m_max"), list) else []
@@ -1119,46 +1738,146 @@ def extract_extreme_records_from_archive(
 	precip = daily.get("precipitation_sum") if isinstance(daily.get("precipitation_sum"), list) else []
 	gusts = daily.get("wind_gusts_10m_max") if isinstance(daily.get("wind_gusts_10m_max"), list) else []
 	winds = daily.get("wind_speed_10m_max") if isinstance(daily.get("wind_speed_10m_max"), list) else []
+	raw_sources = daily.get("_sources")
+	if not isinstance(raw_sources, list):
+		raw_sources = daily.get("sources")
+	if not isinstance(raw_sources, list):
+		raw_sources = []
+	raw_st_names = daily.get("_station_names") if isinstance(daily.get("_station_names"), list) else []
+	raw_st_dists = daily.get("_station_dists") if isinstance(daily.get("_station_dists"), list) else []
+	raw_names_by_var = daily.get("_station_names_by_var") if isinstance(daily.get("_station_names_by_var"), dict) else {}
+	raw_dists_by_var = daily.get("_station_dists_by_var") if isinstance(daily.get("_station_dists_by_var"), dict) else {}
+	explicit_dataset_source = _normalize_dataset_source(data_source) if data_source else ""
+	cutoff_iso = ERA5_MIN_DATE.isoformat()
 
-	hot_pairs: List[Tuple[float, str]] = []
-	cold_pairs: List[Tuple[float, str]] = []
-	wet_pairs: List[Tuple[float, str]] = []
-	wind_pairs: List[Tuple[float, str]] = []
+	# Per-date maps guarantee each calendar day appears at most once per category.
+	hot_map: Dict[str, float] = {}
+	cold_day_map: Dict[str, float] = {}
+	cold_night_map: Dict[str, float] = {}
+	wet_map: Dict[str, float] = {}
+	wind_map: Dict[str, float] = {}
+	date_source: Dict[str, str] = {}
+	date_station_by_var: Dict[str, Dict[str, Tuple[str, Optional[float]]]] = {
+		"temperature_2m_max": {},
+		"temperature_2m_min": {},
+		"precipitation_sum": {},
+	}
 
-	valid_dates: List[str] = []
+	def _resolve_var_station(var_key: str, idx: int) -> Tuple[str, Optional[float]]:
+		vn_list = raw_names_by_var.get(var_key)
+		vd_list = raw_dists_by_var.get(var_key)
+		st_n = str(vn_list[idx]) if (isinstance(vn_list, list) and idx < len(vn_list) and vn_list[idx]) else ""
+		st_d = _to_float(vd_list[idx]) if (isinstance(vd_list, list) and idx < len(vd_list)) else None
+		if not st_n and idx < len(raw_st_names) and raw_st_names[idx]:
+			st_n = str(raw_st_names[idx])
+		if st_d is None and idx < len(raw_st_dists):
+			st_d = _to_float(raw_st_dists[idx])
+		return st_n, st_d
+
+	date_has_data: Dict[str, bool] = {}
+	date_order: List[str] = []
 	for idx, raw_dt in enumerate(times):
-		d_str = str(raw_dt)
-		if len(d_str) < 10:
+		d_full = str(raw_dt)
+		if len(d_full) < 10:
 			continue
-		valid_dates.append(d_str)
+		d_str = d_full[:10]
+		if d_str not in date_has_data:
+			date_order.append(d_str)
+			date_has_data[d_str] = False
+		raw_src = raw_sources[idx] if idx < len(raw_sources) else None
+		if raw_src is not None:
+			date_source[d_str] = _normalize_entry_source(raw_src, fallback="era5")
+		elif explicit_dataset_source == "ghcn_daily":
+			date_source[d_str] = "ghcn"
+		elif explicit_dataset_source == "hybrid":
+			date_source[d_str] = "ghcn" if d_str < cutoff_iso else "era5"
+		else:
+			date_source[d_str] = "era5"
 
 		hi = _to_float(t_max[idx]) if idx < len(t_max) else None
 		if hi is not None:
-			hot_pairs.append((hi, d_str))
+			if d_str not in hot_map:
+				hot_map[d_str] = hi
+				cold_day_map[d_str] = hi
+				date_station_by_var["temperature_2m_max"][d_str] = _resolve_var_station("temperature_2m_max", idx)
+			date_has_data[d_str] = True
 
 		lo = _to_float(t_min[idx]) if idx < len(t_min) else None
 		if lo is not None:
-			cold_pairs.append((lo, d_str))
+			if d_str not in cold_night_map:
+				cold_night_map[d_str] = lo
+				date_station_by_var["temperature_2m_min"][d_str] = _resolve_var_station("temperature_2m_min", idx)
+			date_has_data[d_str] = True
 
 		pr = _to_float(precip[idx]) if idx < len(precip) else None
-		if pr is not None and pr > 0.0:
-			wet_pairs.append((pr, d_str))
+		if pr is not None:
+			date_has_data[d_str] = True
+			if pr > 0.0 and d_str not in wet_map:
+				wet_map[d_str] = pr
+				date_station_by_var["precipitation_sum"][d_str] = _resolve_var_station("precipitation_sum", idx)
 
 		wg = _to_float(gusts[idx]) if idx < len(gusts) else None
+		wg_valid = wg is not None
 		if wg is None:
 			wg = _to_float(winds[idx]) if idx < len(winds) else None
-		if wg is not None and wg > 0.0:
-			wind_pairs.append((wg, d_str))
+			wg_valid = wg is not None
+		if wg_valid:
+			date_has_data[d_str] = True
+			if wg > 0.0:
+				wind_map.setdefault(d_str, wg)
+
+	# A calendar day is "valid" only when at least one daily variable is present.
+	valid_dates = [d for d in date_order if date_has_data[d]]
+
+	hot_pairs = [(val, dt_s) for dt_s, val in hot_map.items()]
+	cold_day_pairs = [(val, dt_s) for dt_s, val in cold_day_map.items()]
+	cold_night_pairs = [(val, dt_s) for dt_s, val in cold_night_map.items()]
+	wet_pairs = [(val, dt_s) for dt_s, val in wet_map.items()]
+	wind_pairs = [(val, dt_s) for dt_s, val in wind_map.items()]
 
 	k = max(1, int(top_n))
 	top_hot = heapq.nlargest(k, hot_pairs, key=lambda x: (x[0], x[1]))
-	top_cold = heapq.nsmallest(k, cold_pairs, key=lambda x: (x[0], x[1]))
+	top_cold_day = heapq.nsmallest(k, cold_day_pairs, key=lambda x: (x[0], x[1]))
+	top_cold_night = heapq.nsmallest(k, cold_night_pairs, key=lambda x: (x[0], x[1]))
 	top_wet = heapq.nlargest(k, wet_pairs, key=lambda x: (x[0], x[1]))
 	top_wind = heapq.nlargest(k, wind_pairs, key=lambda x: (x[0], x[1]))
 
-	start_iso = valid_dates[0] if valid_dates else ERA5_MIN_DATE.isoformat()
-	end_iso = valid_dates[-1] if valid_dates else latest_available_archive_date().isoformat()
+	start_iso = period_start or (valid_dates[0] if valid_dates else ERA5_MIN_DATE.isoformat())
+	end_iso = period_end or (valid_dates[-1] if valid_dates else latest_available_archive_date().isoformat())
 	now_iso = datetime.now(dt_timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+	if explicit_dataset_source:
+		resolved_source = explicit_dataset_source
+	else:
+		used_sources = {date_source.get(d, "era5") for d in valid_dates}
+		if len(used_sources) > 1:
+			resolved_source = "hybrid"
+		elif used_sources == {"ghcn"}:
+			resolved_source = "ghcn_daily"
+		else:
+			resolved_source = "era5"
+	effective_start = min(valid_dates) if valid_dates else ""
+	effective_end = max(valid_dates) if valid_dates else ""
+	pre_1940_days = sum(
+		1 for d in valid_dates if d < cutoff_iso and date_source.get(d, "era5") == "ghcn"
+	)
+
+	def _entry_list(pairs: List[Tuple[float, str]], var_key: Optional[str] = None) -> List[ExtremeRecordEntry]:
+		st_lookup = date_station_by_var.get(var_key, {}) if var_key else {}
+		out_entries: List[ExtremeRecordEntry] = []
+		for i, (val, dt_s) in enumerate(pairs, start=1):
+			st_n, st_d = st_lookup.get(dt_s, ("", None))
+			out_entries.append(
+				ExtremeRecordEntry(
+					rank=i,
+					date=dt_s,
+					value=round(val, 1),
+					source=date_source.get(dt_s, "era5" if resolved_source != "ghcn_daily" else "ghcn"),
+					station_name=st_n,
+					station_distance_km=st_d,
+				)
+			)
+		return out_entries
 
 	return CityExtremeRecords(
 		location_name=location_name,
@@ -1168,35 +1887,35 @@ def extract_extreme_records_from_archive(
 		end_date=end_iso,
 		total_days_analyzed=len(valid_dates),
 		fetched_at=now_iso,
-		hottest_days=[
-			ExtremeRecordEntry(rank=i, date=dt_s, value=round(val, 1))
-			for i, (val, dt_s) in enumerate(top_hot, start=1)
-		],
-		coldest_nights=[
-			ExtremeRecordEntry(rank=i, date=dt_s, value=round(val, 1))
-			for i, (val, dt_s) in enumerate(top_cold, start=1)
-		],
-		wettest_days=[
-			ExtremeRecordEntry(rank=i, date=dt_s, value=round(val, 1))
-			for i, (val, dt_s) in enumerate(top_wet, start=1)
-		],
-		windiest_days=[
-			ExtremeRecordEntry(rank=i, date=dt_s, value=round(val, 1))
-			for i, (val, dt_s) in enumerate(top_wind, start=1)
-		],
+		hottest_days=_entry_list(top_hot, "temperature_2m_max"),
+		coldest_daytime_maxima=_entry_list(top_cold_day, "temperature_2m_max"),
+		coldest_nights=_entry_list(top_cold_night, "temperature_2m_min"),
+		wettest_days=_entry_list(top_wet, "precipitation_sum"),
+		windiest_days=_entry_list(top_wind, None),
+		data_source=resolved_source,
+		effective_start_date=effective_start,
+		effective_end_date=effective_end,
+		pre_1940_days_fetched=pre_1940_days,
+		pre1940_unavailable=False,
 	)
 
 
 @dataclass
 class HistoricalQueryIntent:
-	"""Detected historical date (since 1763) or extreme-records intent in a user's question."""
+	"""Detected historical date (since 1763), custom year range, or extreme-records intent."""
 
 	target_date: Optional[str] = None
 	wants_extremes: bool = False
+	start_date: Optional[str] = None
+	end_date: Optional[str] = None
 
 	@property
 	def is_historical(self) -> bool:
-		return self.target_date is not None or self.wants_extremes
+		return self.target_date is not None or self.wants_extremes or bool(self.start_date and self.end_date)
+
+	@property
+	def has_period_range(self) -> bool:
+		return bool(self.start_date and self.end_date)
 
 	@property
 	def is_pre_1940(self) -> bool:
@@ -1267,8 +1986,31 @@ def detect_historical_query_intent(
 					except ValueError:
 						pass
 
-	wants_ext = any(kw in norm_q for kw in _EXTREME_KEYWORDS_AR) or any(
-		kw in low_q for kw in _EXTREME_KEYWORDS_EN
+	range_start_iso: Optional[str] = None
+	range_end_iso: Optional[str] = None
+	m_range = re.search(
+		r"(?<!\d)(1[789]\d{2}|20\d{2})\s*(?:-|–|—|to|through|until|and|و|إلى|الى|حتى)\s*"
+		r"(?:(?:عام|عامي|عامين|سنة|سنتي)\s+)?(1[789]\d{2}|20\d{2})(?!\d)",
+		norm_q,
+		flags=re.IGNORECASE,
+	)
+	if m_range:
+		try:
+			y1, y2 = int(m_range.group(1)), int(m_range.group(2))
+			if y1 > y2:
+				y1, y2 = y2, y1
+			start_cand = dt_date(max(HISTORICAL_MIN_YEAR, y1), 1, 1)
+			end_cand = min(dt_date(y2, 12, 31), max_dt)
+			if HISTORICAL_MIN_DATE <= start_cand <= end_cand:
+				range_start_iso = start_cand.isoformat()
+				range_end_iso = end_cand.isoformat()
+		except ValueError:
+			pass
+
+	wants_ext = (
+		any(kw in norm_q for kw in _EXTREME_KEYWORDS_AR)
+		or any(kw in low_q for kw in _EXTREME_KEYWORDS_EN)
+		or range_start_iso is not None
 	)
 
 	if not wants_ext and detected_date is None:
@@ -1281,6 +2023,8 @@ def detect_historical_query_intent(
 	return HistoricalQueryIntent(
 		target_date=detected_date.isoformat() if detected_date is not None else None,
 		wants_extremes=wants_ext,
+		start_date=range_start_iso,
+		end_date=range_end_iso,
 	)
 
 
@@ -1436,6 +2180,14 @@ def format_historical_day_text(
 		lines.append(f"{'التاريخ الهجري الموافق (تقديريًا)' if lang == 'ar' else 'Approximate Hijri Date'}: {hijri_txt}")
 
 	if report.data_source == "ghcn_daily":
+		if getattr(report, "is_regional_fallback", False) and report.station_name:
+			lines.append(
+				format_regional_fallback_warning(
+					report.station_name,
+					report.station_distance_km,
+					lang,
+				)
+			)
 		src_lbl = "NOAA GHCN-Daily (محطات الرصد الأرضي لما قبل 1940)" if lang == "ar" else "NOAA GHCN-Daily (Pre-1940 Ground Station Archive)"
 		lines.append(f"{'مصدر البيانات' if lang == 'ar' else 'Data Source'}: {src_lbl}")
 		st_name = f"{report.station_name or '-'} ({report.station_id or '-'})"
@@ -1660,11 +2412,18 @@ def format_historical_day_html(
 			f"</tr></thead><tbody>{''.join(h_rows)}</tbody></table>"
 		)
 
+	reg_warn_html = ""
+	if report.data_source == "ghcn_daily" and getattr(report, "is_regional_fallback", False) and report.station_name:
+		rw_txt = format_regional_fallback_warning(report.station_name, report.station_distance_km, lang)
+		rw_lbl = "تنبيه محطة إقليمية" if lang == "ar" else "Regional Station Notice"
+		reg_warn_html = f"<p role=\"alert\"><strong>{e(rw_lbl)}:</strong> {e(rw_txt)}</p>"
+
 	h_sum = "الملخص اليومي والمقارنة المناخية" if lang == "ar" else "Daily Summary & Climate Normal Comparison"
 	return (
 		f"<!DOCTYPE html><html lang=\"{lang}\" dir=\"{direction}\"><head><meta charset=\"utf-8\">"
 		f"<title>{e(title)}</title></head><body>"
 		f"<h1>{e(title)}</h1>"
+		f"{reg_warn_html}"
 		f"{_build_copy_script_and_button(plain, tr)}"
 		f"<p>{e(narration)}</p>"
 		f"<h2>{e(h_sum)}</h2>"
@@ -1677,20 +2436,219 @@ def format_historical_day_html(
 	)
 
 
+def _entry_source_code(records: CityExtremeRecords, entry: ExtremeRecordEntry) -> str:
+	raw = str(getattr(entry, "source", "") or "").strip().lower()
+	if raw in ("ghcn", "ghcn_daily", "ghcn-daily"):
+		return "ghcn"
+	if raw == "era5":
+		return "era5"
+	ds = str(records.data_source or "era5").strip().lower()
+	if ds in ("ghcn", "ghcn_daily"):
+		return "ghcn"
+	if ds == "hybrid":
+		return "ghcn" if str(entry.date) < ERA5_MIN_DATE.isoformat() else "era5"
+	return "era5"
+
+
+def format_regional_fallback_warning(
+	station_name: str,
+	distance_km: Optional[float],
+	lang: str = "ar",
+) -> str:
+	st = (station_name or "").strip() or "GHCN-Daily"
+	dist_str = f"{float(distance_km):.1f}" if distance_km is not None else "?"
+	if lang == "ar":
+		return (
+			f"لم تتوفر محطة رصد محلية لهذه الفترة؛ تم الاستعانة بأقرب محطة إقليمية متوفرة: "
+			f"{st} على بُعد {dist_str} كم."
+		)
+	return (
+		f"No local weather station was available for this period; using the nearest regional station: "
+		f"{st} ({dist_str} km away)."
+	)
+
+
+def _entry_source_label(records: CityExtremeRecords, entry: ExtremeRecordEntry, lang: str = "ar") -> str:
+	if _entry_source_code(records, entry) != "ghcn":
+		return "ERA5"
+	st_name = (getattr(entry, "station_name", "") or "").strip()
+	st_dist = getattr(entry, "station_distance_km", None)
+	if not st_name and records.station_name:
+		st_name = records.station_name
+		st_dist = records.station_distance_km if st_dist is None else st_dist
+	if st_name:
+		if st_dist is not None:
+			unit_km = "كم" if lang == "ar" else "km"
+			return f"GHCN — {st_name} ({st_dist:.1f} {unit_km})"
+		return f"GHCN — {st_name}"
+	return "GHCN"
+
+
+def _record_source_label(records: CityExtremeRecords, lang: str) -> str:
+	ds = (records.data_source or "era5").strip().lower()
+	if ds in ("ghcn", "ghcn_daily"):
+		st = records.station_name or records.station_id or "GHCN-Daily"
+		if lang == "ar":
+			dist = (
+				f" على بُعد {records.station_distance_km:.1f} كم"
+				if records.station_distance_km is not None
+				else ""
+			)
+			return f"محطة NOAA GHCN-Daily: {st}{dist}"
+		dist_en = (
+			f" ({records.station_distance_km:.1f} km away)"
+			if records.station_distance_km is not None
+			else ""
+		)
+		return f"NOAA GHCN-Daily station: {st}{dist_en}"
+	if ds == "hybrid":
+		st = records.station_name or records.station_id
+		if lang == "ar":
+			st_clause = ""
+			if st:
+				dist = (
+					f" على بُعد {records.station_distance_km:.1f} كم"
+					if records.station_distance_km is not None
+					else ""
+				)
+				st_clause = f" (المحطة: {st}{dist})"
+			return f"نموذج هجين: محطات NOAA GHCN-Daily قبل 1940{st_clause} + إعادة تحليل ERA5 الشبكية من 1940"
+		st_clause_en = ""
+		if st:
+			dist_en = (
+				f", {records.station_distance_km:.1f} km away"
+				if records.station_distance_km is not None
+				else ""
+			)
+			st_clause_en = f" (station: {st}{dist_en})"
+		return (
+			"Hybrid: NOAA GHCN-Daily station data before 1940"
+			f"{st_clause_en} + ERA5 gridded reanalysis from 1940 onward"
+		)
+	return "إعادة تحليل ERA5 الشبكية" if lang == "ar" else "ERA5 gridded reanalysis"
+
+
+def _period_summary_lines(records: CityExtremeRecords, lang: str) -> List[str]:
+	missing = records.missing_days
+	eff_start = records.effective_start_date or records.start_date
+	eff_end = records.effective_end_date or records.end_date
+	pre_days = max(0, int(records.pre_1940_days_fetched or 0))
+	cov_pct = records.coverage_pct
+	gap_filled = max(0, int(getattr(records, "gap_filled_days", 0) or 0))
+	if lang == "ar":
+		lines = [
+			f"الفترة المطلوبة: {records.start_date} إلى {records.end_date} | "
+			f"الفترة الفعلية المتوفرة: {eff_start} إلى {eff_end}",
+			f"إجمالي الأيام الصالحة: {records.total_days_analyzed} ({cov_pct:.1f}%) | "
+			f"الأيام المفقودة: {missing} | "
+			f"عدد أيام ما قبل 1940 التي جُلبت: {pre_days}",
+		]
+		if gap_filled > 0:
+			lines.append(f"أيام جرى سد فجواتها عبر محطات مساعدة: {gap_filled}")
+		return lines
+	lines_en = [
+		f"Requested period: {records.start_date} to {records.end_date} | "
+		f"Actual available period: {eff_start} to {eff_end}",
+		f"Valid days analyzed: {records.total_days_analyzed} ({cov_pct:.1f}%) | "
+		f"Missing days: {missing} | "
+		f"Pre-1940 days fetched: {pre_days}",
+	]
+	if gap_filled > 0:
+		lines_en.append(f"Gap-filled days via auxiliary stations: {gap_filled}")
+	return lines_en
+
+
+def _period_summary_line(records: CityExtremeRecords, lang: str) -> str:
+	return " | ".join(_period_summary_lines(records, lang))
+
+
+def _station_summary_line(records: CityExtremeRecords, lang: str) -> str:
+	parts_list = getattr(records, "participating_stations", None) or []
+	if len(parts_list) > 1:
+		formatted_items: List[str] = []
+		for item in parts_list:
+			sname = str(item.get("station_name") or item.get("station_id") or "")
+			dist = item.get("distance_km")
+			days_c = item.get("days_contributed")
+			if lang == "ar":
+				d_txt = f"{float(dist):.1f} كم" if dist is not None else ""
+				c_txt = f"، {int(days_c)} يوم" if days_c is not None else ""
+				formatted_items.append(f"{sname} ({d_txt}{c_txt})")
+			else:
+				d_txt = f"{float(dist):.1f} km" if dist is not None else ""
+				c_txt = f", {int(days_c)} days" if days_c is not None else ""
+				formatted_items.append(f"{sname} ({d_txt}{c_txt})")
+		prefix = "المحطات المشاركة (دمج متعدد المحطات): " if lang == "ar" else "Participating GHCN stations (multi-station composite): "
+		return prefix + "؛ ".join(formatted_items) if lang == "ar" else prefix + "; ".join(formatted_items)
+
+	name = records.station_name or records.station_id
+	if not name:
+		return ""
+	sid_part = f" ({records.station_id})" if records.station_id and records.station_id != name else ""
+	if lang == "ar":
+		dist = (
+			f" | البُعد عن المدينة: {records.station_distance_km:.1f} كم"
+			if records.station_distance_km is not None
+			else ""
+		)
+		return f"محطة GHCN-Daily: {name}{sid_part}{dist}"
+	dist_en = (
+		f" | Distance from city: {records.station_distance_km:.1f} km"
+		if records.station_distance_km is not None
+		else ""
+	)
+	return f"GHCN-Daily station: {name}{sid_part}{dist_en}"
+
+
+def _warning_lines(records: CityExtremeRecords, lang: str) -> List[str]:
+	lines: List[str] = []
+	if getattr(records, "regional_fallback_used", False) and (records.station_name or records.station_id):
+		prefix = "تنبيه محطة إقليمية: " if lang == "ar" else "Regional Station Notice: "
+		lines.append(
+			prefix
+			+ format_regional_fallback_warning(
+				records.station_name or records.station_id,
+				records.station_distance_km,
+				lang,
+			)
+		)
+	if getattr(records, "pre1940_unavailable", False):
+		base = PRE1940_UNAVAILABLE_WARNING_AR if lang == "ar" else PRE1940_UNAVAILABLE_WARNING_EN
+		prefix = "تنبيه: " if lang == "ar" else "Warning: "
+		lines.append(prefix + base)
+		detail = str(getattr(records, "pre1940_unavailable_detail", "") or "").strip()
+		if detail:
+			label = "سبب عدم توفر بيانات ما قبل 1940" if lang == "ar" else "Pre-1940 data unavailability reason"
+			lines.append(f"{label}: {detail[:300]}")
+	return lines
+
+
 def format_extreme_records_narration(
 	records: CityExtremeRecords,
 	units: UnitPreferences,
 	lang_preference: str = "auto",
 ) -> str:
-	"""Composes a concise broadcast spoken summary of the #1 all-time extreme records since 1940."""
+	"""Composes a concise broadcast spoken summary of the #1 extreme records for the chosen period."""
 	tr, lang = get_translator(lang_preference)
+	eff_start = records.effective_start_date or records.start_date
+	eff_end = records.effective_end_date or records.end_date
+	pre_days = max(0, int(records.pre_1940_days_fetched or 0))
 	if lang == "ar":
-		parts = [
-			f"سجل الأرقام القياسية التاريخية لمنطقة {records.location_name} من عام {records.start_date[:4]} حتى {records.end_date} ({records.total_days_analyzed} يومًا مرصودًا)."
-		]
+		missing_txt = f"، الأيام المفقودة: {records.missing_days}"
+		parts: List[str] = []
+		if records.pre1940_unavailable:
+			parts.append("تنبيه: " + PRE1940_UNAVAILABLE_WARNING_AR)
+		parts.append(
+			f"سجل الحالات التاريخية القياسية لمنطقة {records.location_name} للفترة المطلوبة من {records.start_date} إلى {records.end_date} "
+			f"(الفترة الفعلية المتوفرة من {eff_start} إلى {eff_end}؛ {records.total_days_analyzed} يومًا صالحًا مرصودًا؛ "
+			f"عدد أيام ما قبل 1940 التي جُلبت: {pre_days}{missing_txt})، وفق {_record_source_label(records, lang)}."
+		)
 		if records.hottest_days:
 			top = records.hottest_days[0]
-			parts.append(f"أحر يوم في تاريخ السجل كان بتاريخ {top.date} بحرارة عظمى بلغت {format_temp(top.value, units, tr)}.")
+			parts.append(f"أحر يوم في السجل كان بتاريخ {top.date} بحرارة عظمى بلغت {format_temp(top.value, units, tr)}.")
+		if records.coldest_daytime_maxima:
+			top = records.coldest_daytime_maxima[0]
+			parts.append(f"وأبرد نهار سُجّل بتاريخ {top.date} بحرارة عظمى نهارية لم تتجاوز {format_temp(top.value, units, tr)}.")
 		if records.coldest_nights:
 			top = records.coldest_nights[0]
 			parts.append(f"وأبرد ليلة سُجلت بتاريخ {top.date} بحرارة صغرى هبطت إلى {format_temp(top.value, units, tr)}.")
@@ -1702,12 +2660,23 @@ def format_extreme_records_narration(
 			parts.append(f"وأشد يوم رياحًا وهبات سُجل بتاريخ {top.date} بسرعة بلغت {format_wind_speed(top.value, units, tr)}.")
 		return " ".join(parts)
 
-	parts_en = [
-		f"All-time historical extreme weather records for {records.location_name} from {records.start_date[:4]} through {records.end_date} ({records.total_days_analyzed} days analyzed)."
-	]
+	missing_en = f"; missing days: {records.missing_days}"
+	parts_en: List[str] = []
+	if records.pre1940_unavailable:
+		parts_en.append("Warning: " + PRE1940_UNAVAILABLE_WARNING_EN)
+	parts_en.append(
+		f"Historical extreme weather records for {records.location_name} for the requested period {records.start_date} through {records.end_date} "
+		f"(actual available period {eff_start} through {eff_end}; {records.total_days_analyzed} valid days analyzed; "
+		f"pre-1940 days fetched: {pre_days}{missing_en}), based on {_record_source_label(records, lang)}."
+	)
 	if records.hottest_days:
 		top = records.hottest_days[0]
 		parts_en.append(f"The hottest recorded day occurred on {top.date} at {format_temp(top.value, units, tr)}.")
+	if records.coldest_daytime_maxima:
+		top = records.coldest_daytime_maxima[0]
+		parts_en.append(
+			f"The coldest recorded daytime high occurred on {top.date}, reaching only {format_temp(top.value, units, tr)}."
+		)
 	if records.coldest_nights:
 		top = records.coldest_nights[0]
 		parts_en.append(f"The coldest recorded night occurred on {top.date} at {format_temp(top.value, units, tr)}.")
@@ -1728,6 +2697,9 @@ def _cause_record_label(key: str, records: CityExtremeRecords, lang: str) -> str
 	elif key == "coldest" and records.coldest_nights:
 		date_str = records.coldest_nights[0].date
 		base = "سبب أبرد ليلة قياسية" if lang == "ar" else "Cause of #1 Coldest Night"
+	elif key == "coldest_daytime" and records.coldest_daytime_maxima:
+		date_str = records.coldest_daytime_maxima[0].date
+		base = "سبب أبرد نهار قياسي (درجة عظمى نهارية)" if lang == "ar" else "Cause of #1 Coldest Daytime High"
 	elif key == "wettest" and records.wettest_days:
 		date_str = records.wettest_days[0].date
 		base = "سبب أغزر عاصفة مطرية قياسية" if lang == "ar" else "Cause of #1 Wettest Rainstorm"
@@ -1746,15 +2718,22 @@ def format_extreme_records_text(
 ) -> str:
 	tr, lang = get_translator(lang_preference)
 	title = (
-		f"سجل الحالات التاريخية القياسية منذ 1940: {records.location_name}"
+		f"سجل الحالات التاريخية القياسية: {records.location_name}"
 		if lang == "ar"
-		else f"Historical Extreme Weather Records Since 1940: {records.location_name}"
+		else f"Historical Extreme Weather Records: {records.location_name}"
 	)
-	lines: List[str] = [
-		f"=== {title} ===",
-		f"{'الفترة المرصودة' if lang == 'ar' else 'Archive Span'}: {records.start_date} .. {records.end_date} ({records.total_days_analyzed} {'يومًا' if lang == 'ar' else 'days'})",
-		"",
-	]
+	lines: List[str] = [f"=== {title} ==="]
+	lines.extend(_warning_lines(records, lang))
+	lines.extend(_period_summary_lines(records, lang))
+	station_line = _station_summary_line(records, lang)
+	if station_line:
+		lines.append(station_line)
+	lines.extend(
+		[
+			f"{'مصدر البيانات' if lang == 'ar' else 'Data Source'}: {_record_source_label(records, lang)}",
+			"",
+		]
+	)
 
 	sections = [
 		(
@@ -1763,7 +2742,12 @@ def format_extreme_records_text(
 			lambda v: format_temp(v, units, tr),
 		),
 		(
-			"أبرد 5 ليالٍ (موجات البرد القياسية)" if lang == "ar" else "Top 5 Coldest Nights (Record Cold Waves)",
+			"أبرد 5 درجات عظمى نهارية" if lang == "ar" else "Top 5 Coldest Daytime Highs (Coldest Days)",
+			records.coldest_daytime_maxima,
+			lambda v: format_temp(v, units, tr),
+		),
+		(
+			"أبرد 5 ليالٍ (درجات صغرى)" if lang == "ar" else "Top 5 Coldest Nights (Nighttime Lows)",
 			records.coldest_nights,
 			lambda v: format_temp(v, units, tr),
 		),
@@ -1781,12 +2765,17 @@ def format_extreme_records_text(
 	for sec_title, entries, fmt_fn in sections:
 		lines.append(f"--- {sec_title} ---")
 		if not entries:
-			lines.append("لا توجد حالات مسجلة." if lang == "ar" else "No records found.")
+			lines.append("لا توجد حالات مسجلة لهذه الفئة ضمن الفترة المحددة." if lang == "ar" else "No records found for this category in the selected period.")
 		else:
 			for ent in entries:
 				hijri_s = _format_hijri_inline(ent.date, lang)
 				h_part = f" ({hijri_s})" if hijri_s else ""
-				lines.append(f"{ent.rank}. {ent.date}{h_part}: {fmt_fn(ent.value)}")
+				src_code = "GHCN" if _entry_source_code(records, ent) == "ghcn" else "ERA5"
+				st_lbl = _entry_source_label(records, ent, lang)
+				st_extra = st_lbl[len("GHCN"):] if (src_code == "GHCN" and st_lbl.startswith("GHCN")) else ""
+				lines.append(
+					f"{ent.rank}. {ent.date}{h_part}: {fmt_fn(ent.value)} [{src_code}]{st_extra}"
+				)
 		lines.append("")
 
 	if records.top_record_causes:
@@ -1795,7 +2784,7 @@ def format_extreme_records_text(
 			if lang == "ar"
 			else "--- Meteorological Cause Analysis of Top Extreme Records ---"
 		)
-		for key in ("hottest", "coldest", "wettest", "windiest"):
+		for key in ("hottest", "coldest_daytime", "coldest", "wettest", "windiest"):
 			ca = records.top_record_causes.get(key)
 			if ca is None:
 				continue
@@ -1818,15 +2807,60 @@ def format_extreme_records_html(
 	narration = format_extreme_records_narration(records, units, lang_preference)
 
 	title = (
-		f"سجل الحالات التاريخية القياسية منذ 1940: {records.location_name}"
+		f"سجل الحالات التاريخية القياسية: {records.location_name}"
 		if lang == "ar"
-		else f"Historical Extreme Weather Records Since 1940: {records.location_name}"
+		else f"Historical Extreme Weather Records: {records.location_name}"
 	)
-	meta_p = (
-		f"<p><strong>{'نطاق الأرشيف المناخي (ERA5)' if lang == 'ar' else 'ERA5 Reanalysis Span'}:</strong> "
-		f"{e(records.start_date)} – {e(records.end_date)} ({records.total_days_analyzed} {'يومًا محللًا' if lang == 'ar' else 'days analyzed'})</p>"
-		f"<p>{e(narration)}</p>"
-	)
+	missing = records.missing_days
+	eff_start = records.effective_start_date or records.start_date
+	eff_end = records.effective_end_date or records.end_date
+	pre_days = max(0, int(records.pre_1940_days_fetched or 0))
+	warn_html_parts: List[str] = []
+	if getattr(records, "regional_fallback_used", False) and (records.station_name or records.station_id):
+		rw_lbl = "تنبيه محطة إقليمية" if lang == "ar" else "Regional Station Notice"
+		rw_msg = format_regional_fallback_warning(
+			records.station_name or records.station_id,
+			records.station_distance_km,
+			lang,
+		)
+		warn_html_parts.append(f"<p role=\"alert\"><strong>{e(rw_lbl)}:</strong> {e(rw_msg)}</p>")
+	if records.pre1940_unavailable:
+		w = PRE1940_UNAVAILABLE_WARNING_AR if lang == "ar" else PRE1940_UNAVAILABLE_WARNING_EN
+		w_lbl = "تنبيه" if lang == "ar" else "Warning"
+		block = f"<p role=\"alert\"><strong>{e(w_lbl)}:</strong> {e(w)}"
+		detail = str(records.pre1940_unavailable_detail or "").strip()
+		if detail:
+			label = "سبب عدم توفر بيانات ما قبل 1940" if lang == "ar" else "Pre-1940 data unavailability reason"
+			block += f"<br><strong>{e(label)}:</strong> {e(detail[:300])}"
+		block += "</p>"
+		warn_html_parts.append(block)
+	warn_html = "".join(warn_html_parts)
+
+	cov_pct = records.coverage_pct
+	gap_filled = max(0, int(getattr(records, "gap_filled_days", 0) or 0))
+	meta_parts = [
+		f"<strong>{'الفترة المطلوبة' if lang == 'ar' else 'Requested Period'}:</strong> "
+		f"{e(records.start_date)} – {e(records.end_date)}",
+		f"<strong>{'الفترة الفعلية المتوفرة' if lang == 'ar' else 'Actual Available Period'}:</strong> "
+		f"{e(eff_start)} – {e(eff_end)}",
+		f"<strong>{'إجمالي الأيام الصالحة' if lang == 'ar' else 'Valid days analyzed'}:</strong> "
+		f"{records.total_days_analyzed} ({cov_pct:.1f}%)",
+		f"<strong>{'الأيام المفقودة' if lang == 'ar' else 'Missing days'}:</strong> {missing}",
+		f"<strong>{'عدد أيام ما قبل 1940 التي جُلبت' if lang == 'ar' else 'Pre-1940 days fetched'}:</strong> "
+		f"{pre_days}",
+		f"<strong>{'مصدر البيانات' if lang == 'ar' else 'Data source'}:</strong> "
+		f"{e(_record_source_label(records, lang))}",
+	]
+	if gap_filled > 0:
+		meta_parts.append(
+			f"<strong>{'أيام مسدودة عبر محطات مساعدة' if lang == 'ar' else 'Gap-filled days (auxiliary stations)'}:</strong> "
+			f"{gap_filled}"
+		)
+	meta_p = f"<p>{' | '.join(meta_parts)}</p>"
+	station_line = _station_summary_line(records, lang)
+	if station_line:
+		meta_p += f"<p>{e(station_line)}</p>"
+	meta_p += f"<p>{e(narration)}</p>"
 
 	sections = [
 		(
@@ -1835,7 +2869,12 @@ def format_extreme_records_html(
 			lambda v: format_temp(v, units, tr),
 		),
 		(
-			"أبرد 5 ليالٍ (موجات البرد القياسية)" if lang == "ar" else "Top 5 Coldest Nights (Record Cold Waves)",
+			"أبرد 5 درجات عظمى نهارية" if lang == "ar" else "Top 5 Coldest Daytime Highs (Coldest Days)",
+			records.coldest_daytime_maxima,
+			lambda v: format_temp(v, units, tr),
+		),
+		(
+			"أبرد 5 ليالٍ (درجات صغرى)" if lang == "ar" else "Top 5 Coldest Nights (Nighttime Lows)",
 			records.coldest_nights,
 			lambda v: format_temp(v, units, tr),
 		),
@@ -1855,6 +2894,9 @@ def format_extreme_records_html(
 	col_date = "التاريخ الميلادي" if lang == "ar" else "Gregorian Date"
 	col_hijri = "التاريخ الهجري (تقديري)" if lang == "ar" else "Approx. Hijri Date"
 	col_val = "القيمة القياسية" if lang == "ar" else "Recorded Value"
+	col_source = "المصدر" if lang == "ar" else "Source"
+	col_station = "المحطة المصدرية" if lang == "ar" else "Station"
+	show_station_col = bool(records.has_ghcn_station or getattr(records, "participating_stations", None))
 
 	sec_blocks: List[str] = []
 	for sec_title, entries, fmt_fn in sections:
@@ -1864,18 +2906,31 @@ def format_extreme_records_html(
 			continue
 		rows = []
 		for ent in entries:
+			src_tag = "GHCN" if _entry_source_code(records, ent) == "ghcn" else "ERA5"
+			station_cell = ""
+			if show_station_col:
+				if src_tag == "GHCN":
+					st_full = _entry_source_label(records, ent, lang)
+					st_only = st_full[len("GHCN — "):] if st_full.startswith("GHCN — ") else "-"
+				else:
+					st_only = "-"
+				station_cell = f"<td>{e(st_only)}</td>"
 			rows.append(
 				"<tr>"
 				f"<th scope=\"row\">{ent.rank}</th>"
 				f"<td>{e(ent.date)}</td>"
 				f"<td>{e(_format_hijri_inline(ent.date, lang) or '-')}</td>"
 				f"<td>{e(fmt_fn(ent.value))}</td>"
+				f"<td>{e(src_tag)}</td>"
+				f"{station_cell}"
 				"</tr>"
 			)
+		st_th = f"<th scope=\"col\">{e(col_station)}</th>" if show_station_col else ""
 		sec_blocks.append(
 			f"<table border=\"1\"><caption>{e(sec_title)}</caption>"
 			f"<thead><tr><th scope=\"col\">{e(col_rank)}</th><th scope=\"col\">{e(col_date)}</th>"
-			f"<th scope=\"col\">{e(col_hijri)}</th><th scope=\"col\">{e(col_val)}</th></tr></thead>"
+			f"<th scope=\"col\">{e(col_hijri)}</th><th scope=\"col\">{e(col_val)}</th>"
+			f"<th scope=\"col\">{e(col_source)}</th>{st_th}</tr></thead>"
 			f"<tbody>{''.join(rows)}</tbody></table>"
 		)
 
@@ -1887,7 +2942,7 @@ def format_extreme_records_html(
 			else "Meteorological Cause Analysis of Top Extreme Records"
 		)
 		c_items: List[str] = []
-		for key in ("hottest", "coldest", "wettest", "windiest"):
+		for key in ("hottest", "coldest_daytime", "coldest", "wettest", "windiest"):
 			ca = records.top_record_causes.get(key)
 			if ca is None:
 				continue
@@ -1906,6 +2961,7 @@ def format_extreme_records_html(
 		f"<!DOCTYPE html><html lang=\"{lang}\" dir=\"{direction}\"><head><meta charset=\"utf-8\">"
 		f"<title>{e(title)}</title></head><body>"
 		f"<h1>{e(title)}</h1>"
+		f"{warn_html}"
 		f"{_build_copy_script_and_button(plain, tr)}"
 		f"{meta_p}"
 		f"{''.join(sec_blocks)}"

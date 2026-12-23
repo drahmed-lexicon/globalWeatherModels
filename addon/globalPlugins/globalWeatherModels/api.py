@@ -506,6 +506,7 @@ class OpenMeteoClient:
 		timeout: int = DEFAULT_TIMEOUT_SECONDS,
 		cache: Optional[TTLCache] = None,
 		urlopen_fn: Callable[..., Any] = urllib.request.urlopen,
+		ghcn_client: Optional[Any] = None,
 	) -> None:
 		self.timeout = int(timeout)
 		self.cache = cache if cache is not None else TTLCache()
@@ -516,6 +517,7 @@ class OpenMeteoClient:
 		self.historical_day_cache = TTLCache(ttl_seconds=3600)
 		self.radar_cache = TTLCache(ttl_seconds=300)
 		self._urlopen = urlopen_fn
+		self.ghcn_client = ghcn_client
 
 	def _get_json_raw(
 		self,
@@ -1438,11 +1440,14 @@ class OpenMeteoClient:
 		records: Any,
 		timezone: str = "auto",
 		extreme_cache: Optional[Any] = None,
+		cache_source: Optional[str] = None,
 	) -> Any:
-		"""Populates synoptic cause analyses for the #1 hottest, coldest, and wettest records."""
+		"""Populates synoptic cause analyses for the #1 hottest, coldest-daytime, coldest-night, and wettest records."""
 		targets: List[Tuple[str, str, str]] = []
 		if getattr(records, "hottest_days", None):
 			targets.append(("hottest", records.hottest_days[0].date, "heatwave"))
+		if getattr(records, "coldest_daytime_maxima", None):
+			targets.append(("coldest_daytime", records.coldest_daytime_maxima[0].date, "cold_wave"))
 		if getattr(records, "coldest_nights", None):
 			targets.append(("coldest", records.coldest_nights[0].date, "cold_wave"))
 		if getattr(records, "wettest_days", None):
@@ -1473,52 +1478,41 @@ class OpenMeteoClient:
 
 		if extreme_cache is not None and records.top_record_causes:
 			try:
-				extreme_cache.put(records.latitude, records.longitude, records)
+				extreme_cache.put(
+					records.latitude,
+					records.longitude,
+					records,
+					source=cache_source or records.data_source,
+				)
 			except Exception:
 				pass
 		return records
 
-	def fetch_city_extreme_records(
+	def _fetch_extreme_era5_payload(
 		self,
 		latitude: float,
 		longitude: float,
-		location_name: str,
+		start_dt: dt_date,
+		end_dt: dt_date,
 		timezone: str = "auto",
-		extreme_cache: Optional[Any] = None,
-		force_refresh: bool = False,
-		include_top_causes: bool = False,
-	) -> Any:
-		"""Fetches (or loads from permanent local JSON cache) all-time city extreme records since 1940-01-01."""
+	) -> Dict[str, Any]:
+		"""Fetches and chunks an Open-Meteo ERA5 archive daily payload for `[start_dt, end_dt]` (1940+)."""
 		from .climate_normals import HISTORICAL_ARCHIVE_API_URL
-		from .historical_records import (
-			ERA5_MIN_DATE,
-			EXTREME_ARCHIVE_DAILY_VARS,
-			extract_extreme_records_from_archive,
-			latest_available_archive_date,
-		)
+		from .historical_records import ERA5_MIN_DATE, EXTREME_ARCHIVE_DAILY_VARS
 
-		if not force_refresh and extreme_cache is not None:
-			cached = extreme_cache.get(latitude, longitude, location_name=location_name)
-			if cached is not None:
-				if include_top_causes and not cached.top_record_causes:
-					return self.populate_extreme_record_causes(
-						cached, timezone=timezone, extreme_cache=extreme_cache
-					)
-				return cached
+		req_start_dt = max(start_dt, ERA5_MIN_DATE)
+		if end_dt < req_start_dt:
+			raise ValueError("ERA5 portion of the requested extreme-record period is empty.")
 
-		# ERA5 archive normally lags live clock by 2-5 days; stay safely inside the lag window
-		today_utc = datetime.now(dt_timezone.utc).date()
-		end_dt = min(latest_available_archive_date(), today_utc - timedelta(days=5))
-		if end_dt < ERA5_MIN_DATE:
-			end_dt = latest_available_archive_date()
-
+		req_start_iso = req_start_dt.isoformat()
+		req_end_iso = end_dt.isoformat()
 		daily_vars = EXTREME_ARCHIVE_DAILY_VARS
 		core_daily_vars = "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max"
 		base_params: Dict[str, Any] = {
 			"latitude": round(float(latitude), 5),
 			"longitude": round(float(longitude), 5),
-			"start_date": ERA5_MIN_DATE.isoformat(),
-			"end_date": end_dt.isoformat(),
+			"start_date": req_start_iso,
+			"end_date": req_end_iso,
 			"daily": daily_vars,
 			"temperature_unit": "celsius",
 			"wind_speed_unit": "kmh",
@@ -1538,7 +1532,7 @@ class OpenMeteoClient:
 				low_err = str(exc).lower()
 				if "out of allowed range" in low_err or "end_date" in low_err:
 					parsed_end = _parse_allowed_archive_end_date(str(exc)) or (end_dt - timedelta(days=7))
-					if ERA5_MIN_DATE <= parsed_end < end_dt:
+					if ERA5_MIN_DATE <= parsed_end < end_dt and parsed_end >= req_start_dt:
 						end_dt = parsed_end
 						retry_params["end_date"] = end_dt.isoformat()
 						changed = True
@@ -1553,15 +1547,18 @@ class OpenMeteoClient:
 					except WeatherApiError as exc2:
 						last_err = exc2
 
-		# Chunked multi-decade fallback if the single 86-year request hit 429/weight/timeout
+		# Chunked multi-decade fallback if the single request hit 429/weight/timeout
 		if payload is None and last_err is not None and last_err.kind in ("http", "api", "timeout"):
 			chunk_payloads: List[Dict[str, Any]] = []
 			chunk_err: Optional[WeatherApiError] = None
-			year_cur = ERA5_MIN_DATE.year
+			year_cur = req_start_dt.year
 			chunk_span = 22
 			while year_cur <= end_dt.year:
-				c_start = dt_date(year_cur, 1, 1)
+				c_start = max(req_start_dt, dt_date(year_cur, 1, 1))
 				c_end = min(end_dt, dt_date(year_cur + chunk_span - 1, 12, 31))
+				if c_start > c_end:
+					year_cur += chunk_span
+					continue
 				c_params = dict(base_params)
 				c_params["start_date"] = c_start.isoformat()
 				c_params["end_date"] = c_end.isoformat()
@@ -1603,21 +1600,276 @@ class OpenMeteoClient:
 		if payload is None:
 			assert last_err is not None
 			raise last_err
+		return payload
 
-		records = extract_extreme_records_from_archive(
-			payload=payload,
-			location_name=location_name,
-			latitude=latitude,
-			longitude=longitude,
+	def fetch_city_extreme_records(
+		self,
+		latitude: float,
+		longitude: float,
+		location_name: str,
+		timezone: str = "auto",
+		extreme_cache: Optional[Any] = None,
+		force_refresh: bool = False,
+		include_top_causes: bool = False,
+		start_date: str = "",
+		end_date: str = "",
+		ghcn_client: Optional[Any] = None,
+		on_status: Optional[Callable[[str], None]] = None,
+	) -> Any:
+		"""Fetches (or loads from a period+source isolated local JSON cache) city extreme records.
+
+		Supports:
+		  - Entirely pre-1940 periods via the nearest covering NOAA GHCN-Daily station.
+		  - Hybrid periods crossing 1940: GHCN-Daily `start_date..1939-12-31` is merged into one
+		    daily series with ERA5 `1940-01-01..end_date` BEFORE Top-N extraction. Missing GHCN
+		    coverage falls back to ERA5 1940+ with an explicit warning on the report.
+		  - Entirely 1940+ periods via ERA5 (preserving daily chunked retrieval and lag handling).
+		"""
+		from .historical_records import (
+			ERA5_MIN_DATE,
+			HistoricalPeriodError,
+			extract_extreme_records_from_archive,
+			extreme_period_source,
+			latest_available_archive_date,
+			merge_extreme_daily_payloads,
+			merge_extreme_record_catalogs,
+			validate_historical_period,
 		)
+
+		# ERA5 archive normally lags live clock by 2-5 days; stay safely inside the lag window
+		today_utc = datetime.now(dt_timezone.utc).date()
+		lag_safe_end = min(latest_available_archive_date(today_utc), today_utc - timedelta(days=5))
+		if lag_safe_end < ERA5_MIN_DATE:
+			lag_safe_end = latest_available_archive_date(today_utc)
+
+		if (start_date or "").strip() or (end_date or "").strip():
+			raw_start = (start_date or "").strip() or ERA5_MIN_DATE.isoformat()
+			raw_end = (end_date or "").strip() or latest_available_archive_date(today_utc).isoformat()
+			try:
+				req_start_dt, req_end_dt = validate_historical_period(
+					raw_start,
+					raw_end,
+					today=today_utc,
+					allow_pre_1940=True,
+				)
+			except HistoricalPeriodError as exc:
+				raise ValueError(str(exc)) from exc
+		else:
+			req_start_dt = ERA5_MIN_DATE
+			req_end_dt = lag_safe_end
+
+		req_start_iso = req_start_dt.isoformat()
+		req_end_iso = req_end_dt.isoformat()
+		if req_start_dt > req_end_dt:
+			raise ValueError("Start date must be on or before the end date.")
+
+		source_mode = extreme_period_source(req_start_dt, req_end_dt)
+
+		if not force_refresh and extreme_cache is not None:
+			cached = extreme_cache.get(
+				latitude,
+				longitude,
+				location_name=location_name,
+				start_date=req_start_iso,
+				end_date=req_end_iso,
+				source=source_mode,
+			)
+			if cached is not None:
+				if include_top_causes and not cached.top_record_causes:
+					return self.populate_extreme_record_causes(
+						cached,
+						timezone=timezone,
+						extreme_cache=extreme_cache,
+						cache_source=source_mode,
+					)
+				return cached
+
+		use_ghcn = ghcn_client if ghcn_client is not None else getattr(self, "ghcn_client", None)
+
+		# Entirely pre-1940: fetch the complete requested period directly from GHCN-Daily.
+		if source_mode == "ghcn_daily":
+			if use_ghcn is None or not hasattr(use_ghcn, "fetch_pre1940_extreme_records"):
+				raise ValueError(
+					"A GHCN-Daily client is required to fetch entirely pre-1940 extreme records."
+				)
+			records = use_ghcn.fetch_pre1940_extreme_records(
+				latitude=latitude,
+				longitude=longitude,
+				location_name=location_name,
+				start_date=req_start_iso,
+				end_date=req_end_iso,
+				on_status=on_status,
+				force_refresh=force_refresh,
+			)
+			records.start_date = req_start_iso
+			records.end_date = req_end_iso
+			if not getattr(records, "effective_start_date", ""):
+				all_dates = [
+					e.date
+					for attr in (
+						"hottest_days",
+						"coldest_daytime_maxima",
+						"coldest_nights",
+						"wettest_days",
+						"windiest_days",
+					)
+					for e in (getattr(records, attr, None) or [])
+				]
+				records.effective_start_date = min(all_dates) if all_dates else req_start_iso
+				records.effective_end_date = max(all_dates) if all_dates else req_end_iso
+			if not getattr(records, "pre_1940_days_fetched", 0):
+				records.pre_1940_days_fetched = int(getattr(records, "total_days_analyzed", 0) or 0)
+			records.pre1940_unavailable = False
+			if extreme_cache is not None:
+				try:
+					extreme_cache.put(latitude, longitude, records, source=source_mode)
+				except Exception:
+					pass
+			return records
+
+		# Hybrid period: pre-1940 GHCN rows are merged with 1940+ ERA5 before Top-N extraction.
+		if source_mode == "hybrid":
+			pre_start_iso = req_start_iso
+			pre_end_iso = (ERA5_MIN_DATE - timedelta(days=1)).isoformat()
+			hybrid_series: Any = None
+			ghcn_records_fallback: Any = None
+			ghcn_unavailable_detail = ""
+
+			if use_ghcn is None:
+				ghcn_unavailable_detail = "No GHCN-Daily client configured."
+			else:
+				try:
+					if hasattr(use_ghcn, "fetch_pre1940_extreme_series"):
+						series_res = use_ghcn.fetch_pre1940_extreme_series(
+							latitude=latitude,
+							longitude=longitude,
+							location_name=location_name,
+							start_date=pre_start_iso,
+							end_date=pre_end_iso,
+							on_status=on_status,
+							force_refresh=force_refresh,
+						)
+						series_payload = getattr(series_res, "payload", None)
+						if isinstance(series_payload, dict) and series_payload:
+							hybrid_series = series_res
+						else:
+							ghcn_unavailable_detail = "GHCN-Daily returned no pre-1940 daily series."
+					elif hasattr(use_ghcn, "fetch_pre1940_extreme_records"):
+						ghcn_records_fallback = use_ghcn.fetch_pre1940_extreme_records(
+							latitude=latitude,
+							longitude=longitude,
+							location_name=location_name,
+							start_date=pre_start_iso,
+							end_date=pre_end_iso,
+							on_status=on_status,
+							force_refresh=force_refresh,
+						)
+					else:
+						ghcn_unavailable_detail = "GHCN-Daily client exposes no pre-1940 fetch method."
+				except Exception as exc:
+					ghcn_unavailable_detail = str(exc) or exc.__class__.__name__
+					hybrid_series = None
+					ghcn_records_fallback = None
+
+			era5_payload = self._fetch_extreme_era5_payload(
+				latitude=latitude,
+				longitude=longitude,
+				start_dt=ERA5_MIN_DATE,
+				end_dt=req_end_dt,
+				timezone=timezone,
+			)
+
+			if hybrid_series is not None:
+				merged_payload = merge_extreme_daily_payloads(
+					getattr(hybrid_series, "payload", None),
+					era5_payload,
+					era5_cutoff=ERA5_MIN_DATE,
+				)
+				records = extract_extreme_records_from_archive(
+					payload=merged_payload,
+					location_name=location_name,
+					latitude=latitude,
+					longitude=longitude,
+					period_start=req_start_iso,
+					period_end=req_end_iso,
+					data_source="hybrid",
+				)
+				records.station_id = str(getattr(hybrid_series, "station_id", "") or "")
+				records.station_name = str(getattr(hybrid_series, "station_name", "") or "")
+				records.station_distance_km = getattr(hybrid_series, "station_distance_km", None)
+				records.participating_stations = list(getattr(hybrid_series, "participating_stations", []) or [])
+				records.gap_filled_days = int(getattr(hybrid_series, "gap_filled_days", 0) or 0)
+				records.regional_fallback_used = bool(getattr(hybrid_series, "regional_fallback_used", False))
+				records.pre1940_unavailable = False
+				records.pre1940_unavailable_detail = ""
+			elif ghcn_records_fallback is not None and int(
+				getattr(ghcn_records_fallback, "total_days_analyzed", 0) or 0
+			) > 0:
+				era5_records = extract_extreme_records_from_archive(
+					payload=era5_payload,
+					location_name=location_name,
+					latitude=latitude,
+					longitude=longitude,
+					period_start=req_start_iso,
+					period_end=req_end_iso,
+					data_source="era5",
+				)
+				records = merge_extreme_record_catalogs(
+					ghcn_records=ghcn_records_fallback,
+					era5_records=era5_records,
+					location_name=location_name,
+					latitude=latitude,
+					longitude=longitude,
+					period_start=req_start_iso,
+					period_end=req_end_iso,
+				)
+				records.pre1940_unavailable = False
+				records.pre1940_unavailable_detail = ""
+			else:
+				records = extract_extreme_records_from_archive(
+					payload=era5_payload,
+					location_name=location_name,
+					latitude=latitude,
+					longitude=longitude,
+					period_start=req_start_iso,
+					period_end=req_end_iso,
+					data_source="era5",
+				)
+				records.pre1940_days_fetched = 0
+				records.pre1940_unavailable = True
+				records.pre1940_unavailable_detail = ghcn_unavailable_detail
+				records.station_id = ""
+				records.station_name = ""
+				records.station_distance_km = None
+		else:
+			era5_payload = self._fetch_extreme_era5_payload(
+				latitude=latitude,
+				longitude=longitude,
+				start_dt=req_start_dt,
+				end_dt=req_end_dt,
+				timezone=timezone,
+			)
+			records = extract_extreme_records_from_archive(
+				payload=era5_payload,
+				location_name=location_name,
+				latitude=latitude,
+				longitude=longitude,
+				period_start=req_start_iso,
+				period_end=req_end_iso,
+				data_source="era5",
+			)
+
 		if extreme_cache is not None:
 			try:
-				extreme_cache.put(latitude, longitude, records)
+				extreme_cache.put(latitude, longitude, records, source=source_mode)
 			except Exception:
 				pass
 		if include_top_causes:
 			records = self.populate_extreme_record_causes(
-				records, timezone=timezone, extreme_cache=extreme_cache
+				records,
+				timezone=timezone,
+				extreme_cache=extreme_cache,
+				cache_source=source_mode,
 			)
 		return records
 

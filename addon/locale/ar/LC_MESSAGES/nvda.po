@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.1.0\n"
+"Project-Id-Version: globalWeatherModels 2.3.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2139,3 +2139,165 @@ msgstr "راصد الزلازل (USGS وEMSC + الأرشيف التاريخي)"
 
 msgid "Monitors nearby, major global, and historical earthquakes since 1900 with tsunami alerts and seismic audio."
 msgstr "يرصد الزلازل القريبة والعالمية الكبرى والتاريخية منذ 1900 مع تنبيهات التسونامي والصوت المخصص."
+
+msgid "Analyzing historical extreme weather records for the selected period and their synoptic causes, please wait..."
+msgstr "جارٍ تحليل السجلات الجوية التاريخية القياسية للفترة المحددة وأسبابها السينوبتيكية، يرجى الانتظار..."
+
+msgid "Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+msgstr "تُفعّل طبقة أوامر راصد نماذج الطقس العالمية (بعدها اضغط Tab لمركز الأوامر، W للطقس الحالي، Z لرادار الاتجاه الصوتي، J لمؤشرات الأنشطة، Shift+E لراصد الزلازل، V لنشرة المذيع البشري، Shift+V لوصف الطقس الحالي بصوت المذيع، B لنشرة الإذاعة، F لتوقعات 7 أيام، N لاحتمالات المجموعات لـ 14 يومًا، I لفروقات التشغيل والمعايير المناخية، Q لسؤال Gemini عن الطقس، T لخطط السفر ومقارنة المدن، Y للفلك والتاريخ الهجري والكسوف، U لأرشيف الطقس التاريخي والسجلات القياسية بفترة قابلة للتخصيص، A لجودة الهواء والغبار، O للطقس البحري والمد والجزر، E للتنبيهات الشديدة، G لتحويل المنحنيات إلى صوت، D للتقرير المفصل، C لمقارنة النماذج، H للمساعدة، F1 لدليل استخدام الإضافة)."
+
+msgid "Opens the Historical Weather Archive dialog (ERA5 since 1940 with synoptic cause analysis, pre-1940 NOAA GHCN-Daily station records, and city extreme records with a customizable period including coldest daytime highs)."
+msgstr "يفتح نافذة أرشيف الطقس التاريخي (ERA5 منذ 1940 مع التحليل السببي السينوبتيكي، وسجلات محطات NOAA GHCN-Daily لما قبل 1940، والسجلات القياسية للمدينة بفترة قابلة للتخصيص بما فيها أبرد الدرجات العظمى النهارية)."
+
+msgid "Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+msgstr "أوامر طبقة الطقس: Tab لمركز الأوامر القابل للبحث، W أو Space أو Enter للطقس الحالي، Z لرادار الطقس الصوتي في 8 اتجاهات، J لمؤشرات الحساسية والأنشطة الخارجية، Shift+E لراصد الزلازل العالمي والمحلي، V للاستماع إلى نشرة الإذاعة بصوت بشري، Shift+V للطقس الحالي بصوت بشري، P لإيقاف أو استئناف المذيع مؤقتًا، K لحفظ آخر نشرة صوتية، B لنص نشرة الطقس الإذاعية، F لتوقعات النماذج العالمية لـ 7 أيام، N لاحتمالات المجموعات لـ 14 يومًا، I لآخر تغييرات تشغيل النماذج والمعايير المناخية لعشر سنوات، Q لسؤال Gemini AI عن الطقس، T لخطط السفر ومقارنة المدن، Y للفلك ومسافة القمر والتاريخ الهجري والكسوف، U لأرشيف الطقس التاريخي بفترة قابلة للتخصيص وخمس فئات من السجلات القياسية بما فيها أبرد الدرجات العظمى النهارية، A لجودة الهواء والغبار، O للطقس البحري والأمواج والمد والجزر، E للطقس الشديد وتنبيهات الكسوف، G لتحويل المنحنيات إلى صوت، D للتقرير المفصل، C لمقارنة النماذج، M لتبديل النموذج، L لإدارة المواقع، السهم الأيسر أو الأيمن لتبديل المواقع، R لفرض التحديث، S لتبديل أصوات الطقس، X لإيقاف المذيع والصوت، H للمساعدة، F1 لفتح دليل استخدام الإضافة، Escape للإلغاء."
+
+msgid "Opens the Global Weather Models user guide (readme.html) in your default browser or viewer. You can assign any shortcut to this command from NVDA Input Gestures."
+msgstr "يفتح دليل استخدام راصد نماذج الطقس العالمية (readme.html) في المتصفح أو العارض الافتراضي. يمكنك تعيين أي اختصار لهذا الأمر من إيماءات إدخال NVDA."
+
+msgid "Invalid historical period: the start date must be on or before the end date."
+msgstr "الفترة التاريخية غير صالحة: يجب أن يكون تاريخ البداية في تاريخ النهاية أو قبله."
+
+msgid "Invalid historical period: the end date cannot be later than yesterday."
+msgstr "الفترة التاريخية غير صالحة: لا يمكن أن يكون تاريخ النهاية بعد يوم أمس."
+
+msgid "Invalid historical period. Choose a start and end date between 1763-01-01 and yesterday."
+msgstr "الفترة التاريخية غير صالحة. اختر تاريخ بداية ونهاية بين 1763-01-01 ويوم أمس."
+
+msgid "ERA5 gridded reanalysis begins on 1940-01-01; the pre-1940 part of the selected period was excluded. Choose an end date before 1940 to rank records from NOAA GHCN-Daily stations."
+msgstr "تبدأ إعادة تحليل ERA5 الشبكية في 1940-01-01؛ تم استبعاد الجزء السابق لعام 1940 من الفترة المحددة. اختر تاريخ نهاية قبل 1940 لترتيب السجلات من محطات NOAA GHCN-Daily."
+
+msgid "Full available ERA5 archive (1940 – yesterday)"
+msgstr "أرشيف ERA5 الكامل المتاح (1940 – أمس)"
+
+msgid "Last 10 years"
+msgstr "آخر 10 سنوات"
+
+msgid "Last 30 years"
+msgstr "آخر 30 سنة"
+
+msgid "Reference period 1961–1990"
+msgstr "الفترة المرجعية 1961–1990"
+
+msgid "Reference period 1991–2020"
+msgstr "الفترة المرجعية 1991–2020"
+
+msgid "Custom period"
+msgstr "فترة مخصصة"
+
+msgid "Extreme records &period preset:"
+msgstr "&القائمة الجاهزة لفترة السجلات القياسية:"
+
+msgid "Start date (&day / month / year):"
+msgstr "تاريخ البداية (&يوم / شهر / سنة):"
+
+msgid "End date (day / month / &year):"
+msgstr "تاريخ النهاية (يوم / شهر / &سنة):"
+
+msgid "City Historical Extreme Weather Records (Customizable Period)"
+msgstr "السجلات الجوية التاريخية القياسية للمدينة (فترة قابلة للتخصيص)"
+
+msgid "Choose a period to rank the Top 5 hottest days, coldest daytime highs, coldest nights, wettest days, and strongest wind days. ERA5 gridded data covers 1940 onward; an entirely pre-1940 period is fetched from the nearest NOAA GHCN-Daily station (TMAX/TMIN/PRCP)."
+msgstr "اختر فترة لترتيب أفضل 5 أيام حارة، وأبرد 5 درجات عظمى نهارية، وأبرد 5 ليالٍ، وأغزر 5 أيام مطرًا، وأشد 5 أيام رياحًا. تغطي بيانات ERA5 الشبكية الفترة من 1940 فصاعدًا؛ أما الفترة الكاملة قبل 1940 فتُجلب من أقرب محطة NOAA GHCN-Daily (TMAX/TMIN/PRCP)."
+
+msgid "ERA5 gridded reanalysis begins on 1940-01-01. For this mixed period, the pre-1940 part will be excluded; choose an end date before 1940 to rank records from a NOAA GHCN-Daily station."
+msgstr "تبدأ إعادة تحليل ERA5 الشبكية في 1940-01-01. في هذه الفترة المختلطة سيُستبعد الجزء السابق لعام 1940؛ اختر تاريخ نهاية قبل 1940 لترتيب السجلات من محطة NOAA GHCN-Daily."
+
+msgid "The start date must be on or before the end date."
+msgstr "يجب أن يكون تاريخ البداية في تاريخ النهاية أو قبله."
+
+msgid "Dates must be on or after 1763-01-01."
+msgstr "يجب أن تكون التواريخ في 1763-01-01 أو بعده."
+
+msgid "Please enter a valid calendar date in the start and end date fields."
+msgstr "يرجى إدخال تاريخ تقويمي صالح في حقلي تاريخ البداية والنهاية."
+
+msgid "#{rank} Coldest Daytime High: {date} ({val}°C)"
+msgstr "#{rank} أبرد درجة عظمى نهارية: {date} ({val}°م)"
+
+msgid "The end date cannot be later than yesterday ({yesterday})."
+msgstr "لا يمكن أن يكون تاريخ النهاية بعد يوم أمس ({yesterday})."
+
+msgid "Open Add-on User Guide (F1)"
+msgstr "فتح دليل استخدام الإضافة (F1)"
+
+msgid "Opens the localized Global Weather Models user guide (readme.html) in your default browser."
+msgstr "يفتح دليل استخدام راصد نماذج الطقس العالمية المترجم (readme.html) في المتصفح الافتراضي."
+
+msgid "Could not find the add-on user guide (readme.html)."
+msgstr "تعذّر العثور على دليل استخدام الإضافة (readme.html)."
+
+msgid "Could not open the add-on user guide: {error}"
+msgstr "تعذّر فتح دليل استخدام الإضافة: {error}"
+
+msgid "Historical Extreme Weather Records"
+msgstr "سجل الحالات التاريخية القياسية"
+
+msgid "Choose a period to rank the Top 5 hottest days, coldest daytime highs, coldest nights, wettest days, and strongest wind days. ERA5 gridded data covers 1940 onward. For any custom period starting before 1940, NOAA GHCN-Daily station data before 1940 is merged with ERA5 from 1940 onward (an entirely pre-1940 period uses GHCN-Daily only)."
+msgstr "اختر فترة لترتيب أحر 5 أيام، وأبرد 5 درجات عظمى نهارية، وأبرد 5 ليالٍ، وأغزر 5 أيام مطرًا، وأشد 5 أيام رياحًا وهبات. تغطي بيانات ERA5 الشبكية الفترة من 1940 فصاعدًا. ولأي فترة مخصصة تبدأ قبل 1940، تُدمج بيانات محطات NOAA GHCN-Daily لما قبل 1940 مع ERA5 من 1940 فصاعدًا (أما الفترة المنتهية قبل 1940 بالكامل فتعتمد على GHCN-Daily فقط)."
+
+msgid "Historical Climate & Seismic Chronicles Across the Ages (Historical Sources)"
+msgstr "الوقائع المناخية والزلزالية عبر العصور (مصادر تاريخية)"
+
+msgid "Historical Climate & Seismic Chronicles Across the Ages - {location}"
+msgstr "الوقائع المناخية والزلزالية عبر العصور - {location}"
+
+msgid "Chronicle &topic:"
+msgstr "&نوع البحث التاريخي:"
+
+msgid "Time &era:"
+msgstr "ال&حقبة الزمنية:"
+
+msgid "Comprehensive (Weather & Earthquakes)"
+msgstr "شامل: طقس وزلازل"
+
+msgid "Heatwaves & Droughts"
+msgstr "موجات حر وجفاف"
+
+msgid "Cold Waves & Rare Snowfall"
+msgstr "موجات برد وثلوج نادرة"
+
+msgid "Floods & Torrential Rains"
+msgstr "فيضانات وسيول"
+
+msgid "Major Historical Earthquakes"
+msgstr "زلازل تاريخية عنيفة"
+
+msgid "Across All Ages"
+msgstr "عبر كل العصور"
+
+msgid "Ancient Era"
+msgstr "العصور القديمة"
+
+msgid "Medieval Era"
+msgstr "العصور الوسطى والإسلامية"
+
+msgid "Early Modern Era (1500–1800)"
+msgstr "العصر الحديث المبكر (1500–1800)"
+
+msgid "19th Century (1800–1900)"
+msgstr "القرن التاسع عشر (1800–1900)"
+
+msgid "20th Century (1900–2000)"
+msgstr "القرن العشرون (1900–2000)"
+
+msgid "View Historical C&hronicles (AI)"
+msgstr "عرض الو&قائع التاريخية عبر العصور (ذكاء اصطناعي)"
+
+msgid "Listen to Historical Ch&ronicles (Narrator)"
+msgstr "الاستماع للوقائع ال&تاريخية (المذيع البشري)"
+
+msgid "Historical Chronicles across the ages require a free Gemini API key. Open NVDA Settings > Global Weather Models to add your Gemini API key."
+msgstr "تتطلب ميزة الوقائع المناخية والزلزالية عبر العصور إضافة مفتاح Gemini API المجاني. افتح إعدادات NVDA ثم راصد نماذج الطقس العالمية لإضافة المفتاح."
+
+msgid "Researching documented historical climate and seismic chronicles across the ages via Gemini AI, please wait..."
+msgstr "جاري استخلاص الوقائع المناخية والزلزالية الموثّقة عبر العصور عبر Gemini، يرجى الانتظار..."
+
+msgid "Unable to generate historical chronicles via Gemini: {error}"
+msgstr "تعذّر إعداد تقرير الوقائع التاريخية عبر Gemini: {error}"
+
+msgid "Searching for nearest historical weather stations..."
+msgstr "جاري البحث عن أقرب المحطات التاريخية..."
+
+msgid "No local historical station found; expanding search to neighboring regions..."
+msgstr "لم تتوفر محطة تاريخية محلية؛ جاري توسيع نطاق البحث إلى الأقاليم والدول المجاورة..."

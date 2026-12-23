@@ -468,7 +468,7 @@ class TestV20ActivityIndexesBackupUpdaterAndBuildVars(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			normalize_github_repo("not a repo")
 
-		unconf = check_github_latest_release("", CURRENT_ADDON_VERSION)
+		unconf = check_github_latest_release("OWNER/globalWeatherModels", CURRENT_ADDON_VERSION)
 		self.assertEqual(unconf.status, "unconfigured")
 
 		rel = parse_github_release_payload(

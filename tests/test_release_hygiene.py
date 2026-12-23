@@ -79,12 +79,12 @@ class TestSingleSourceVersionAndPublishingMetadata(unittest.TestCase):
 
 
 class TestPlaceholderPublishingRepo(unittest.TestCase):
-	def test_default_repo_is_placeholder_and_reported_unconfigured(self) -> None:
+	def test_default_repo_is_configured_and_placeholder_reported_unconfigured(self) -> None:
+		self.assertEqual(updater.DEFAULT_GITHUB_REPO, "drahmed-lexicon/globalWeatherModels")
 		self.assertEqual(updater.DEFAULT_GITHUB_REPO, addon_meta.ADDON_GITHUB_REPO)
-		self.assertTrue(addon_meta.is_placeholder_github_repo(updater.DEFAULT_GITHUB_REPO))
+		self.assertFalse(addon_meta.is_placeholder_github_repo(updater.DEFAULT_GITHUB_REPO))
 		self.assertTrue(addon_meta.is_placeholder_github_repo("https://github.com/OWNER/globalWeatherModels"))
-		self.assertFalse(addon_meta.is_placeholder_github_repo("someuser/globalWeatherModels"))
-		for repo in ("", updater.DEFAULT_GITHUB_REPO, "https://github.com/OWNER/globalWeatherModels"):
+		for repo in ("OWNER/globalWeatherModels", "https://github.com/OWNER/globalWeatherModels"):
 			res = updater.check_github_latest_release(repo, updater.CURRENT_ADDON_VERSION)
 			self.assertEqual(res.status, "unconfigured", repo)
 
