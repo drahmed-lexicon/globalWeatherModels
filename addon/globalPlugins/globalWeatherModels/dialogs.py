@@ -537,6 +537,7 @@ if HAS_WX:
 			on_open_sonification: Optional[Callable[[], None]] = None,
 			on_narrate_bulletin: Optional[Callable[[], None]] = None,
 			on_save_mp3: Optional[Callable[[], None]] = None,
+			on_auto_detect_location: Optional[Callable[[], None]] = None,
 		) -> None:
 			super().__init__(
 				parent,
@@ -559,6 +560,7 @@ if HAS_WX:
 			self._on_open_sonification = on_open_sonification
 			self._on_narrate_bulletin = on_narrate_bulletin
 			self._on_save_mp3 = on_save_mp3
+			self._on_auto_detect_location = on_auto_detect_location
 			self._locations: List[SavedLocation] = []
 
 			main_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -596,6 +598,7 @@ if HAS_WX:
 			loc_btn_helper = guiHelper.ButtonHelper(wx.HORIZONTAL)
 			self.add_search_btn = loc_btn_helper.addButton(self, label=_("Add by &Search..."))
 			self.add_coords_btn = loc_btn_helper.addButton(self, label=_("Add by &Coordinates..."))
+			self.auto_detect_btn = loc_btn_helper.addButton(self, label=_("Detect My &Precise Location Now"))
 			self.set_active_btn = loc_btn_helper.addButton(self, label=_("Set &Active"))
 			self.set_default_btn = loc_btn_helper.addButton(self, label=_("Set &Default"))
 			self.delete_btn = loc_btn_helper.addButton(self, label=_("De&lete"))
@@ -642,6 +645,7 @@ if HAS_WX:
 			self.loc_list.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self._on_activate_location)
 			self.add_search_btn.Bind(wx.EVT_BUTTON, self._on_add_search)
 			self.add_coords_btn.Bind(wx.EVT_BUTTON, self._on_add_coords)
+			self.auto_detect_btn.Bind(wx.EVT_BUTTON, self._on_auto_detect_clicked)
 			self.set_active_btn.Bind(wx.EVT_BUTTON, self._on_activate_location)
 			self.set_default_btn.Bind(wx.EVT_BUTTON, self._on_set_default)
 			self.delete_btn.Bind(wx.EVT_BUTTON, self._on_delete)
@@ -737,6 +741,11 @@ if HAS_WX:
 				_announce(
 					_("Active weather model set to {model}.").format(model=get_model_label(model_id))
 				)
+
+		def _on_auto_detect_clicked(self, event: wx.Event) -> None:
+			if self._on_auto_detect_location is not None:
+				self.EndModal(wx.ID_OK)
+				wx.CallAfter(self._on_auto_detect_location)
 
 		def _on_add_search(self, event: wx.Event) -> None:
 			dlg = LocationSearchDialog(self, self.client, self.store.report_language)
@@ -2387,6 +2396,26 @@ if HAS_WX:
 			)
 			self.eclipse_alerts_chk.SetValue(self._store.eclipse_alerts_enabled)
 
+			self.space_weather_alerts_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_(
+						"Enable geomagnetic space weather &storm alerts (Kp >= 5 or G2+)"
+					),
+				)
+			)
+			self.space_weather_alerts_chk.SetValue(self._store.space_weather_alerts_enabled)
+
+			self.auto_detect_startup_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_(
+						"Auto-detect my precise location on NVDA startup (opt-in)"
+					),
+				)
+			)
+			self.auto_detect_startup_chk.SetValue(self._store.auto_detect_location_on_startup)
+
 			self.test_alert_btn = alerts_group.addItem(
 				wx.Button(tab_alerts, label=_("Test &Alert Sound"))
 			)
@@ -3000,6 +3029,11 @@ if HAS_WX:
 			self.set_def_btn.Enable(has_any)
 			self.remove_loc_btn.Enable(has_any)
 
+		def _on_auto_detect_clicked(self, event: wx.Event) -> None:
+			if self._on_auto_detect_location is not None:
+				self.EndModal(wx.ID_OK)
+				wx.CallAfter(self._on_auto_detect_location)
+
 		def _on_add_search(self, event: wx.Event) -> None:
 			lang_idx = self.lang_choice.GetSelection()
 			lang_code = self._lang_choices[lang_idx][0] if 0 <= lang_idx < len(self._lang_choices) else "auto"
@@ -3490,6 +3524,8 @@ if HAS_WX:
 			)
 			self._store.alert_scope = self._alert_scope_choices[self.alert_scope_choice.GetSelection()][0]
 			self._store.eclipse_alerts_enabled = bool(self.eclipse_alerts_chk.GetValue())
+			self._store.space_weather_alerts_enabled = bool(self.space_weather_alerts_chk.GetValue())
+			self._store.auto_detect_location_on_startup = bool(self.auto_detect_startup_chk.GetValue())
 			act_indices = list(self.activity_indexes_list.GetCheckedItems())
 			self._store.activity_indexes_in_reports = [self._activity_index_choices[i][0] for i in act_indices]
 			self._store.include_activity_in_morning = bool(self.activity_in_morning_chk.GetValue())

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.3.0\n"
+"Project-Id-Version: globalWeatherModels 2.4.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2301,3 +2301,98 @@ msgstr "جاري البحث عن أقرب المحطات التاريخية..."
 
 msgid "No local historical station found; expanding search to neighboring regions..."
 msgstr "لم تتوفر محطة تاريخية محلية؛ جاري توسيع نطاق البحث إلى الأقاليم والدول المجاورة..."
+
+# --- v2.4.0 Auto Location, Airport METAR, Best Time Finder, Space Weather/Planets/Meteors, Swarms & River Floods ---
+
+msgid "Calculating lunar phase, planets, meteor showers, and space weather, please wait..."
+msgstr "جارٍ حساب طور القمر والكواكب وزخات الشهب وطقس الفضاء، يُرجى الانتظار..."
+
+msgid "Fetching live airport METAR ground-truth observation, please wait..."
+msgstr "جارٍ جلب الرصد الجوي الحي (METAR) من أقرب مطار، يُرجى الانتظار..."
+
+msgid "Analyzing upcoming hourly windows to find the best time to go out or travel, please wait..."
+msgstr "جارٍ تحليل الساعات القادمة لاقتراح أفضل وقت للخروج أو السفر، يُرجى الانتظار..."
+
+msgid "Fetching 14-day river discharge and flood forecast (GloFAS), please wait..."
+msgstr "جارٍ جلب توقعات تصريف الأنهار والفيضانات لـ 14 يومًا (GloFAS)، يُرجى الانتظار..."
+
+msgid "Detecting your precise location, please wait..."
+msgstr "جارٍ تحديد موقعك الجغرافي الدقيق، يُرجى الانتظار..."
+
+msgid "Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط Tab لمركز القيادة الموحّد، وW للطقس الحالي، وZ للرادار الاتجاهي، وJ لمؤشرات الأنشطة، وShift+L لتحديد موقعك الدقيق تلقائيًا، وShift+M للتحقق من رصد أقرب مطار METAR، وShift+B لأفضل وقت للخروج والسفر، وShift+O لراصد الأنهار والفيضانات، وShift+E لراصد الزلازل، وV للنشرة الإذاعية بالصوت البشري، وShift+V للطقس الحالي بالصوت البشري، وB للنشرة الإخبارية النصية، وF لتوقعات الأسبوع، وN لتوقعات المجموعات لـ 14 يومًا، وI لفروق التحديث والمعدل المناخي، وQ لسؤال Gemini عن الطقس، وT لمقارنة المدن والسفر، وY للرصد الفلكي والكواكب وزخات الشهب وطقس الفضاء والتاريخ الهجري والخسوف والكسوف، وU للأرشيف التاريخي والأرقام القياسية بفترة مخصصة، وA لجودة الهواء والغبار، وO للبحر والمد والجزر، وE للتنبيهات القاسية، وG للتمثيل الصوتي للمنحنيات، وD للتقرير التفصيلي، وC لمقارنة النماذج، وH للمساعدة، وF1 لدليل الاستخدام)."
+
+msgid "Detects your precise current location using Windows Location (with IP fallback) and sets it as the active location."
+msgstr "يرصد موقعك الجغرافي الدقيق عبر خدمة موقع ويندوز (مع التراجع الآمن عبر IP) ويعيّنه كمنطقة نشطة."
+
+msgid "Fetches live measured airport weather (METAR) from the nearest station and compares it with the active global weather model."
+msgstr "يجلب الرصد الفعلي المقاس من أقرب مطار (METAR) ويقارنه بتوقعات النموذج العالمي النشط."
+
+msgid "Finds the best upcoming 2 to 3 hour time windows for outdoor walking/sports and road travel over the next 24 to 48 hours."
+msgstr "يحدد أفضل نوافذ زمنية بطول 2 إلى 3 ساعات للمشي والرياضة الخارجية والسفر البري خلال الـ 24 إلى 48 ساعة القادمة."
+
+msgid "Opens the 14-day River Discharge and Flood Monitor (Open-Meteo GloFAS) for the active location."
+msgstr "يفتح راصد تصريف الأنهار ومخاطر الفيضانات لـ 14 يومًا (Open-Meteo GloFAS) للمنطقة النشطة."
+
+msgid "Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+msgstr "أوامر طبقة الطقس: Tab لمركز القيادة الموحّد القابل للبحث، W أو Space أو Enter للطقس الحالي، Z لرادار الطقس الصوتي ذي 8 جهات، J لمؤشرات القيادة والحساسية والأنشطة الخارجية، Shift+L لتحديد موقعك الدقيق تلقائيًا، Shift+M للرصد الحي لأقرب مطار METAR، Shift+B لأفضل نافذة زمنية بطول ساعتين إلى ثلاث للخروج والسفر، Shift+O لراصد تصريف الأنهار والفيضانات، Shift+E لراصد الزلازل العالمي والمحلي، V للاستماع للنشرة الإخبارية بالصوت البشري، Shift+V للطقس الحالي بالصوت البشري، P لإيقاف مؤقت أو استئناف المذيع، K لحفظ آخر نشرة صوتية، B لنص النشرة الجوية الإخبارية، F لتوقعات النماذج العالمية لأسبوع، N لتوقعات المجموعات لـ 14 يومًا، I لفروق التحديث الأخير والمعدل المناخي لـ 10 سنوات، Q لسؤال Gemini عن الطقس، T لمخطط السفر ومقارنة المدن، Y للرصد الفلكي والكواكب اللامعة وزخات الشهب وطقس الفضاء والتاريخ الهجري والخسوف والكسوف، U للأرشيف التاريخي بفترة مخصصة وفئات الأرقام القياسية الخمس بما فيها أبرد الدرجات العظمى النهارية، A لجودة الهواء والغبار، O للنشرة البحرية والأمواج والمد والجزر، E للتنبيهات القاسية وتنبيهات الخسوف، G للتمثيل الصوتي للمنحنيات، D للتقرير التفصيلي، C لمقارنة النماذج، M لتبديل النموذج، L لإدارة المناطق، السهم الأيمن أو الأيسر للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو تعطيل أصوات الطقس، X لإيقاف المذيع والصوت، H للمساعدة، F1 لفتح دليل استخدام الإضافة، Escape للإلغاء."
+
+msgid "Live Airport METAR Ground Truth - {location}"
+msgstr "الرصد الجوي الحي لأقرب مطار (METAR) - {location}"
+
+msgid "Best Time for Outdoor & Road Travel - {location}"
+msgstr "أفضل وقت للخروج والسفر البري - {location}"
+
+msgid "River Discharge & Flood Monitor (GloFAS) - {location}"
+msgstr "راصد تصريف الأنهار والفيضانات (GloFAS) - {location}"
+
+msgid "Airport METAR error: {error}"
+msgstr "خطأ في جلب رصد المطار (METAR): {error}"
+
+msgid "River flood monitor error: {error}"
+msgstr "خطأ في جلب بيانات الأنهار والفيضانات: {error}"
+
+msgid "Could not automatically detect your location: {error}"
+msgstr "تعذّر تحديد موقعك تلقائيًا: {error}"
+
+msgid "Unexpected error while detecting location: {error}"
+msgstr "حدث خطأ غير متوقع أثناء تحديد الموقع: {error}"
+
+msgid "Detect My &Precise Location Now"
+msgstr "رصد موقعي ال&دقيق الآن"
+
+msgid "Enable geomagnetic space weather &storm alerts (Kp >= 5 or G2+)"
+msgstr "تفعيل تنبيهات العواصف ال&مغناطيسية وطقس الفضاء (Kp >= 5 أو G2+)"
+
+msgid "Auto-detect my precise location on NVDA startup (opt-in)"
+msgstr "تحديث موقعي الدقيق تلقائيًا عند بدء تشغيل NVDA (اختياري)"
+
+msgid "Detect My Precise Location Now"
+msgstr "رصد موقعي الدقيق الآن"
+
+msgid "Detects your current location via Windows Location (with IP fallback) and sets it active."
+msgstr "يرصد موقعك الحالي عبر خدمة موقع ويندوز (مع التراجع الآمن عبر IP) ويعيّنه كمنطقة نشطة."
+
+msgid "Live Airport METAR Ground Truth"
+msgstr "الرصد الحي من أقرب مطار (METAR)"
+
+msgid "Compares live AviationWeather METAR from the nearest airport against the active NWP model."
+msgstr "يقارن الرصد الفعلي الحي (METAR) من أقرب مطار بتوقعات النموذج العالمي النشط."
+
+msgid "Best Time for Outdoor & Road Travel"
+msgstr "أفضل وقت للخروج والسفر البري"
+
+msgid "Finds the best 2-3 hour windows over the next 24-48h for walking, sports, and road travel."
+msgstr "يختار أفضل نافذة زمنية بطول 2–3 ساعات خلال الـ 24–48 ساعة القادمة للمشي والرياضة والسفر البري."
+
+msgid "Space Weather, Planets & Meteor Showers"
+msgstr "طقس الفضاء والكواكب وزخات الشهب"
+
+msgid "Shows NOAA SWPC Kp-Index solar storms, visible bright planets tonight, and next meteor shower."
+msgstr "يعرض مؤشر Kp والعواصف الشمسية (NOAA SWPC)، والكواكب اللامعة المرئية الليلة، وزخة الشهب القادمة."
+
+msgid "River Discharge & Flood Monitor (GloFAS)"
+msgstr "راصد تصريف الأنهار والفيضانات (GloFAS)"
+
+msgid "Monitors 14-day river discharge and flood warnings via Open-Meteo GloFAS."
+msgstr "يرصد تصريف الأنهار ومخاطر الفيضانات لـ 14 يومًا عبر Open-Meteo GloFAS."

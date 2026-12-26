@@ -1,6 +1,6 @@
 # Global Weather Models (NVDA Add-on) | راصد نماذج الطقس العالمية
 
-[![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](https://github.com/drahmed-lexicon/globalWeatherModels/releases)
+[![Version](https://img.shields.io/badge/version-2.4.0-blue.svg)](https://github.com/drahmed-lexicon/globalWeatherModels/releases)
 [![NVDA](https://img.shields.io/badge/NVDA-2024.1%E2%80%932026.1-green.svg)](https://www.nvaccess.org/)
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-orange.svg)](LICENSE)
 
@@ -18,7 +18,11 @@
 - **Broadcast Bulletins, AI Journalism & Human Voice Narrator:** TV/radio-style synoptic bulletins (surface pressure tendency, 500 hPa / 850 hPa upper air, CAPE), optional **Gemini AI** journalism and Q&A, online neural narrator voices (**Edge Neural TTS**, **Gemini TTS**, **ElevenLabs**) with **44.1/48 kHz Stereo MP3 background music** featuring Intro, Auto-Ducking, Loop, and Outro, plus MP3/WAV export.
 - **Air Quality, Dust Storms, Marine & Tides:** Dust concentration and pollen alerts, Douglas sea-state waves, sea-level tide forecasts for coastal locations, and graceful inland messaging.
 - **8-Direction Audio Radar Nowcasting:** Spatial stereo-panned rain/storm audio around your active location across 8 compass bearings (`N, NE, E, SE, S, SW, W, NW`).
-- **Astronomy & Sky Events:** Live Moon distance, perigee/apogee status, approximate Hijri dates, lunar phases, and 48-hour solar/lunar eclipse alerts.
+- **Auto Precise Location & Live Airport METAR Ground Truth:** Hybrid two-tier auto-location (**Windows Location** down to neighborhood precision + BigDataCloud reverse geocoding, with transparent **HTTPS IP** fallback) and live **AviationWeather.gov METAR** station comparison against the active global NWP model.
+- **Smart Best-Time Finder:** Scans the next 24–48 hours to recommend the optimal 2–3 hour windows (plus non-overlapping runner-up) for outdoor walking/sports and road travel.
+- **Space Weather, Bright Planets & Meteor Showers:** Live **NOAA SWPC** geomagnetic Kp-index and G/S/R storm scales (with optional `Kp >= 5 / G2+` alerts), tonight's visible bright planets (Venus, Mars, Jupiter, Saturn), and upcoming major annual meteor showers with Moon interference assessment.
+- **Seismic Swarms, PAGER & 14-Day River Flood Monitor:** Automatic detection of seismic swarms (`>= 4` earthquakes in 24h within 50 km), USGS PAGER impact levels, and 14-day **Open-Meteo GloFAS** river discharge and flood alerts.
+- **Astronomy & Sky Events:** Live Moon distance, perigee/apogee status, approximate Hijri dates, lunar phases, bright planets, meteor showers, NOAA space weather, and 48-hour solar/lunar eclipse alerts.
 - **Dual-Source Earthquake & Tsunami Monitor:** Real-time local and global events from **USGS** and **EMSC** with deduplication, compass bearing/distance, tsunami alerts, and historical archive since 1900.
 - **Historical Weather Archives (Since the 19th Century) & Chronicles:**
   - Single-day lookup and customizable extreme-record periods (including **Top 5 Coldest Daytime Highs**) merging **ERA5 (1940–yesterday)** with **NOAA GHCN-Daily** ground stations before 1940.
@@ -44,7 +48,9 @@ Press **`NVDA+W`** once to enter the command layer (plays a short ready tone), t
 | **`A` / `O`** | Air Quality & Dust / Marine Waves & Tides |
 | **`Y`** | Astronomy, Moon distance, Hijri date & Eclipses |
 | **`U`** | Historical Weather Archive (ERA5, Pre-1940 GHCN-Daily, Custom Period & Chronicles) |
-| **`Shift+E` / `E`** | Earthquake & Tsunami Monitor / Severe Weather & Eclipse Alerts |
+| **`Shift+L` / `Shift+M`** | Auto-detect precise location / Live nearest airport **METAR** verification |
+| **`Shift+B` / `Shift+O`** | **Best Time** for outdoor & travel / **River Flood Monitor** (GloFAS 14-day) |
+| **`Shift+E` / `E`** | Earthquake & Tsunami Monitor (with Swarms & PAGER) / Severe, Space & Eclipse Alerts |
 | **`J` / `T` / `Q`** | Activity Indexes / Travel Planner / Gemini AI Weather Q&A |
 | **`N` / `I` / `G`** | 14-day Ensembles / Run Diffs & Climate Normals / Audio Sonification |
 | **`M` / `L` / `←` `→` / `R`** | Cycle model / Manage locations / Switch location / Force refresh |
@@ -52,7 +58,7 @@ Press **`NVDA+W`** once to enter the command layer (plays a short ready tone), t
 
 ### Installation & Updates
 
-1. Download the latest `globalWeatherModels-2.3.0.nvda-addon` package from [GitHub Releases](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
+1. Download the latest `globalWeatherModels-2.4.0.nvda-addon` package from [GitHub Releases](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
 2. Double-click the `.nvda-addon` file (or open **NVDA Menu → Tools → Manage add-ons → Install…**) and confirm installation.
 3. Restart NVDA when prompted.
 4. Check for future updates anytime from **NVDA Settings → Global Weather Models → Backup & Updates**. Updates are verified against the release asset's SHA-256 digest before installation.
@@ -86,7 +92,11 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 - **النشرة الجوية الإخبارية، الذكاء الاصطناعي، والمذيع البشري:** نشرات سينوبتيكية بأسلوب التلفزيون والإذاعة (ميل الضغط الجوي، طبقات 500/850 هكتوباسكال، `CAPE`)، وصياغة اختيارية عبر **Gemini AI**، مع أصوات عصبية بشرية (**Edge Neural TTS**، **Gemini TTS**، **ElevenLabs**) وموسيقى خلفية مجسّمة (**44.1/48 kHz Stereo MP3**) بنظام الشارة الافتتاحية والخفض التلقائي (Auto-Ducking) والتكرار والخاتمة، مع إمكانية التصدير إلى MP3/WAV.
 - **جودة الهواء والغبار والنشرة البحرية والمد والجزر:** تتبّع العواصف الترابية وحبوب اللقاح، وحالة البحر وفق مقياس دوغلاس، وتقديرات المد والجزر للمدن الساحلية، مع رسائل مهذبة للمناطق الداخلية.
 - **رادار الطقس الاتجاهي المجسّم:** رصد الهطول والعواصف في 8 اتجاهات حول المدينة مع توجيه صوتي مجسّم بين السماعة اليمنى واليسرى.
-- **الرصد الفلكي:** المسافة الحية للقمر (الحضيض/الأوج)، التاريخ الهجري التقريبي، أطوار القمر، وتنبيهات الخسوف والكسوف خلال 48 ساعة.
+- **تحديد الموقع الدقيق تلقائيًا ورصد المطارات الفعلي (METAR):** نظام هجين من طبقتين (**خدمة موقع ويندوز** حتى مستوى الحي + تسمية عكسية عبر BigDataCloud، مع تراجع آمن وشفاف عبر **IP**)، ومقارنة حية لبيانات أقرب مطار من **AviationWeather.gov** بتوقعات النموذج العالمي النشط.
+- **مقتَرِح أفضل وقت للخروج والسفر:** يفحص الساعات الـ 24–48 القادمة ليقترح أفضل نافذة زمنية (2–3 ساعات) مع خيار بديل للمشي والرياضة الخارجية والسفر البري.
+- **طقس الفضاء والكواكب اللامعة وزخات الشهب:** متابعة العواصف المغناطيسية (`Kp` ومقاييس `G/S/R`) من **NOAA SWPC** (مع تنبيهات اختيارية عند `Kp >= 5 / G2+`)، والكواكب المرئية الليلة (الزهرة، المريخ، المشتري، زحل)، وزخة الشهب القادمة وتأثير القمر.
+- **الأسراب الزلزالية وPAGER وراصد فيضانات الأنهار:** كشف تلقائي للأسراب الزلزالية (`4` هزات فأكثر خلال 24 ساعة ضمن 50 كم)، ومستوى أثر `USGS PAGER`، وراصد تصريف الأنهار والفيضانات لـ 14 يومًا عبر **Open-Meteo GloFAS**.
+- **الرصد الفلكي:** المسافة الحية للقمر (الحضيض/الأوج)، التاريخ الهجري التقريبي، أطوار القمر، الكواكب اللامعة، زخات الشهب، طقس الفضاء، وتنبيهات الخسوف والكسوف خلال 48 ساعة.
 - **راصد الزلازل والتسونامي ثنائي المصدر:** رصد محلي وعالمي من **USGS** و**EMSC** مع إزالة التكرار، وحساب المسافة والاتجاه بالبوصلة، وتنبيهات التسونامي، والأرشيف الزلزالي منذ عام 1900.
 - **الأرشيف المناخي التاريخي (منذ القرن التاسع عشر) والوقائع عبر العصور:**
   - البحث عن يوم تاريخي محدد وتخصيص الفترة الزمنية للأرقام القياسية (بما فيها **أبرد 5 درجات عظمى نهارية**) بالدمج الهجين بين **ERA5 (من 1940)** ومحطات **NOAA GHCN-Daily** قبل 1940.
@@ -112,7 +122,9 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 | **`A` / `O`** | جودة الهواء والغبار / النشرة البحرية والأمواج والمد والجزر |
 | **`Y`** | الرصد الفلكي وبُعد القمر والتاريخ الهجري والخسوف والكسوف |
 | **`U`** | الأرشيف التاريخي (ERA5، محطات GHCN-Daily، فترة مخصصة، والوقائع عبر العصور) |
-| **`Shift+E` / `E`** | راصد الزلازل والتسونامي / التنبيهات القاسية والخسوف |
+| **`Shift+L` / `Shift+M`** | تحديد موقعي الدقيق تلقائيًا / الرصد الحي لأقرب مطار (**METAR**) |
+| **`Shift+B` / `Shift+O`** | **أفضل وقت** للخروج والسفر / **راصد تصريف الأنهار والفيضانات** (GloFAS) |
+| **`Shift+E` / `E`** | راصد الزلازل والأسراب والتسونامي / التنبيهات القاسية وطقس الفضاء والخسوف |
 | **`J` / `T` / `Q`** | مؤشرات الأنشطة / مخطط السفر / الأسئلة الذكية عبر Gemini |
 | **`N` / `I` / `G`** | توقعات المجموعات (14 يومًا) / فروق التحديث والمعدل المناخي / التمثيل الصوتي |
 | **`M` / `L` / `←` `→` / `R`** | تبديل النموذج / إدارة المناطق / التنقل بين المناطق / تحديث فوري |
@@ -120,7 +132,7 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 
 ### طريقة التثبيت والتحديث التلقائي
 
-1. حمّل أحدث ملف `globalWeatherModels-2.3.0.nvda-addon` من صفحة [إصدارات GitHub](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
+1. حمّل أحدث ملف `globalWeatherModels-2.4.0.nvda-addon` من صفحة [إصدارات GitHub](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
 2. اضغط مرتين على الملف (أو من **قائمة NVDA ← أدوات ← إدارة الإضافات ← تثبيت…**) ووافق على التثبيت.
 3. أعد تشغيل NVDA عند الطلب.
 4. يمكنك التحقق من التحديثات في أي وقت من **إعدادات NVDA ← راصد نماذج الطقس العالمية ← النسخ الاحتياطي والتحديثات**، حيث يتم التحقق من بصمة SHA-256 لحزمة التحديث تلقائيًا قبل التثبيت.

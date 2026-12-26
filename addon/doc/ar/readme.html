@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 2.2.1)</title>
+<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 2.4.0)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.7; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,19 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 2.2.1</h1>
+<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 2.4.0</h1>
 <p>
 محطة أرصادية وزلزالية ومناخية وبحرية وفلكية وإذاعية متكاملة لقارئ الشاشة <strong>NVDA</strong> تتيح رصد الطقس والزلازل عالميًا ومحليًا، وتوليد النشرات الجوية الإخبارية المفصلة وسماعها بـ <strong>الصوت البشري العصبي والذكاء الصناعي</strong> (<strong>Microsoft Edge المجاني</strong>، أو <strong>Google Gemini 3.8 TTS</strong>، أو <strong>ElevenLabs</strong>) مع <strong>طبقة الموسيقى الخلفية الاحترافية (Stereo 44.1/48 kHz)</strong>.
 </p>
+
+<h2>أبرز مميزات الإصدار الجديد 2.4.0</h2>
+<ul>
+<li><strong>تحديد الموقع الجغرافي الدقيق تلقائيًا (<kbd>NVDA+W</kbd> ثم <kbd>Shift+L</kbd>):</strong> نظام هجين يحترم الخصوصية (يُشغَّل بطلبك أو عند تفعيل خيار البدء الاختياري): يقرأ الإحداثيات الدقيقة من <strong>خدمة موقع ويندوز</strong> مع تسمية عكسية للحي والمدينة عبر BigDataCloud، ويتراجع تلقائيًا وشفافًا إلى تحديد الموقع التقريبي عبر <strong>IP (ipwho.is)</strong> عند تعذر الأولى.</li>
+<li><strong>الرصد الفعلي الحي من أقرب مطار — METAR (<kbd>NVDA+W</kbd> ثم <kbd>Shift+M</kbd>):</strong> يجلب القراءة المقاسة فعليًا الآن من أقرب محطة مطار عبر <strong>AviationWeather.gov</strong> (الحرارة، نقطة الندى، الرياح، الرؤية، الضغط، فئة الطيران VFR/IFR) ويقارنها مباشرة بدرجة الحرارة المتوقعة من النموذج العالمي النشط.</li>
+<li><strong>مقتَرِح أفضل وقت للخروج والسفر (<kbd>NVDA+W</kbd> ثم <kbd>Shift+B</kbd>):</strong> يحلل الساعات الـ 24–48 القادمة مع بيانات الغبار لاختيار أفضل نافذة زمنية (2–3 ساعات) وبديل ثانٍ غير متداخل للمشي والرياضة الخارجية، وللسفر والقيادة البرية.</li>
+<li><strong>طقس الفضاء والكواكب اللامعة وزخات الشهب (<kbd>NVDA+W</kbd> ثم <kbd>Y</kbd>):</strong> مدمج داخل التقرير الفلكي ليعرض مؤشر العواصف المغناطيسية <strong>Kp</strong> ومقاييس <strong>G/S/R</strong> الحية من <strong>NOAA SWPC</strong> (مع خيار تنبيهات خلفية عند <code>Kp &ge; 5</code> أو <code>G2+</code>)، والكواكب اللامعة المرئية الليلة (الزهرة، المريخ، المشتري، زحل)، وموعد زخة الشهب الكبرى القادمة وتأثير ضوء القمر عليها.</li>
+<li><strong>كشف الأسراب الزلزالية ومستوى PAGER وراصد الأنهار والفيضانات (<kbd>NVDA+W</kbd> ثم <kbd>Shift+O</kbd>):</strong> يكتشف تلقائيًا <strong>الأسراب الزلزالية</strong> (4 هزات فأكثر خلال 24 ساعة ضمن 50 كم) ويعرض مستوى الأثر <strong>USGS PAGER</strong>، ويضيف راصدًا جديدًا لتصريف الأنهار ومخاطر الفيضانات لـ 14 يومًا عبر <strong>Open-Meteo GloFAS</strong>.</li>
+</ul>
 
 <h2>أبرز مميزات الإصدار 2.2.1</h2>
 <ul>
@@ -222,6 +231,22 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 <tr>
 <th scope="row"><kbd>E</kbd></th>
 <td>فحص وعرض سجل <strong>التنبيهات الجوية القاسية وتنبيهات الخسوف والكسوف والزلازل</strong> فورًا.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+L</kbd></th>
+<td><strong>تحديد موقعك الدقيق تلقائيًا</strong> عبر خدمة موقع ويندوز (مع التراجع الآمن عبر IP) وتعيينه كمنطقة نشطة.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+M</kbd></th>
+<td>جلب <strong>الرصد الجوي الحي لأقرب مطار (METAR)</strong> ومقارنته بتوقعات النموذج العالمي النشط.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+B</kbd></th>
+<td>اقتراح <strong>أفضل نافذة زمنية (2–3 ساعات)</strong> للمشي والرياضة الخارجية وللسفر البري خلال الـ 24–48 ساعة القادمة.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+O</kbd></th>
+<td>فتح <strong>راصد تصريف الأنهار ومخاطر الفيضانات لـ 14 يومًا (Open-Meteo GloFAS)</strong>.</td>
 </tr>
 <tr>
 <th scope="row"><kbd>Shift+E</kbd></th>

@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Global Weather Models - NVDA Add-on User Guide (v2.2.1)</title>
+<title>Global Weather Models - NVDA Add-on User Guide (v2.4.0)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.6; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,19 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>Global Weather Models for NVDA — Version 2.2.1</h1>
+<h1>Global Weather Models for NVDA — Version 2.4.0</h1>
 <p>
 <strong>Global Weather Models</strong> is a comprehensive numerical weather prediction (NWP), dual-source earthquake monitor, directional audio radar, multi-century climate archive, marine, astronomy, and broadcast journalism workstation for <strong>NVDA</strong>—featuring a <strong>multi-provider AI &amp; neural human weather announcer</strong> (<strong>Microsoft Edge Neural TTS</strong> free, <strong>Google Gemini 3.8 TTS</strong>, or <strong>ElevenLabs</strong>) backed by a <strong>44.1/48 kHz Stereo Broadcast Music Layer</strong>.
 </p>
+
+<h2>What's New in Version 2.4.0</h2>
+<ul>
+<li><strong>Auto Precise Location Detection (<kbd>NVDA+W</kbd> then <kbd>Shift+L</kbd>):</strong> Privacy-respecting two-tier geolocation (on-demand or opt-in on startup): queries <strong>Windows Location</strong> for neighborhood-level coordinates with BigDataCloud reverse geocoding, and transparently falls back to <strong>HTTPS IP geolocation (ipwho.is)</strong> when Windows Location is disabled or times out.</li>
+<li><strong>Live Airport METAR Ground-Truth Verification (<kbd>NVDA+W</kbd> then <kbd>Shift+M</kbd>):</strong> Fetches the latest measured observation from the nearest airport via <strong>AviationWeather.gov</strong> (temperature, dew point, wind, visibility, altimeter pressure, flight category VFR/MVFR/IFR/LIFR) and compares it side-by-side against the active global NWP model.</li>
+<li><strong>Smart Best-Time Finder (<kbd>NVDA+W</kbd> then <kbd>Shift+B</kbd>):</strong> Scans the next 24–48 hours (including optional dust/air-quality data) to recommend the best 2–3 hour window plus a non-overlapping runner-up for Outdoor Walking/Sports and Road Travel/Driving.</li>
+<li><strong>Space Weather, Bright Planets &amp; Meteor Showers (<kbd>NVDA+W</kbd> then <kbd>Y</kbd>):</strong> Integrated into the Astronomy report with live <strong>NOAA SWPC</strong> Kp-index and G/S/R storm scales (plus optional background alerts for <code>Kp &ge; 5</code> / <code>G2+</code>), tonight's visible bright planets (Venus, Mars, Jupiter, Saturn), and the next major annual meteor shower with peak Moon illumination impact.</li>
+<li><strong>Seismic Swarms, USGS PAGER &amp; 14-Day River Flood Monitor (<kbd>NVDA+W</kbd> then <kbd>Shift+O</kbd>):</strong> Automatically detects <strong>seismic swarms</strong> (&ge;4 quakes within 24 hours and 50 km), surfaces <strong>USGS PAGER</strong> impact levels, and introduces a dedicated 14-day <strong>Open-Meteo GloFAS</strong> river discharge and flood monitor.</li>
+</ul>
 
 <h2>What's New in Version 2.2.1</h2>
 <ul>
@@ -220,6 +229,22 @@ Press <kbd>NVDA+W</kbd> once to activate the command layer (a short ready tone p
 <tr>
 <th scope="row"><kbd>E</kbd></th>
 <td>Scans and displays active <strong>Severe Weather, Dust, Earthquake &amp; 48-Hour Eclipse Alerts</strong>.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+L</kbd></th>
+<td><strong>Auto-detects your precise current location</strong> via Windows Location (with transparent IP fallback) and activates it.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+M</kbd></th>
+<td>Fetches <strong>live nearest airport METAR observation</strong> and compares measured weather against the active global NWP model.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+B</kbd></th>
+<td>Finds the <strong>best 2–3 hour time windows</strong> for outdoor walking/sports and road travel over the next 24–48 hours.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+O</kbd></th>
+<td>Opens the <strong>14-day River Discharge &amp; Flood Monitor (Open-Meteo GloFAS)</strong>.</td>
 </tr>
 <tr>
 <th scope="row"><kbd>Shift+E</kbd></th>

@@ -238,8 +238,36 @@ class EclipseVisibilityResult:
 
 
 @dataclass
+class PlanetVisibility:
+	"""Visibility assessment for a bright naked-eye planet (Venus, Mars, Jupiter, Saturn)."""
+
+	key: str
+	name_ar: str
+	name_en: str
+	elongation_deg: float  # signed -180..+180 (+ east/evening, - west/morning)
+	visibility_code: str  # "all_night" | "evening" | "morning" | "near_sun"
+	visibility_ar: str
+	visibility_en: str
+
+
+@dataclass
+class MeteorShowerInfo:
+	"""Next upcoming major annual meteor shower with peak date and lunar interference."""
+
+	key: str
+	name_ar: str
+	name_en: str
+	peak_date: str
+	days_until_peak: int
+	zhr: int
+	moon_illumination_at_peak_pct: float
+	moon_impact_ar: str
+	moon_impact_en: str
+
+
+@dataclass
 class AstronomyReport:
-	"""Complete astronomy, Hijri date, lunar distance, eclipses, solar daylight, and night-sky report."""
+	"""Complete astronomy, Hijri date, lunar distance, eclipses, planets, meteors, space weather, and night-sky report."""
 
 	location_name: str
 	observation_date: str
@@ -250,6 +278,9 @@ class AstronomyReport:
 	next_local_eclipse: Optional[EclipseVisibilityResult] = None
 	next_global_eclipse: Optional[EclipseVisibilityResult] = None
 	upcoming_days: List[Tuple[str, str, str, str, float]] = field(default_factory=list)
+	visible_planets: List[PlanetVisibility] = field(default_factory=list)
+	next_meteor_shower: Optional[MeteorShowerInfo] = None
+	space_weather: Optional[Any] = None
 
 
 _MOON_PHASES: Tuple[Tuple[str, str, str], ...] = (
@@ -1241,11 +1272,135 @@ def _parse_report_utc_instant(report: ForecastReport) -> datetime:
 	return datetime.now(dt_timezone.utc)
 
 
+# Simplified J2000.0 Keplerian mean orbital elements (Meeus / JPL low-precision) for bright planets:
+# (key, name_ar, name_en, a_AU, e, L0_deg, n_deg_per_day, varpi_deg)
+_PLANET_ELEMENTS: Tuple[Tuple[str, str, str, float, float, float, float, float], ...] = (
+	("venus", "الزهرة", "Venus", 0.723332, 0.006773, 181.9798, 1.60213034, 131.5637),
+	("mars", "المريخ", "Mars", 1.523679, 0.093405, 355.4330, 0.52403295, 336.0602),
+	("jupiter", "المشتري", "Jupiter", 5.202603, 0.048498, 34.3515, 0.08309121, 14.3312),
+	("saturn", "زحل", "Saturn", 9.554909, 0.055546, 50.0774, 0.03345965, 93.0572),
+)
+
+# Built-in major annual meteor showers: (key, name_ar, name_en, peak_month, peak_day, zhr)
+ANNUAL_METEOR_SHOWERS: Tuple[Tuple[str, str, str, int, int, int], ...] = (
+	("quadrantids", "زخة شهب الرباعيات (Quadrantids)", "Quadrantids", 1, 3, 120),
+	("lyrids", "زخة شهب القيثاريات (Lyrids)", "Lyrids", 4, 22, 18),
+	("eta_aquariids", "زخة شهب إيتا الدلويات (Eta Aquariids)", "Eta Aquariids", 5, 6, 50),
+	("perseids", "زخة شهب البرشاويات (Perseids)", "Perseids", 8, 12, 100),
+	("orionids", "زخة شهب الجباريات (Orionids)", "Orionids", 10, 21, 20),
+	("leonids", "زخة شهب الأسديات (Leonids)", "Leonids", 11, 17, 15),
+	("geminids", "زخة شهب التوأميات (Geminids)", "Geminids", 12, 14, 120),
+)
+
+
+def _heliocentric_xy(a: float, e: float, l0_deg: float, n_deg: float, varpi_deg: float, d_j2000: float) -> Tuple[float, float]:
+	mean_lon = (l0_deg + n_deg * d_j2000) % 360.0
+	m_rad = math.radians((mean_lon - varpi_deg) % 360.0)
+	# 2nd-order equation of center
+	nu = m_rad + (2.0 * e - 0.25 * (e ** 3)) * math.sin(m_rad) + 1.25 * (e ** 2) * math.sin(2.0 * m_rad)
+	r = a * (1.0 - e * e) / (1.0 + e * math.cos(nu))
+	lon_rad = nu + math.radians(varpi_deg)
+	return r * math.cos(lon_rad), r * math.sin(lon_rad)
+
+
+def compute_visible_planets(
+	dt_utc: Optional[datetime] = None,
+	latitude: float = 0.0,
+	longitude: float = 0.0,
+) -> List[PlanetVisibility]:
+	"""Computes tonight's visibility (evening/morning/all-night/near-sun) for Venus, Mars, Jupiter, Saturn."""
+	instant = dt_utc or datetime.now(dt_timezone.utc)
+	jd = datetime_to_julian_day(instant)
+	d = jd - 2451545.0
+	# Earth heliocentric position (J2000)
+	ex, ey = _heliocentric_xy(1.000001, 0.016709, 100.4664, 0.98560910, 102.9373, d)
+	sun_lon = math.degrees(math.atan2(-ey, -ex)) % 360.0
+
+	results: List[PlanetVisibility] = []
+	for key, name_ar, name_en, a, e, l0, n_deg, varpi in _PLANET_ELEMENTS:
+		px, py = _heliocentric_xy(a, e, l0, n_deg, varpi, d)
+		geo_lon = math.degrees(math.atan2(py - ey, px - ex)) % 360.0
+		# Signed elongation: positive = east of Sun (evening sky), negative = west of Sun (morning sky)
+		elong = ((geo_lon - sun_lon + 180.0) % 360.0) - 180.0
+		abs_el = abs(elong)
+		if abs_el < 15.0:
+			code = "near_sun"
+			vis_ar = "قريب من الشمس (غير مرئي حاليًا)"
+			vis_en = "Near the Sun (not currently visible)"
+		elif abs_el >= 135.0:
+			code = "all_night"
+			vis_ar = "مرئي معظم الليل (قرب التقابل — ممتاز للرصد)"
+			vis_en = "Visible most of the night (near opposition — prime viewing)"
+		elif elong > 0.0:
+			code = "evening"
+			vis_ar = f"مرئي مساءً بعد الغروب في الأفق الغربي (استطالة {abs_el:.0f}° شرق الشمس)"
+			vis_en = f"Visible in the evening after sunset in the western sky ({abs_el:.0f}° east of Sun)"
+		else:
+			code = "morning"
+			vis_ar = f"مرئي فجرًا قبل الشروق في الأفق الشرقي (استطالة {abs_el:.0f}° غرب الشمس)"
+			vis_en = f"Visible before dawn in the eastern sky ({abs_el:.0f}° west of Sun)"
+
+		results.append(
+			PlanetVisibility(
+				key=key,
+				name_ar=name_ar,
+				name_en=name_en,
+				elongation_deg=round(elong, 1),
+				visibility_code=code,
+				visibility_ar=vis_ar,
+				visibility_en=vis_en,
+			)
+		)
+	return results
+
+
+def find_next_meteor_shower(after_date: Optional[dt_date] = None) -> MeteorShowerInfo:
+	"""Returns the next upcoming major annual meteor shower with peak date and lunar illumination impact."""
+	ref = after_date or datetime.now(dt_timezone.utc).date()
+	best_cand: Optional[Tuple[int, dt_date, Tuple[str, str, str, int, int, int]]] = None
+	for item in ANNUAL_METEOR_SHOWERS:
+		_k, _ar, _en, mo, dy, _zhr = item
+		for yr in (ref.year, ref.year + 1):
+			cand_dt = dt_date(yr, mo, dy)
+			delta = (cand_dt - ref).days
+			if delta >= 0:
+				if best_cand is None or delta < best_cand[0]:
+					best_cand = (delta, cand_dt, item)
+				break
+	assert best_cand is not None
+	days_left, peak_dt, (key, name_ar, name_en, _mo, _dy, zhr) = best_cand
+	peak_instant = datetime(peak_dt.year, peak_dt.month, peak_dt.day, 23, 0, tzinfo=dt_timezone.utc)
+	moon_at_peak = compute_moon_ephemeris(peak_instant)
+	ill = moon_at_peak.illumination_pct
+	if ill <= 25.0:
+		imp_ar = f"ممتازة للرصد (إضاءة القمر {ill:.0f}% فقط — سماء مظلمة)"
+		imp_en = f"Excellent viewing ({ill:.0f}% Moon illumination — dark skies)"
+	elif ill <= 60.0:
+		imp_ar = f"متوسطة (إضاءة القمر {ill:.0f}% قد تحجب الشهب الخافتة)"
+		imp_en = f"Moderate viewing ({ill:.0f}% Moon illumination may wash out fainter meteors)"
+	else:
+		imp_ar = f"متأثرة بضوء القمر الساطع (إضاءة القمر {ill:.0f}% — تُرى الشهب اللامعة فقط)"
+		imp_en = f"Affected by bright moonlight ({ill:.0f}% Moon illumination — brightest meteors only)"
+
+	return MeteorShowerInfo(
+		key=key,
+		name_ar=name_ar,
+		name_en=name_en,
+		peak_date=peak_dt.isoformat(),
+		days_until_peak=days_left,
+		zhr=zhr,
+		moon_illumination_at_peak_pct=ill,
+		moon_impact_ar=imp_ar,
+		moon_impact_en=imp_en,
+	)
+
+
 def build_astronomy_report(
 	report: ForecastReport,
 	reference_utc: Optional[datetime] = None,
+	space_weather: Optional[Any] = None,
 ) -> AstronomyReport:
-	"""Builds the complete `AstronomyReport` (including Hijri date, lunar distance, and upcoming eclipses)."""
+	"""Builds the complete `AstronomyReport` (including Hijri date, lunar distance, eclipses, planets, meteors, space weather)."""
 	dt_utc = reference_utc or _parse_report_utc_instant(report)
 	local_dt = extract_report_local_date(report)
 	hijri = gregorian_to_hijri(local_dt)
@@ -1265,6 +1420,8 @@ def build_astronomy_report(
 		timezone_name=report.timezone,
 		utc_offset_seconds=report.utc_offset_seconds,
 	)
+	planets = compute_visible_planets(dt_utc=dt_utc, latitude=report.latitude, longitude=report.longitude)
+	meteor_shower = find_next_meteor_shower(after_date=local_dt)
 
 	upcoming: List[Tuple[str, str, str, str, float]] = []
 	for dp in report.daily[:7]:
@@ -1296,6 +1453,9 @@ def build_astronomy_report(
 		next_local_eclipse=next_local_ec,
 		next_global_eclipse=next_global_ec,
 		upcoming_days=upcoming,
+		visible_planets=planets,
+		next_meteor_shower=meteor_shower,
+		space_weather=space_weather,
 	)
 
 
@@ -1393,6 +1553,24 @@ def format_astronomy_report_text(
 			lines.append("* أقرب ظاهرة خسوف أو كسوف عالميًا:")
 			for ln in _format_eclipse_lines(astro.next_global_eclipse, "ar"):
 				lines.append(f"  - {ln}")
+		if astro.space_weather is not None:
+			try:
+				from .space_weather import format_space_weather_lines
+				lines.append("")
+				lines.append("--- طقس الفضاء والعواصف الشمسية (NOAA SWPC) ---")
+				lines.extend(format_space_weather_lines(astro.space_weather, "ar"))
+			except Exception:
+				pass
+		if astro.visible_planets:
+			lines.append("")
+			lines.append("--- الكواكب اللامعة المرئية الليلة ---")
+			for pl in astro.visible_planets:
+				lines.append(f"* {pl.name_ar}: {pl.visibility_ar}")
+		if astro.next_meteor_shower is not None:
+			ms = astro.next_meteor_shower
+			lines.append("")
+			lines.append("--- أقرب زخة شهب سنوية قادمة ---")
+			lines.append(f"* {ms.name_ar}: الذروة بتاريخ {ms.peak_date} (بعد {ms.days_until_peak} يومًا، ~{ms.zhr} شهاب/ساعة) — {ms.moon_impact_ar}")
 		return "\n".join(lines).strip()
 
 	lines_en = [
@@ -1432,6 +1610,24 @@ def format_astronomy_report_text(
 		lines_en.append("* Next Eclipse Globally:")
 		for ln in _format_eclipse_lines(astro.next_global_eclipse, "en"):
 			lines_en.append(f"  - {ln}")
+	if astro.space_weather is not None:
+		try:
+			from .space_weather import format_space_weather_lines
+			lines_en.append("")
+			lines_en.append("--- Space Weather & Solar Storms (NOAA SWPC) ---")
+			lines_en.extend(format_space_weather_lines(astro.space_weather, "en"))
+		except Exception:
+			pass
+	if astro.visible_planets:
+		lines_en.append("")
+		lines_en.append("--- Bright Planets Visibility Tonight ---")
+		for pl in astro.visible_planets:
+			lines_en.append(f"* {pl.name_en}: {pl.visibility_en}")
+	if astro.next_meteor_shower is not None:
+		ms = astro.next_meteor_shower
+		lines_en.append("")
+		lines_en.append("--- Next Major Annual Meteor Shower ---")
+		lines_en.append(f"* {ms.name_en}: Peak {ms.peak_date} (in {ms.days_until_peak} days, ZHR ~{ms.zhr}/hr) — {ms.moon_impact_en}")
 	return "\n".join(lines_en).strip()
 
 
@@ -1559,6 +1755,41 @@ def format_astronomy_report_html(
 			f"<td>{e(ph_lbl)}</td><td>{ill:.1f}%</td></tr>"
 		)
 
+	extra_sec_html = ""
+	if astro.space_weather is not None:
+		try:
+			from .space_weather import format_space_weather_lines
+			sw_lines = format_space_weather_lines(astro.space_weather, lang)
+			h_sw = "طقس الفضاء والعواصف الشمسية (NOAA SWPC)" if lang == "ar" else "Space Weather & Solar Storms (NOAA SWPC)"
+			extra_sec_html += f"<h2>{e(h_sw)}</h2>{_ul(sw_lines)}"
+		except Exception:
+			pass
+
+	if astro.visible_planets:
+		h_pl = "الكواكب اللامعة المرئية الليلة" if lang == "ar" else "Bright Planets Visibility Tonight"
+		pl_items = [
+			f"{pl.name_ar}: {pl.visibility_ar}" if lang == "ar" else f"{pl.name_en}: {pl.visibility_en}"
+			for pl in astro.visible_planets
+		]
+		extra_sec_html += f"<h2>{e(h_pl)}</h2>{_ul(pl_items)}"
+
+	if astro.next_meteor_shower is not None:
+		ms = astro.next_meteor_shower
+		h_ms = "أقرب زخة شهب سنوية قادمة" if lang == "ar" else "Next Major Annual Meteor Shower"
+		if lang == "ar":
+			ms_items = [
+				f"الزخة القادمة: {ms.name_ar}",
+				f"تاريخ الذروة: {ms.peak_date} (بعد {ms.days_until_peak} يومًا، معدل تقريبى حتى {ms.zhr} شهابًا/ساعة)",
+				f"تأثير إضاءة القمر: {ms.moon_impact_ar}",
+			]
+		else:
+			ms_items = [
+				f"Upcoming Shower: {ms.name_en}",
+				f"Peak Date: {ms.peak_date} (in {ms.days_until_peak} days, ZHR ~{ms.zhr}/hr)",
+				f"Moonlight Impact: {ms.moon_impact_en}",
+			]
+		extra_sec_html += f"<h2>{e(h_ms)}</h2>{_ul(ms_items)}"
+
 	return (
 		f"<!DOCTYPE html><html lang=\"{lang}\" dir=\"{direction}\"><head><meta charset=\"utf-8\">"
 		f"<title>{e(title)}</title></head><body>"
@@ -1566,6 +1797,7 @@ def format_astronomy_report_html(
 		f"{_build_copy_script_and_button(plain, tr)}"
 		f"<h2>{e(h_hijri)}</h2>{_ul(hijri_items)}"
 		f"<h2>{e(h_moon)}</h2>{_ul(moon_items)}"
+		f"{extra_sec_html}"
 		f"<h2>{e(h_ec)}</h2>{''.join(ec_parts)}"
 		f"<h2>{e(h_sun)}</h2>{_ul(sun_items)}"
 		f"<h2>{e(h_sky)}</h2>{_ul(sky_items)}"

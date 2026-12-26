@@ -76,6 +76,7 @@ class EarthquakeEvent:
 	time_utc: datetime
 	time_iso: str
 	tsunami: bool = False
+	pager_alert: str = ""  # USGS PAGER: "green" | "yellow" | "orange" | "red" | ""
 	mmi: Optional[float] = None
 	felt: Optional[int] = None
 	url: str = ""
@@ -83,6 +84,21 @@ class EarthquakeEvent:
 	bearing_deg: Optional[float] = None
 	direction_ar: str = ""
 	direction_en: str = ""
+
+
+@dataclass
+class SeismicSwarm:
+	"""Cluster of >=4 earthquakes within 24 hours and <=50 km indicating notable swarm activity."""
+
+	count: int
+	max_magnitude: float
+	center_lat: float
+	center_lon: float
+	radius_km: float
+	window_hours: float
+	place_label: str
+	latest_time_iso: str
+	event_ids: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -272,6 +288,7 @@ def parse_usgs_geojson(
 			time_utc=dt_utc,
 			time_iso=dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
 			tsunami=bool(_to_int(props.get("tsunami")) or 0),
+			pager_alert=str(props.get("alert") or "").strip().lower(),
 			mmi=_to_float(props.get("mmi")),
 			felt=_to_int(props.get("felt")),
 			url=str(props.get("url") or ""),
@@ -366,6 +383,7 @@ def _copy_event(ev: EarthquakeEvent) -> EarthquakeEvent:
 		time_utc=ev.time_utc,
 		time_iso=ev.time_iso,
 		tsunami=ev.tsunami,
+		pager_alert=ev.pager_alert,
 		mmi=ev.mmi,
 		felt=ev.felt,
 		url=ev.url,
@@ -983,6 +1001,70 @@ def format_earthquake_spoken_summary(
 	return f"Detected {len(events)} earthquakes. Highlight: {_describe_event_sentence(lead_en, 'en')}{tsunami_en}"
 
 
+def describe_pager_alert(level: str, lang: str = "ar") -> str:
+	lvl = (level or "").strip().lower()
+	mapping = {
+		"green": ("أخضر (تأثير محدود)", "Green (Low impact)"),
+		"yellow": ("أصفر (تأثير محلي محتمل)", "Yellow (Localized impact)"),
+		"orange": ("برتقالي (تأثير متوسط إلى كبير)", "Orange (Significant impact)"),
+		"red": ("أحمر (تأثير واسع وخطير)", "Red (Severe/widespread impact)"),
+	}
+	pair = mapping.get(lvl)
+	if pair is None:
+		return ""
+	return pair[0] if lang == "ar" else pair[1]
+
+
+def detect_seismic_swarms(
+	events: Sequence[EarthquakeEvent],
+	min_count: int = 4,
+	window_hours: float = 24.0,
+	max_radius_km: float = 50.0,
+) -> List[SeismicSwarm]:
+	"""Detects clusters where `>= min_count` earthquakes occur within `window_hours` and `<= max_radius_km`."""
+	if len(events) < max(2, int(min_count)):
+		return []
+	ordered = sorted(events, key=lambda e: e.time_utc, reverse=True)
+	used_ids: set[str] = set()
+	swarms: List[SeismicSwarm] = []
+	win_sec = float(window_hours) * 3600.0
+	rad = float(max_radius_km)
+
+	for anchor in ordered:
+		if anchor.event_id in used_ids:
+			continue
+		cluster: List[EarthquakeEvent] = []
+		anchor_ts = _utc_to_epoch_seconds(anchor.time_utc)
+		for cand in ordered:
+			if cand.event_id in used_ids:
+				continue
+			dt_sec = abs(anchor_ts - _utc_to_epoch_seconds(cand.time_utc))
+			if dt_sec > win_sec:
+				continue
+			if haversine_km(anchor.latitude, anchor.longitude, cand.latitude, cand.longitude) <= rad:
+				cluster.append(cand)
+		if len(cluster) >= int(min_count):
+			for ev in cluster:
+				used_ids.add(ev.event_id)
+			max_ev = max(cluster, key=lambda e: e.magnitude)
+			avg_lat = sum(e.latitude for e in cluster) / len(cluster)
+			avg_lon = sum(e.longitude for e in cluster) / len(cluster)
+			swarms.append(
+				SeismicSwarm(
+					count=len(cluster),
+					max_magnitude=max_ev.magnitude,
+					center_lat=round(avg_lat, 3),
+					center_lon=round(avg_lon, 3),
+					radius_km=rad,
+					window_hours=float(window_hours),
+					place_label=max_ev.place,
+					latest_time_iso=cluster[0].time_iso,
+					event_ids=[e.event_id for e in cluster],
+				)
+			)
+	return swarms
+
+
 def format_earthquake_text(
 	report: EarthquakeReport,
 	lang_preference: str = "auto",
@@ -990,6 +1072,18 @@ def format_earthquake_text(
 	_tr, lang = get_translator(lang_preference)
 	title = _mode_title(report.mode, report.location_name, report.radius_km, lang)
 	lines: List[str] = [f"=== {title} ===", format_earthquake_spoken_summary(report, lang_preference), ""]
+	swarms = detect_seismic_swarms(report.events) if report.mode.startswith("nearby") else []
+	for sw in swarms:
+		if lang == "ar":
+			lines.append(
+				f"تنبيه نشاط سرب زلزالي ملحوظ: رُصدت {sw.count} هزات خلال {int(sw.window_hours)} ساعة ضمن نطاق {int(sw.radius_km)} كم قرب {sw.place_label} (أقواها M{sw.max_magnitude:.1f})."
+			)
+		else:
+			lines.append(
+				f"Notable Seismic Swarm Activity: {sw.count} earthquakes detected within {int(sw.window_hours)}h and {int(sw.radius_km)} km near {sw.place_label} (max M{sw.max_magnitude:.1f})."
+			)
+	if swarms:
+		lines.append("")
 	if report.source_notes:
 		lines.append(("ملاحظة المصادر: " if lang == "ar" else "Source note: ") + "; ".join(report.source_notes))
 		lines.append("")
@@ -1003,9 +1097,11 @@ def format_earthquake_text(
 		)
 		depth_txt = f"{ev.depth_km:.1f} {'كم' if lang == 'ar' else 'km'}" if ev.depth_km is not None else ("غير متاح" if lang == "ar" else "N/A")
 		ts_flag = (" [تحذير تسونامي]" if lang == "ar" else " [TSUNAMI]") if ev.tsunami else ""
+		pager_lbl = describe_pager_alert(ev.pager_alert, lang)
+		pager_flag = f" [PAGER: {pager_lbl}]" if pager_lbl else ""
 		lines.append(
 			f"* M{ev.magnitude:.1f} ({ev.mag_type}) — {ev.place}{dist_txt} | "
-			f"{'العمق' if lang == 'ar' else 'Depth'}: {depth_txt} | {t_str} | {ev.source}{ts_flag}"
+			f"{'العمق' if lang == 'ar' else 'Depth'}: {depth_txt} | {t_str} | {ev.source}{ts_flag}{pager_flag}"
 		)
 	return "\n".join(lines).strip()
 
@@ -1046,6 +1142,18 @@ def format_earthquake_html(
 			parts.append(f"<li><strong>{e(_describe_event_sentence(tev, lang))}</strong></li>")
 		parts.append("</ul>")
 
+	swarms = detect_seismic_swarms(report.events) if report.mode.startswith("nearby") else []
+	if swarms:
+		sw_head = "تنبيه نشاط سرب زلزالي ملحوظ" if lang == "ar" else "Notable Seismic Swarm Activity"
+		parts.append(f"<h2 role=\"alert\">{e(sw_head)}</h2><ul>")
+		for sw in swarms:
+			if lang == "ar":
+				sw_txt = f"رُصدت {sw.count} هزات خلال {int(sw.window_hours)} ساعة ضمن نطاق {int(sw.radius_km)} كم قرب {sw.place_label} (أقواها M{sw.max_magnitude:.1f})."
+			else:
+				sw_txt = f"{sw.count} earthquakes clustered within {int(sw.window_hours)}h and {int(sw.radius_km)} km near {sw.place_label} (max M{sw.max_magnitude:.1f})."
+			parts.append(f"<li><strong>{e(sw_txt)}</strong></li>")
+		parts.append("</ul>")
+
 	rows: List[str] = []
 	for ev in report.events:
 		t_str = _format_event_display_time(ev.time_utc, report.utc_offset_seconds)
@@ -1063,6 +1171,9 @@ def format_earthquake_html(
 		extra_items: List[str] = []
 		if ev.tsunami:
 			extra_items.append("تحذير تسونامي" if lang == "ar" else "Tsunami Flag")
+		pager_lbl = describe_pager_alert(ev.pager_alert, lang)
+		if pager_lbl:
+			extra_items.append(f"PAGER: {pager_lbl}")
 		if ev.mmi is not None:
 			extra_items.append(f"MMI {ev.mmi:.1f}")
 		if ev.felt is not None and ev.felt > 0:

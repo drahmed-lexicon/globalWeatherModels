@@ -20,6 +20,7 @@ from .earthquakes import (
 	initial_bearing_deg,
 )
 from .sound_manager import WeatherSoundManager
+from .space_weather import SpaceWeatherClient
 from .weather_data import (
 	AirQualityReport,
 	ForecastReport,
@@ -400,6 +401,32 @@ def evaluate_earthquake_alerts(
 				)
 			)
 
+	if include_nearby:
+		try:
+			from .earthquakes import detect_seismic_swarms
+			for sw in detect_seismic_swarms(nearby_events):
+				out.append(
+					SevereWeatherAlert(
+						location_id=location_id,
+						location_name=location_name,
+						kind=f"earthquake_swarm_{sw.center_lat:.1f}_{sw.center_lon:.1f}",
+						severity_score=sw.max_magnitude * 14.0 + sw.count * 2.0,
+						peak_time=sw.latest_time_iso,
+						title_ar=f"نشاط سرب زلزالي ملحوظ ({sw.count} هزات خلال 24 ساعة)",
+						title_en=f"Notable Seismic Swarm Activity ({sw.count} quakes in 24h)",
+						detail_ar=(
+							f"رُصد نشاط سرب زلزالي مكوّن من {sw.count} هزات خلال {int(sw.window_hours)} ساعة "
+							f"ضمن نطاق {int(sw.radius_km)} كم قرب {sw.place_label} (أقواها M{sw.max_magnitude:.1f})."
+						),
+						detail_en=(
+							f"Seismic swarm of {sw.count} earthquakes detected within {int(sw.window_hours)}h "
+							f"and {int(sw.radius_km)} km near {sw.place_label} (max M{sw.max_magnitude:.1f})."
+						),
+					)
+				)
+		except Exception:
+			pass
+
 	if include_global_tsunami:
 		for ev in global_events:
 			if ev.event_id in seen_ids:
@@ -437,6 +464,30 @@ def evaluate_earthquake_alerts(
 			)
 
 	return out
+
+
+def evaluate_space_weather_alerts(
+	sw_report: Any,
+) -> List[SevereWeatherAlert]:
+	"""Emits a geomagnetic storm alert when NOAA SWPC reports Kp >= 5 or G2+."""
+	if sw_report is None or not getattr(sw_report, "is_alert_worthy", False):
+		return []
+	kp_val = getattr(sw_report, "kp_index", None)
+	g_scale = int(getattr(sw_report, "g_scale", 0) or 0)
+	kp_s = f"{kp_val:.1f}" if kp_val is not None else "-"
+	return [
+		SevereWeatherAlert(
+			location_id="space",
+			location_name="Earth / NOAA SWPC",
+			kind=f"space_weather_g{g_scale}",
+			severity_score=max(float(kp_val or 5.0) * 10.0, float(g_scale * 20.0)),
+			peak_time=str(getattr(sw_report, "kp_time_utc", "") or ""),
+			title_ar=f"تنبيه طقس الفضاء: {getattr(sw_report, 'status_ar', 'عاصفة جيومغناطيسية')}",
+			title_en=f"Space Weather Alert: {getattr(sw_report, 'status_en', 'Geomagnetic Storm')}",
+			detail_ar=f"رصدت NOAA SWPC نشاطًا جيومغناطيسيًا مرتفعًا (Kp={kp_s}، مقياس G{g_scale}).",
+			detail_en=f"NOAA SWPC detected elevated geomagnetic storm activity (Kp={kp_s}, scale G{g_scale}).",
+		)
+	]
 
 
 def evaluate_eclipse_alerts(
@@ -643,6 +694,7 @@ class SevereWeatherAlertMonitor:
 		deduplicator: Optional[AlertDeduplicator] = None,
 		initial_delay_seconds: float = DEFAULT_INITIAL_DELAY_SECONDS,
 		earthquake_client: Optional[EarthquakeClient] = None,
+		space_weather_client: Optional[SpaceWeatherClient] = None,
 	) -> None:
 		self.store = store
 		self.client = client
@@ -651,6 +703,7 @@ class SevereWeatherAlertMonitor:
 		self.deduplicator = deduplicator or AlertDeduplicator()
 		self._initial_delay = float(initial_delay_seconds)
 		self.earthquake_client = earthquake_client or EarthquakeClient()
+		self.space_weather_client = space_weather_client or SpaceWeatherClient()
 
 		self._stop_event = threading.Event()
 		self._wake_event = threading.Event()
@@ -823,6 +876,17 @@ class SevereWeatherAlertMonitor:
 					pass
 
 			found.extend(loc_alerts)
+
+		if (
+			not self._stop_event.is_set()
+			and getattr(self.store, "space_weather_alerts_enabled", False)
+			and targets
+		):
+			try:
+				sw_report = self.space_weather_client.fetch_space_weather(force_refresh=force_refresh)
+				found.extend(evaluate_space_weather_alerts(sw_report))
+			except Exception:
+				pass
 
 		with self._lock:
 			self._latest_active_alerts = list(found)

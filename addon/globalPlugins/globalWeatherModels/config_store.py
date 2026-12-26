@@ -94,6 +94,8 @@ CONF_SPEC: Dict[str, str] = {
 	"earthquakeNearbyAlertsEnabled": "boolean(default=True)",
 	"earthquakeMinAlertMag": 'string(default="3.5")',
 	"earthquakeGlobalAlertsEnabled": "boolean(default=True)",
+	"autoDetectLocationOnStartup": "boolean(default=False)",
+	"spaceWeatherAlertsEnabled": "boolean(default=False)",
 	"reportLanguage": 'option("auto", "ar", "en", default="auto")',
 	"activeLocationId": 'string(default="")',
 }
@@ -162,6 +164,8 @@ DEFAULTS: Dict[str, Any] = {
 	"earthquakeNearbyAlertsEnabled": True,
 	"earthquakeMinAlertMag": "3.5",
 	"earthquakeGlobalAlertsEnabled": True,
+	"autoDetectLocationOnStartup": False,
+	"spaceWeatherAlertsEnabled": False,
 	"reportLanguage": "auto",
 	"activeLocationId": "",
 }
@@ -1227,6 +1231,22 @@ class ConfigStore:
 			self._ensure_active_and_default_consistency()
 			self._save_locations()
 			return SavedLocation.from_dict(new_loc.to_dict())
+
+	@property
+	def auto_detect_location_on_startup(self) -> bool:
+		return bool(self.get("autoDetectLocationOnStartup"))
+
+	@auto_detect_location_on_startup.setter
+	def auto_detect_location_on_startup(self, value: bool) -> None:
+		self.set("autoDetectLocationOnStartup", bool(value))
+
+	@property
+	def space_weather_alerts_enabled(self) -> bool:
+		return bool(self.get("spaceWeatherAlertsEnabled"))
+
+	@space_weather_alerts_enabled.setter
+	def space_weather_alerts_enabled(self, value: bool) -> None:
+		self.set("spaceWeatherAlertsEnabled", bool(value))
 
 	def set_default_location(self, location_id: str) -> Optional[SavedLocation]:
 		with self._lock:

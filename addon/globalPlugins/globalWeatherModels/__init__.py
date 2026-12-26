@@ -84,6 +84,36 @@ from .astronomy import (
 	format_astronomy_report_html,
 	format_astronomy_report_text,
 )
+from .auto_location import (
+	AutoLocationError,
+	DetectedLocation,
+	detect_current_location,
+	format_detected_location_announcement,
+)
+from .best_time_finder import (
+	BestTimeReport,
+	find_best_time_windows,
+	format_best_time_html,
+	format_best_time_spoken,
+	format_best_time_text,
+)
+from .flood_monitor import (
+	FloodApiError,
+	FloodMonitorClient,
+	FloodMonitorReport,
+	format_flood_html,
+	format_flood_spoken,
+	format_flood_text,
+)
+from .metar_client import (
+	MetarApiError,
+	MetarClient,
+	MetarComparisonReport,
+	format_metar_html,
+	format_metar_spoken_summary,
+	format_metar_text,
+)
+from .space_weather import SpaceWeatherClient, SpaceWeatherReport
 from .bulletin_generator import generate_bulletin_html, generate_bulletin_text
 from .climate_normals import (
 	ClimateAnomalyReport,
@@ -247,6 +277,14 @@ _LAYER_KEY_MAP: Dict[str, str] = {
 	"shift+ث": "earthquake_monitor",
 	"\u064f": "earthquake_monitor",
 	"shift+\u064f": "earthquake_monitor",
+	"shift+l": "auto_detect_location",
+	"shift+م": "auto_detect_location",
+	"shift+m": "metar_airport",
+	"shift+ة": "metar_airport",
+	"shift+b": "best_time_finder",
+	"shift+لا": "best_time_finder",
+	"shift+o": "flood_monitor",
+	"shift+خ": "flood_monitor",
 	"g": "sonification",
 	"ل": "sonification",
 	"لأ": "sonification",
@@ -386,6 +424,14 @@ def resolve_layer_action(gesture: Any) -> str:
 				return "narrate_current"
 			if has_shift_mod and vk_code == 0x45:
 				return "earthquake_monitor"
+			if has_shift_mod and vk_code == 0x4C:
+				return "auto_detect_location"
+			if has_shift_mod and vk_code == 0x4D:
+				return "metar_airport"
+			if has_shift_mod and vk_code == 0x42:
+				return "best_time_finder"
+			if has_shift_mod and vk_code == 0x4F:
+				return "flood_monitor"
 			if not has_shift_mod and vk_code in _LAYER_VK_MAP:
 				return _LAYER_VK_MAP[vk_code]
 
@@ -445,12 +491,16 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self.extreme_records_cache = ExtremeRecordsCache(storage_dir=self.store.storage_dir)
 		self.ghcn_client = GhcnDailyClient(storage_dir=self.store.storage_dir)
 		self.earthquake_client = EarthquakeClient()
+		self.metar_client = MetarClient()
+		self.space_weather_client = SpaceWeatherClient()
+		self.flood_client = FloodMonitorClient()
 		self.alert_monitor = SevereWeatherAlertMonitor(
 			store=self.store,
 			client=self.client,
 			sound_manager=self.sound_manager,
 			on_alert_callback=self._on_background_severe_alerts,
 			earthquake_client=self.earthquake_client,
+			space_weather_client=self.space_weather_client,
 		)
 		self.morning_briefing = MorningBriefingManager(
 			store=self.store,
@@ -467,6 +517,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self._hub_dlg: Optional[WeatherCommandHubDialog] = None
 		self._update_dlg: Optional[UpdateAvailableDialog] = None
 		self._startup_update_timer: Optional[threading.Timer] = None
+		self._startup_location_timer: Optional[threading.Timer] = None
 		self._tools_menu: Optional[wx.Menu] = None
 		self._menu_item: Optional[wx.MenuItem] = None
 		self._hub_menu_item: Optional[wx.MenuItem] = None
@@ -495,6 +546,8 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			self.alert_monitor.start()
 			self.morning_briefing.start_if_eligible()
 			self._schedule_startup_update_check()
+			if self.store.auto_detect_location_on_startup:
+				self._schedule_startup_auto_location()
 
 		if wx is not None:
 			wx.CallAfter(self._register_tools_menu_item)
@@ -528,14 +581,32 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			self._menu_item = None
 			self._hub_menu_item = None
 
-	def terminate(self) -> None:
-		self._deactivate_layer(play_tone=False)
-		if self._startup_update_timer is not None:
+	def _schedule_startup_auto_location(self, delay_seconds: float = 12.0) -> None:
+		"""Opt-in background auto-location refresh on NVDA startup (disabled by default)."""
+		if not self.store.auto_detect_location_on_startup:
+			return
+
+		def _fire() -> None:
 			try:
-				self._startup_update_timer.cancel()
+				self._auto_detect_current_location(silent=True)
 			except Exception:
 				pass
-			self._startup_update_timer = None
+
+		timer = threading.Timer(max(1.0, float(delay_seconds)), _fire)
+		timer.daemon = True
+		self._startup_location_timer = timer
+		timer.start()
+
+	def terminate(self) -> None:
+		self._deactivate_layer(play_tone=False)
+		for timer_attr in ("_startup_update_timer", "_startup_location_timer"):
+			t_obj = getattr(self, timer_attr, None)
+			if t_obj is not None:
+				try:
+					t_obj.cancel()
+				except Exception:
+					pass
+				setattr(self, timer_attr, None)
 		self.morning_briefing.stop()
 		self.alert_monitor.stop()
 		self.voice_narrator.terminate()
@@ -634,6 +705,10 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"marine_weather": self.script_showMarineWeather,
 			"severe_alerts": self.script_checkSevereAlerts,
 			"earthquake_monitor": self.script_openEarthquakeMonitor,
+			"auto_detect_location": self.script_autoDetectLocation,
+			"metar_airport": self.script_showAirportMetar,
+			"best_time_finder": self.script_showBestTimeWindows,
+			"flood_monitor": self.script_showRiverFloodMonitor,
 			"sonification": self.script_openSonificationDialog,
 			"ensemble_forecast": self.script_showEnsembleForecast,
 			"run_diff_climate": self.script_showRunDiffAndClimate,
@@ -2015,25 +2090,30 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			return
 		model_id = self.store.active_model
 		cached = None if force_refresh else self.client.cache.get(loc.latitude, loc.longitude, model_id)
-		if isinstance(cached, ForecastReport):
-			cached.location_name = loc.display_name()
-			self._present_astronomy(cached)
-			return
 
-		wait_msg = _("Calculating lunar phase and night-sky observing conditions, please wait...")
+		wait_msg = _("Calculating lunar phase, planets, meteor showers, and space weather, please wait...")
 
 		def _worker() -> None:
 			try:
-				report = self.client.fetch_forecast(
-					latitude=loc.latitude,
-					longitude=loc.longitude,
-					location_name=loc.display_name(),
-					model_id=model_id,
-					timezone=loc.timezone,
-					force_refresh=force_refresh,
-				)
-				self._record_run_snapshot_safe(report)
-				_call_on_ui(self._present_astronomy, report)
+				if isinstance(cached, ForecastReport):
+					report = cached
+					report.location_name = loc.display_name()
+				else:
+					report = self.client.fetch_forecast(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						model_id=model_id,
+						timezone=loc.timezone,
+						force_refresh=force_refresh,
+					)
+					self._record_run_snapshot_safe(report)
+				sw_rep: Optional[SpaceWeatherReport] = None
+				try:
+					sw_rep = self.space_weather_client.fetch_space_weather(force_refresh=force_refresh)
+				except Exception:
+					sw_rep = None
+				_call_on_ui(self._present_astronomy, report, sw_rep)
 			except WeatherApiError as exc:
 				_call_on_ui(ui.message, self._format_api_error(exc))
 			except Exception as exc:
@@ -2043,6 +2123,199 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 				)
 
 		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _auto_detect_current_location(self, silent: bool = False) -> None:
+		wait_msg = None if silent else _("Detecting your precise location, please wait...")
+
+		def _worker() -> None:
+			try:
+				detected: DetectedLocation = detect_current_location(
+					lang_preference=self.store.report_language,
+				)
+				self.store.add_location(
+					name=detected.name,
+					latitude=detected.latitude,
+					longitude=detected.longitude,
+					country=detected.country,
+					admin1=detected.admin1,
+					timezone=detected.timezone,
+					set_as_default=False,
+					activate=True,
+				)
+				if not silent:
+					msg = format_detected_location_announcement(detected, self.store.report_language)
+					_call_on_ui(ui.message, msg)
+			except AutoLocationError as exc:
+				if not silent:
+					_call_on_ui(
+						ui.message,
+						_("Could not automatically detect your location: {error}").format(error=str(exc)),
+					)
+			except Exception as exc:
+				if not silent:
+					_call_on_ui(
+						ui.message,
+						_("Unexpected error while detecting location: {error}").format(error=str(exc)),
+					)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _fetch_and_present_metar(self, icao_code: str = "", force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		wait_msg = _("Fetching live airport METAR ground-truth observation, please wait...")
+
+		def _worker() -> None:
+			try:
+				if (icao_code or "").strip():
+					obs = self.metar_client.fetch_metar_by_icao(
+						icao_code.strip(),
+						ref_lat=loc.latitude,
+						ref_lon=loc.longitude,
+						force_refresh=force_refresh,
+					)
+				else:
+					obs = self.metar_client.fetch_nearest_metar(
+						loc.latitude,
+						loc.longitude,
+						force_refresh=force_refresh,
+					)
+				model_temp: Optional[float] = None
+				cached_fc = self.client.cache.get(loc.latitude, loc.longitude, model_id)
+				if isinstance(cached_fc, ForecastReport):
+					model_temp = cached_fc.current.temperature_c
+				else:
+					try:
+						fc = self.client.fetch_forecast(
+							latitude=loc.latitude,
+							longitude=loc.longitude,
+							location_name=loc.display_name(),
+							model_id=model_id,
+							timezone=loc.timezone,
+						)
+						model_temp = fc.current.temperature_c
+					except Exception:
+						model_temp = None
+				comp = MetarComparisonReport(
+					location_name=loc.display_name(),
+					observation=obs,
+					model_id=model_id,
+					model_temp_c=model_temp,
+				)
+				_call_on_ui(self._present_metar, comp)
+			except MetarApiError as exc:
+				_call_on_ui(ui.message, _("Airport METAR error: {error}").format(error=str(exc)))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_metar(self, comp: MetarComparisonReport) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		self._last_report_text = format_metar_text(comp, units, lang_pref)
+		ui.message(format_metar_spoken_summary(comp, units, lang_pref))
+		html_doc = format_metar_html(comp, units, lang_pref)
+		title = _("Live Airport METAR Ground Truth - {location}").format(location=comp.location_name)
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_best_time(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		model_id = self.store.active_model
+		cached_fc = None if force_refresh else self.client.cache.get(loc.latitude, loc.longitude, model_id)
+		cached_aq = None if force_refresh else self.client.air_quality_cache.get(loc.latitude, loc.longitude, "air_quality")
+		if isinstance(cached_fc, ForecastReport) and len(cached_fc.hourly) >= 6:
+			cached_fc.location_name = loc.display_name()
+			self._present_best_time(
+				find_best_time_windows(cached_fc, cached_aq if isinstance(cached_aq, AirQualityReport) else None)
+			)
+			return
+
+		wait_msg = _("Analyzing upcoming hourly windows to find the best time to go out or travel, please wait...")
+
+		def _worker() -> None:
+			try:
+				fc = self.client.fetch_forecast(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=model_id,
+					timezone=loc.timezone,
+					force_refresh=force_refresh,
+				)
+				aq = cached_aq if isinstance(cached_aq, AirQualityReport) else None
+				if aq is None:
+					try:
+						aq = self.client.fetch_air_quality(
+							latitude=loc.latitude,
+							longitude=loc.longitude,
+							location_name=loc.display_name(),
+							timezone=loc.timezone,
+						)
+					except Exception:
+						aq = None
+				res = find_best_time_windows(fc, aq)
+				_call_on_ui(self._present_best_time, res)
+			except WeatherApiError as exc:
+				_call_on_ui(ui.message, self._format_api_error(exc))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_best_time(self, res: BestTimeReport) -> None:
+		units = self._unit_preferences()
+		lang_pref = self.store.report_language
+		self._last_report_text = format_best_time_text(res, units, lang_pref)
+		ui.message(format_best_time_spoken(res, lang_pref))
+		html_doc = format_best_time_html(res, units, lang_pref)
+		title = _("Best Time for Outdoor & Road Travel - {location}").format(location=res.location_name)
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_flood_monitor(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = _("Fetching 14-day river discharge and flood forecast (GloFAS), please wait...")
+
+		def _worker() -> None:
+			try:
+				rep = self.flood_client.fetch_river_discharge(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					force_refresh=force_refresh,
+				)
+				_call_on_ui(self._present_flood_monitor, rep)
+			except FloodApiError as exc:
+				_call_on_ui(ui.message, _("River flood monitor error: {error}").format(error=str(exc)))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching weather: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_flood_monitor(self, rep: FloodMonitorReport) -> None:
+		lang_pref = self.store.report_language
+		self._last_report_text = format_flood_text(rep, lang_pref)
+		ui.message(format_flood_spoken(rep, lang_pref))
+		if not rep.has_river_data:
+			return
+		html_doc = format_flood_html(rep, lang_pref)
+		title = _("River Discharge & Flood Monitor (GloFAS) - {location}").format(location=rep.location_name)
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
 
 	def _schedule_startup_update_check(self) -> None:
 		if not self.store.auto_check_updates:
@@ -2233,6 +2506,11 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"astronomy_report": lambda: self._fetch_and_present_astronomy(force_refresh=False),
 			"severe_alerts": lambda: self._check_and_present_severe_alerts(force_refresh=False),
 			"earthquake_monitor": self._open_earthquake_dialog,
+			"auto_detect_location": lambda: self._auto_detect_current_location(silent=False),
+			"metar_airport": lambda: self._fetch_and_present_metar(force_refresh=False),
+			"best_time_finder": lambda: self._fetch_and_present_best_time(force_refresh=False),
+			"space_weather_planets": lambda: self._fetch_and_present_astronomy(force_refresh=False),
+			"flood_monitor": lambda: self._fetch_and_present_flood_monitor(force_refresh=False),
 			"weather_bulletin": lambda: self._fetch_and_present_bulletin(force_refresh=False),
 			"narrate_bulletin": lambda: self._narrate_broadcast_bulletin(force_refresh=False),
 			"narrate_current": lambda: self._narrate_current_weather(force_refresh=False),
@@ -2431,10 +2709,14 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		title = f"{tr('Earthquake Monitor')} - {report.location_name}"
 		ui.browseableMessage(html_doc, title=title, isHtml=True)
 
-	def _present_astronomy(self, report: ForecastReport) -> None:
+	def _present_astronomy(
+		self,
+		report: ForecastReport,
+		space_weather: Optional[SpaceWeatherReport] = None,
+	) -> None:
 		lang_pref = self.store.report_language
 		tr, _lang = get_translator(lang_pref)
-		astro: AstronomyReport = build_astronomy_report(report)
+		astro: AstronomyReport = build_astronomy_report(report, space_weather=space_weather)
 		self._last_report_text = format_astronomy_report_text(astro, lang_pref)
 		if self.store.weather_sounds_enabled:
 			fallback_cat = "clear_night" if astro.night_sky.score_out_of_100 >= 60 else "cloudy"
@@ -3056,6 +3338,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 					on_open_sonification=self._open_sonification_dialog,
 					on_narrate_bulletin=lambda: self._narrate_broadcast_bulletin(force_refresh=False),
 					on_save_mp3=self._prompt_and_save_last_narration_mp3,
+					on_auto_detect_location=lambda: self._auto_detect_current_location(silent=False),
 				)
 				self._manager_dlg = dlg
 				dlg.ShowModal()
@@ -3071,7 +3354,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	@_weather_script(
 		# Translators: Input help message for NVDA+W command layer entry shortcut.
 		description=_(
-			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
 		),
 		gesture="kb:NVDA+w",
 	)
@@ -3086,6 +3369,42 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	)
 	def script_openEarthquakeMonitor(self, gesture: Any) -> None:
 		self._open_earthquake_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for auto-detecting precise user location.
+		description=_(
+			"Detects your precise current location using Windows Location (with IP fallback) and sets it as the active location."
+		),
+	)
+	def script_autoDetectLocation(self, gesture: Any) -> None:
+		self._auto_detect_current_location(silent=False)
+
+	@_weather_script(
+		# Translators: Input help message for fetching live airport METAR observation.
+		description=_(
+			"Fetches live measured airport weather (METAR) from the nearest station and compares it with the active global weather model."
+		),
+	)
+	def script_showAirportMetar(self, gesture: Any) -> None:
+		self._fetch_and_present_metar(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for finding best 2-3 hour windows for outdoor and travel.
+		description=_(
+			"Finds the best upcoming 2 to 3 hour time windows for outdoor walking/sports and road travel over the next 24 to 48 hours."
+		),
+	)
+	def script_showBestTimeWindows(self, gesture: Any) -> None:
+		self._fetch_and_present_best_time(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for river discharge and flood monitoring.
+		description=_(
+			"Opens the 14-day River Discharge and Flood Monitor (Open-Meteo GloFAS) for the active location."
+		),
+	)
+	def script_showRiverFloodMonitor(self, gesture: Any) -> None:
+		self._fetch_and_present_flood_monitor(force_refresh=False)
 
 	@_weather_script(
 		# Translators: Input help message for opening the Unified Command Hub.
@@ -3364,7 +3683,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def script_announceLayerHelp(self, gesture: Any) -> None:
 		ui.message(
 			_(
-				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy moon distance Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
 			)
 		)
 
