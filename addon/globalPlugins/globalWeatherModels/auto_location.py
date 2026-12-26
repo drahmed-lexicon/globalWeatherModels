@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Two-tier automatic location detection engine (Windows Location + HTTPS IP fallback + Reverse Geocoding).
+"""Two-tier automatic location detection engine (WinRT Geolocator + GeoCoordinateWatcher + HTTPS IP fallback).
 
-Zero external runtime dependencies: uses PowerShell `System.Device.Location.GeoCoordinateWatcher`
-(with `CREATE_NO_WINDOW` and strict timeout), falls back to `https://ipwho.is/`, and resolves
-human-readable neighborhood/city names via BigDataCloud's free reverse geocoding endpoint.
+Zero external runtime dependencies:
+  1. Primary Windows Location: WinRT `Windows.Devices.Geolocation.Geolocator` via
+     `powershell.exe -NoProfile -ExecutionPolicy Bypass -STA` with `System.Runtime.WindowsRuntime`
+     `AsTask` polling loop (proper wait before reading result).
+  2. Secondary Windows Location: `System.Device.Location.GeoCoordinateWatcher` (`TryStart`, up to 6s).
+  3. Approximate Fallback: `https://ipwho.is/` with explicit precision & failure reason reporting.
+  4. Reverse Geocoding: BigDataCloud free reverse-geocoding endpoint.
 """
 
 from __future__ import annotations
@@ -12,34 +16,148 @@ from dataclasses import dataclass
 import json
 import os
 import subprocess
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Tuple
 import urllib.parse
 import urllib.request
 
 from .addon_meta import ADDON_VERSION
 from .weather_data import get_translator
 
+try:
+	from logHandler import log as _nvda_log  # type: ignore
+except Exception:
+	_nvda_log = None
+
 USER_AGENT = f"NVDA-GlobalWeatherModels/{ADDON_VERSION}"
 IPWHO_URL = "https://ipwho.is/"
 BIGDATACLOUD_REVERSE_URL = "https://api.bigdatacloud.net/data/reverse-geocode-client"
+WINDOWS_LOCATION_SETTINGS_URI = "ms-settings:privacy-location"
+DEFAULT_WINDOWS_TIMEOUT_SECONDS = 15.0
+
+_REASON_CODES = frozenset({"ACCESS_DENIED", "DISABLED", "SERVICE_DISABLED", "NO_FIX", "TIMEOUT"})
 
 _PS_LOCATION_SCRIPT = r"""
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Device
-$watcher = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High)
-$watcher.Start()
-$deadline = (Get-Date).AddSeconds(6)
-while (($watcher.Status -ne 'Ready' -or $watcher.Position.Location.IsUnknown) -and (Get-Date) -lt $deadline) {
-    if ($watcher.Permission -eq 'Denied') { break }
-    Start-Sleep -Milliseconds 150
+$reason = 'NO_FIX'
+
+function Emit-Error([string]$code) {
+    @{ ok = $false; error_code = $code } | ConvertTo-Json -Compress
 }
-$loc = $watcher.Position.Location
-$watcher.Stop()
-$watcher.Dispose()
-if ($loc -and -not $loc.IsUnknown) {
-    $acc = if ([double]::IsNaN($loc.HorizontalAccuracy)) { $null } else { [math]::Round($loc.HorizontalAccuracy, 1) }
-    @{ latitude = [math]::Round($loc.Latitude, 6); longitude = [math]::Round($loc.Longitude, 6); accuracy_m = $acc } | ConvertTo-Json -Compress
+
+function Emit-Fix([double]$lat, [double]$lon, $acc, [string]$provider) {
+    $accOut = if ($null -eq $acc -or [double]::IsNaN([double]$acc)) { $null } else { [math]::Round([double]$acc, 1) }
+    @{
+        ok = $true
+        latitude = [math]::Round($lat, 6)
+        longitude = [math]::Round($lon, 6)
+        accuracy_m = $accOut
+        provider = $provider
+    } | ConvertTo-Json -Compress
 }
+
+# --- Fast pre-check: Windows Geolocation Service (lfsvc) ---
+try {
+    $svc = Get-Service -Name 'lfsvc' -ErrorAction SilentlyContinue
+    if ($null -ne $svc -and [string]$svc.StartType -eq 'Disabled') {
+        Emit-Error 'SERVICE_DISABLED'
+        exit 2
+    }
+} catch {
+    # Proceed if service query is restricted
+}
+
+# --- Tier 1: Modern WinRT Windows.Devices.Geolocation.Geolocator ---
+try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    [Windows.Devices.Geolocation.Geolocator, Windows.Devices.Geolocation, ContentType=WindowsRuntime] | Out-Null
+    $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+        $_.Name -eq 'AsTask' -and
+        $_.GetParameters().Count -eq 1 -and
+        $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
+    })[0]
+
+    function Wait-WinRtOp($winRtOp, [Type]$resultType, [int]$maxSeconds) {
+        $asTask = $asTaskGeneric.MakeGenericMethod($resultType)
+        $netTask = $asTask.Invoke($null, @($winRtOp))
+        $deadline = (Get-Date).AddSeconds($maxSeconds)
+        while (-not $netTask.IsCompleted -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 150
+        }
+        if (-not $netTask.IsCompleted) {
+            return @{ timed_out = $true; value = $null }
+        }
+        return @{ timed_out = $false; value = $netTask.Result }
+    }
+
+    $accessRes = Wait-WinRtOp ([Windows.Devices.Geolocation.Geolocator]::RequestAccessAsync()) ([Windows.Devices.Geolocation.GeolocationAccessStatus]) 5
+    if (-not $accessRes.timed_out) {
+        $accessStatus = [string]$accessRes.value
+        if ($accessStatus -eq 'Denied') {
+            $reason = 'ACCESS_DENIED'
+        } elseif ($accessStatus -eq 'Allowed') {
+            $gl = New-Object Windows.Devices.Geolocation.Geolocator
+            $gl.DesiredAccuracy = [Windows.Devices.Geolocation.PositionAccuracy]::Default
+            if ([string]$gl.LocationStatus -eq 'Disabled') {
+                $reason = 'DISABLED'
+            } else {
+                $posRes = Wait-WinRtOp ($gl.GetGeopositionAsync()) ([Windows.Devices.Geolocation.Geoposition]) 9
+                if ($posRes.timed_out) {
+                    $reason = 'TIMEOUT'
+                } elseif ($null -ne $posRes.value -and $null -ne $posRes.value.Coordinate) {
+                    $coord = $posRes.value.Coordinate
+                    $pt = $coord.Point.Position
+                    Emit-Fix $pt.Latitude $pt.Longitude $coord.Accuracy 'winrt'
+                    exit 0
+                }
+            }
+        }
+    }
+} catch {
+    $errMsg = $_.Exception.ToString()
+    if ($errMsg -match 'service cannot be started' -or $errMsg -match 'disabled') {
+        Emit-Error 'SERVICE_DISABLED'
+        exit 2
+    }
+    # WinRT unavailable or restricted; fall through to GeoCoordinateWatcher
+}
+
+# --- Tier 2: Legacy System.Device.Location.GeoCoordinateWatcher ---
+try {
+    Add-Type -AssemblyName System.Device
+    $watcher = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High)
+    $null = $watcher.TryStart($false, [TimeSpan]::FromSeconds(4))
+    $deadline = (Get-Date).AddSeconds(6)
+    while (($watcher.Status -ne 'Ready' -or $watcher.Position.Location.IsUnknown) -and (Get-Date) -lt $deadline) {
+        if ($watcher.Permission -eq 'Denied') {
+            $reason = 'ACCESS_DENIED'
+            break
+        }
+        if ($watcher.Status -eq 'Disabled') {
+            $reason = 'DISABLED'
+            break
+        }
+        Start-Sleep -Milliseconds 150
+    }
+    $loc = $watcher.Position.Location
+    $perm = [string]$watcher.Permission
+    $status = [string]$watcher.Status
+    $watcher.Stop()
+    $watcher.Dispose()
+    if ($loc -and -not $loc.IsUnknown) {
+        Emit-Fix $loc.Latitude $loc.Longitude $loc.HorizontalAccuracy 'geowatcher'
+        exit 0
+    }
+    if ($perm -eq 'Denied') {
+        $reason = 'ACCESS_DENIED'
+    } elseif ($status -eq 'Disabled') {
+        $reason = 'DISABLED'
+    }
+} catch {
+    # Ignore and emit error code
+}
+
+Emit-Error $reason
+exit 2
 """.strip()
 
 
@@ -57,6 +175,7 @@ class DetectedLocation:
 	timezone: str = "auto"
 	accuracy_m: Optional[float] = None
 	source: str = "windows_location"  # "windows_location" | "ip_fallback"
+	fallback_reason: str = ""  # "" | "ACCESS_DENIED" | "DISABLED" | "NO_FIX" | "TIMEOUT"
 
 	@property
 	def is_precise(self) -> bool:
@@ -80,13 +199,74 @@ class DetectedLocation:
 		return ", ".join(seen) if seen else f"{self.latitude:.4f}, {self.longitude:.4f}"
 
 
-def detect_windows_location(
-	timeout_seconds: float = 8.0,
+def _log_warning(message: str) -> None:
+	if _nvda_log is not None:
+		try:
+			_nvda_log.warning(message)
+		except Exception:
+			pass
+
+
+def open_windows_location_settings() -> bool:
+	"""Opens Windows Privacy > Location settings (`ms-settings:privacy-location`)."""
+	try:
+		if hasattr(os, "startfile"):
+			os.startfile(WINDOWS_LOCATION_SETTINGS_URI)  # type: ignore[attr-defined]
+			return True
+	except Exception as exc:
+		_log_warning(f"GlobalWeatherModels: Failed to open Windows Location settings: {exc}")
+	return False
+
+
+def _parse_windows_location_stdout(stdout: str) -> Tuple[Optional[Dict[str, Any]], str]:
+	"""Parses the last JSON line emitted by `_PS_LOCATION_SCRIPT`."""
+	text = (stdout or "").strip()
+	if not text:
+		return None, "NO_FIX"
+	json_line = ""
+	for line in reversed(text.splitlines()):
+		s = line.strip()
+		if s.startswith("{") and s.endswith("}"):
+			json_line = s
+			break
+	if not json_line:
+		return None, "NO_FIX"
+	try:
+		data = json.loads(json_line)
+	except Exception:
+		return None, "NO_FIX"
+	if not isinstance(data, dict):
+		return None, "NO_FIX"
+
+	if data.get("ok") is False or ("latitude" not in data and "error_code" in data):
+		code = str(data.get("error_code") or "NO_FIX").strip().upper()
+		return None, (code if code in _REASON_CODES else "NO_FIX")
+
+	try:
+		lat = float(data["latitude"])
+		lon = float(data["longitude"])
+		if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+			return None, "NO_FIX"
+		acc_raw = data.get("accuracy_m")
+		acc = float(acc_raw) if acc_raw is not None else None
+		provider = str(data.get("provider") or "winrt").strip()
+		return {"latitude": lat, "longitude": lon, "accuracy_m": acc, "provider": provider}, ""
+	except Exception:
+		return None, "NO_FIX"
+
+
+def detect_windows_location_with_reason(
+	timeout_seconds: float = DEFAULT_WINDOWS_TIMEOUT_SECONDS,
 	run_fn: Callable[..., Any] = subprocess.run,
-) -> Optional[Dict[str, Any]]:
-	"""Queries Windows Location via PowerShell `GeoCoordinateWatcher` without flashing a console window."""
+) -> Tuple[Optional[Dict[str, Any]], str]:
+	"""Queries Windows Location (WinRT Geolocator -> GeoCoordinateWatcher fallback).
+
+	Returns `(coords_dict_or_None, reason_code)` where `reason_code` is one of:
+	`""` (success), `"ACCESS_DENIED"`, `"DISABLED"`, `"NO_FIX"`, or `"TIMEOUT"`.
+	"""
 	if os.name != "nt" and run_fn is subprocess.run:
-		return None
+		return None, "DISABLED"
+
 	kwargs: Dict[str, Any] = {
 		"capture_output": True,
 		"text": True,
@@ -98,37 +278,52 @@ def detect_windows_location(
 
 	try:
 		proc = run_fn(
-			["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _PS_LOCATION_SCRIPT],
+			[
+				"powershell.exe",
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-STA",
+				"-Command",
+				_PS_LOCATION_SCRIPT,
+			],
 			**kwargs,
 		)
-	except Exception:
-		return None
+	except subprocess.TimeoutExpired:
+		_log_warning("GlobalWeatherModels: Windows Location lookup timed out.")
+		return None, "TIMEOUT"
+	except TimeoutError:
+		_log_warning("GlobalWeatherModels: Windows Location lookup timed out.")
+		return None, "TIMEOUT"
+	except Exception as exc:
+		_log_warning(f"GlobalWeatherModels: Windows Location lookup error: {exc}")
+		return None, "NO_FIX"
 
-	if getattr(proc, "returncode", 1) != 0:
-		return None
-	stdout = (getattr(proc, "stdout", "") or "").strip()
-	if not stdout:
-		return None
-	# Take the last JSON line in case PowerShell emitted warnings
-	json_line = ""
-	for line in reversed(stdout.splitlines()):
-		s = line.strip()
-		if s.startswith("{") and s.endswith("}"):
-			json_line = s
-			break
-	if not json_line:
-		return None
-	try:
-		data = json.loads(json_line)
-		lat = float(data["latitude"])
-		lon = float(data["longitude"])
-		if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
-			return None
-		acc_raw = data.get("accuracy_m")
-		acc = float(acc_raw) if acc_raw is not None else None
-		return {"latitude": lat, "longitude": lon, "accuracy_m": acc}
-	except Exception:
-		return None
+	stdout = getattr(proc, "stdout", "") or ""
+	parsed, reason = _parse_windows_location_stdout(stdout)
+	if parsed is not None:
+		return parsed, ""
+
+	stderr = (getattr(proc, "stderr", "") or "").strip()
+	if not reason:
+		reason = "NO_FIX"
+	_log_warning(
+		f"GlobalWeatherModels: Windows Location failed (reason={reason}, rc={getattr(proc, 'returncode', '?')})"
+		+ (f": {stderr[:200]}" if stderr else "")
+	)
+	return None, reason
+
+
+def detect_windows_location(
+	timeout_seconds: float = DEFAULT_WINDOWS_TIMEOUT_SECONDS,
+	run_fn: Callable[..., Any] = subprocess.run,
+) -> Optional[Dict[str, Any]]:
+	"""Backward-compatible wrapper returning coordinates dict or `None`."""
+	res, _reason = detect_windows_location_with_reason(
+		timeout_seconds=timeout_seconds,
+		run_fn=run_fn,
+	)
+	return res
 
 
 def detect_ip_location(
@@ -209,7 +404,7 @@ def reverse_geocode_coordinates(
 
 def detect_current_location(
 	lang_preference: str = "auto",
-	timeout_windows: float = 8.0,
+	timeout_windows: float = DEFAULT_WINDOWS_TIMEOUT_SECONDS,
 	timeout_http: float = 10.0,
 	run_fn: Callable[..., Any] = subprocess.run,
 	urlopen_fn: Callable[..., Any] = urllib.request.urlopen,
@@ -217,14 +412,19 @@ def detect_current_location(
 	"""Detects user's current location using Tier 1 (Windows Location) with Tier 2 (IP) fallback."""
 	_tr, lang = get_translator(lang_preference)
 
-	win_res = detect_windows_location(timeout_seconds=timeout_windows, run_fn=run_fn)
+	win_res, win_reason = detect_windows_location_with_reason(
+		timeout_seconds=timeout_windows,
+		run_fn=run_fn,
+	)
 	if win_res is not None:
 		lat = float(win_res["latitude"])
 		lon = float(win_res["longitude"])
 		geo = reverse_geocode_coordinates(
 			lat, lon, lang=lang, timeout_seconds=timeout_http, urlopen_fn=urlopen_fn
 		)
-		name = geo.get("name") or (f"موقعي ({lat:.3f}, {lon:.3f})" if lang == "ar" else f"My Location ({lat:.3f}, {lon:.3f})")
+		name = geo.get("name") or (
+			f"موقعي ({lat:.3f}, {lon:.3f})" if lang == "ar" else f"My Location ({lat:.3f}, {lon:.3f})"
+		)
 		return DetectedLocation(
 			latitude=lat,
 			longitude=lon,
@@ -234,6 +434,7 @@ def detect_current_location(
 			timezone="auto",
 			accuracy_m=win_res.get("accuracy_m"),
 			source="windows_location",
+			fallback_reason="",
 		)
 
 	ip_res = detect_ip_location(timeout_seconds=timeout_http, urlopen_fn=urlopen_fn)
@@ -252,7 +453,9 @@ def detect_current_location(
 				admin1 = geo.get("admin1", admin1)
 				country = geo.get("country", country)
 		if not name:
-			name = f"موقعي ({lat:.3f}, {lon:.3f})" if lang == "ar" else f"My Location ({lat:.3f}, {lon:.3f})"
+			name = (
+				f"موقعي ({lat:.3f}, {lon:.3f})" if lang == "ar" else f"My Location ({lat:.3f}, {lon:.3f})"
+			)
 		return DetectedLocation(
 			latitude=lat,
 			longitude=lon,
@@ -262,6 +465,7 @@ def detect_current_location(
 			timezone=ip_res.get("timezone") or "auto",
 			accuracy_m=None,
 			source="ip_fallback",
+			fallback_reason=win_reason,
 		)
 
 	raise AutoLocationError(
@@ -272,6 +476,26 @@ def detect_current_location(
 def format_detected_location_announcement(loc: DetectedLocation, lang_preference: str = "auto") -> str:
 	_tr, lang = get_translator(lang_preference)
 	prec = loc.precision_label(lang)
+	if loc.source == "ip_fallback" and loc.fallback_reason == "SERVICE_DISABLED":
+		if lang == "ar":
+			return (
+				"خدمة الموقع في ويندوز (Geolocation Service / lfsvc) معطّلة من الخدمات (services.msc)؛ "
+				f"تم التراجع للموقع التقريبي عبر IP: {loc.display_name()}."
+			)
+		return (
+			"The Windows Geolocation Service (lfsvc) is disabled in Services (services.msc); "
+			f"fell back to approximate IP location: {loc.display_name()}."
+		)
+	if loc.source == "ip_fallback" and loc.fallback_reason in ("ACCESS_DENIED", "DISABLED"):
+		if lang == "ar":
+			return (
+				"خدمة الموقع لتطبيقات سطح المكتب معطّلة في إعدادات ويندوز؛ "
+				f"تم التراجع للموقع التقريبي عبر IP: {loc.display_name()}."
+			)
+		return (
+			"Location service for desktop apps is disabled in Windows settings; "
+			f"fell back to approximate IP location: {loc.display_name()}."
+		)
 	if lang == "ar":
 		return f"تم رصد موقعك الحالي: {loc.display_name()}. الدقة: {prec}."
 	return f"Detected current location: {loc.display_name()}. Accuracy: {prec}."

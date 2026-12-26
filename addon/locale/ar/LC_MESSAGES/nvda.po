@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.4.0\n"
+"Project-Id-Version: globalWeatherModels 2.4.1\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2396,3 +2396,11 @@ msgstr "راصد تصريف الأنهار والفيضانات (GloFAS)"
 
 msgid "Monitors 14-day river discharge and flood warnings via Open-Meteo GloFAS."
 msgstr "يرصد تصريف الأنهار ومخاطر الفيضانات لـ 14 يومًا عبر Open-Meteo GloFAS."
+
+# --- v2.4.1 Windows Location API Bug Fix ---
+
+msgid "Open &Windows Location Settings"
+msgstr "فتح إعدادات ال&موقع في ويندوز"
+
+msgid "Could not open Windows Location settings automatically."
+msgstr "تعذّر فتح إعدادات الموقع في ويندوز تلقائيًا."

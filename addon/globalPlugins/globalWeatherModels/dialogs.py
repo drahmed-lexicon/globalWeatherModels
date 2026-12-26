@@ -599,6 +599,9 @@ if HAS_WX:
 			self.add_search_btn = loc_btn_helper.addButton(self, label=_("Add by &Search..."))
 			self.add_coords_btn = loc_btn_helper.addButton(self, label=_("Add by &Coordinates..."))
 			self.auto_detect_btn = loc_btn_helper.addButton(self, label=_("Detect My &Precise Location Now"))
+			self.win_loc_settings_btn = loc_btn_helper.addButton(
+				self, label=_("Open &Windows Location Settings")
+			)
 			self.set_active_btn = loc_btn_helper.addButton(self, label=_("Set &Active"))
 			self.set_default_btn = loc_btn_helper.addButton(self, label=_("Set &Default"))
 			self.delete_btn = loc_btn_helper.addButton(self, label=_("De&lete"))
@@ -646,6 +649,7 @@ if HAS_WX:
 			self.add_search_btn.Bind(wx.EVT_BUTTON, self._on_add_search)
 			self.add_coords_btn.Bind(wx.EVT_BUTTON, self._on_add_coords)
 			self.auto_detect_btn.Bind(wx.EVT_BUTTON, self._on_auto_detect_clicked)
+			self.win_loc_settings_btn.Bind(wx.EVT_BUTTON, self._on_open_windows_location_settings)
 			self.set_active_btn.Bind(wx.EVT_BUTTON, self._on_activate_location)
 			self.set_default_btn.Bind(wx.EVT_BUTTON, self._on_set_default)
 			self.delete_btn.Bind(wx.EVT_BUTTON, self._on_delete)
@@ -746,6 +750,12 @@ if HAS_WX:
 			if self._on_auto_detect_location is not None:
 				self.EndModal(wx.ID_OK)
 				wx.CallAfter(self._on_auto_detect_location)
+
+		def _on_open_windows_location_settings(self, event: wx.Event) -> None:
+			from .auto_location import open_windows_location_settings
+
+			if not open_windows_location_settings():
+				_announce(_("Could not open Windows Location settings automatically."))
 
 		def _on_add_search(self, event: wx.Event) -> None:
 			dlg = LocationSearchDialog(self, self.client, self.store.report_language)
@@ -3033,6 +3043,12 @@ if HAS_WX:
 			if self._on_auto_detect_location is not None:
 				self.EndModal(wx.ID_OK)
 				wx.CallAfter(self._on_auto_detect_location)
+
+		def _on_open_windows_location_settings(self, event: wx.Event) -> None:
+			from .auto_location import open_windows_location_settings
+
+			if not open_windows_location_settings():
+				_announce(_("Could not open Windows Location settings automatically."))
 
 		def _on_add_search(self, event: wx.Event) -> None:
 			lang_idx = self.lang_choice.GetSelection()
