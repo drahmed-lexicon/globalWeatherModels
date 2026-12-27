@@ -39,6 +39,13 @@ SOUND_CATEGORIES: Tuple[str, ...] = (
 	"eclipse",
 	"historical",
 	"earthquake",
+	"flood",
+	"disaster",
+	"metar",
+	"space_weather",
+	"iss",
+	"twilight",
+	"prayer",
 )
 
 CATEGORY_ALIASES: Dict[str, str] = {

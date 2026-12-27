@@ -103,6 +103,9 @@ CONF_SPEC: Dict[str, str] = {
 	"speechTemplatePreset": 'option("ultra_brief", "balanced", "detailed", "meteorological", "custom", default="balanced")',
 	"customSpeechTemplate": 'string(default="{city}: {condition}, {temp}, {wind}, {humidity}")',
 	"brailleCompactMode": "boolean(default=True)",
+	"prayerAlertsEnabled": "boolean(default=False)",
+	"prayerAlertLeadMinutes": "integer(default=0, min=0, max=10)",
+	"twilightAlertsEnabled": "boolean(default=False)",
 	"reportLanguage": 'option("auto", "ar", "en", default="auto")',
 	"activeLocationId": 'string(default="")',
 }
@@ -180,6 +183,9 @@ DEFAULTS: Dict[str, Any] = {
 	"speechTemplatePreset": "balanced",
 	"customSpeechTemplate": "{city}: {condition}, {temp}, {wind}, {humidity}",
 	"brailleCompactMode": True,
+	"prayerAlertsEnabled": False,
+	"prayerAlertLeadMinutes": 0,
+	"twilightAlertsEnabled": False,
 	"reportLanguage": "auto",
 	"activeLocationId": "",
 }
@@ -1321,6 +1327,32 @@ class ConfigStore:
 	@braille_compact_mode.setter
 	def braille_compact_mode(self, value: bool) -> None:
 		self.set("brailleCompactMode", bool(value))
+
+	@property
+	def prayer_alerts_enabled(self) -> bool:
+		return bool(self.get("prayerAlertsEnabled"))
+
+	@prayer_alerts_enabled.setter
+	def prayer_alerts_enabled(self, value: bool) -> None:
+		self.set("prayerAlertsEnabled", bool(value))
+
+	@property
+	def prayer_alert_lead_minutes(self) -> int:
+		val = int(self.get("prayerAlertLeadMinutes") or 0)
+		return val if val in (0, 5, 10) else 0
+
+	@prayer_alert_lead_minutes.setter
+	def prayer_alert_lead_minutes(self, value: int) -> None:
+		val = int(value)
+		self.set("prayerAlertLeadMinutes", val if val in (0, 5, 10) else 0)
+
+	@property
+	def twilight_alerts_enabled(self) -> bool:
+		return bool(self.get("twilightAlertsEnabled"))
+
+	@twilight_alerts_enabled.setter
+	def twilight_alerts_enabled(self, value: bool) -> None:
+		self.set("twilightAlertsEnabled", bool(value))
 
 	def set_default_location(self, location_id: str) -> Optional[SavedLocation]:
 		with self._lock:

@@ -72,9 +72,19 @@ CANONICAL_SOUND_FILES: Tuple[str, ...] = (
 	"eclipse.wav",
 	"historical.wav",
 	"earthquake.wav",
+	"flood.wav",
+	"disaster.wav",
+	"metar.wav",
+	"space_weather.wav",
+	"iss.wav",
+	"twilight.wav",
+	"prayer.wav",
 )
 
 MAX_DURATION_SECONDS = 10.0
+MAX_DURATION_OVERRIDES: Dict[str, float] = {
+	"prayer.wav": 15.0,
+}
 TARGET_CLIP_DURATION_SECONDS = 9.2  # Clean 8-10s window
 FADE_IN_SECONDS = 0.5
 FADE_OUT_SECONDS = 1.5
@@ -98,6 +108,13 @@ KEYWORD_MAPPING_RULES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
 	("eclipse.wav", ("eclipse", "solar-eclipse", "lunar-eclipse")),
 	("historical.wav", ("historical", "archive", "history", "chronicle", "retro")),
 	("earthquake.wav", ("earthquake", "quake", "seismic", "tremor")),
+	("flood.wav", ("flood", "river-flood", "river_flood", "glofas")),
+	("disaster.wav", ("disaster", "catastrophe", "cyclone", "volcano", "wildfire", "eonet", "gdacs")),
+	("metar.wav", ("metar", "airport", "aviation", "atc")),
+	("space_weather.wav", ("space_weather", "space-weather", "geomagnetic", "solar-storm", "aurora")),
+	("iss.wav", ("iss", "space-station", "space_station", "orbital")),
+	("twilight.wav", ("twilight", "dusk", "dawn")),
+	("prayer.wav", ("prayer", "adhan", "azan", "salah")),
 	("alert.wav", ("alert", "alarm", "warning", "siren", "chime")),
 	("windy.wav", ("windy", "wild-wind", "strong-wind", "wind", "gale", "breeze")),
 )

@@ -326,13 +326,23 @@ EARTHQUAKE_ALERT_COOLDOWN_SECONDS = 7.0 * 24.0 * 3600.0
 
 
 def select_alert_sound_category(alerts: Sequence[SevereWeatherAlert]) -> str:
-	"""Selects the most expressive alert sound (`earthquake`, `dust`, `eclipse`, or `alert`)."""
+	"""Selects the most expressive alert sound (`earthquake`, `disaster`, `flood`, `space_weather`, `dust`, `eclipse`, `prayer`, `twilight`, or `alert`)."""
 	if any(a.kind.startswith(("earthquake_", "tsunami_")) for a in alerts):
 		return "earthquake"
+	if any(a.kind.startswith("disaster_") for a in alerts):
+		return "disaster"
+	if any(a.kind.startswith("flood_") for a in alerts):
+		return "flood"
+	if any(a.kind.startswith("space_weather_") for a in alerts):
+		return "space_weather"
 	if any(a.kind == "dust_storm" for a in alerts):
 		return "dust"
 	if any(a.kind.startswith("eclipse_") for a in alerts):
 		return "eclipse"
+	if any(a.kind.startswith("prayer_") for a in alerts):
+		return "prayer"
+	if any(a.kind.startswith("twilight_") for a in alerts):
+		return "twilight"
 	return "alert"
 
 
@@ -540,6 +550,96 @@ def evaluate_disaster_alerts(
 	return out
 
 
+def _hm_to_minutes(hm: str) -> Optional[int]:
+	if not hm or ":" not in hm or hm.startswith("-"):
+		return None
+	try:
+		hh, mm = hm.split(":", 1)
+		return int(hh) * 60 + int(mm)
+	except ValueError:
+		return None
+
+
+def evaluate_prayer_and_twilight_alerts(
+	location_id: str,
+	location_name: str,
+	prayer_times: Any,
+	now_local_minutes: int,
+	target_date: str,
+	prayer_enabled: bool = False,
+	prayer_lead_minutes: int = 0,
+	twilight_enabled: bool = False,
+	match_window_minutes: int = 2,
+) -> List[SevereWeatherAlert]:
+	"""Emits daily prayer-time and astronomical twilight alerts when local time enters the alert window."""
+	out: List[SevereWeatherAlert] = []
+	if prayer_times is None or (not prayer_enabled and not twilight_enabled):
+		return out
+
+	lead = max(0, int(prayer_lead_minutes))
+	win = max(0, int(match_window_minutes))
+
+	if prayer_enabled:
+		prayers = (
+			("fajr", prayer_times.fajr, "الفجر", "Fajr"),
+			("dhuhr", prayer_times.dhuhr, "الظهر", "Dhuhr"),
+			("asr", prayer_times.asr, "العصر", "Asr"),
+			("maghrib", prayer_times.maghrib, "المغرب", "Maghrib"),
+			("isha", prayer_times.isha, "العشاء", "Isha"),
+		)
+		for p_key, p_hm, ar_name, en_name in prayers:
+			p_min = _hm_to_minutes(p_hm)
+			if p_min is None:
+				continue
+			trigger_min = p_min - lead
+			if trigger_min <= now_local_minutes <= trigger_min + win:
+				if lead > 0:
+					t_ar = f"تنبيه صلاة {ar_name} بعد {lead} دقائق"
+					t_en = f"{en_name} prayer in {lead} minutes"
+				else:
+					t_ar = f"حان الآن موعد صلاة {ar_name}"
+					t_en = f"It is now time for {en_name} prayer"
+				out.append(
+					SevereWeatherAlert(
+						location_id=location_id,
+						location_name=location_name,
+						kind=f"prayer_{target_date}_{p_key}",
+						severity_score=45.0,
+						peak_time=p_hm,
+						title_ar=t_ar,
+						title_en=t_en,
+						detail_ar=f"{t_ar} ({p_hm}) بتوقيت {location_name}.",
+						detail_en=f"{t_en} ({p_hm}) local time in {location_name}.",
+					)
+				)
+
+	if twilight_enabled:
+		twilights = (
+			("astro_dawn", prayer_times.astro_dawn, "الشفق الفلكي صباحًا (الفجر الفلكي)", "Astronomical Dawn"),
+			("astro_dusk", prayer_times.astro_dusk, "الشفق الفلكي مساءً (نهاية الغسق)", "Astronomical Dusk"),
+		)
+		for tw_key, tw_hm, ar_name, en_name in twilights:
+			tw_min = _hm_to_minutes(tw_hm)
+			if tw_min is None:
+				continue
+			if tw_min <= now_local_minutes <= tw_min + win:
+				out.append(
+					SevereWeatherAlert(
+						location_id=location_id,
+						location_name=location_name,
+						kind=f"twilight_{target_date}_{tw_key}",
+						severity_score=35.0,
+						peak_time=tw_hm,
+						title_ar=f"دخول {ar_name}",
+						title_en=f"{en_name} has begun",
+						detail_ar=f"دخول وقت {ar_name} ({tw_hm}) بتوقيت {location_name}.",
+						detail_en=f"{en_name} ({tw_hm}) local time in {location_name}.",
+					)
+				)
+
+	return out
+
+
 def evaluate_eclipse_alerts(
 	location_id: str,
 	location_name: str,
@@ -631,7 +731,11 @@ class AlertDeduplicator:
 				eff_cooldown = (
 					max(self.cooldown_seconds, ECLIPSE_ALERT_COOLDOWN_SECONDS)
 					if alert.kind.startswith("eclipse_")
-					else self.cooldown_seconds
+					else (
+						max(self.cooldown_seconds, 20.0 * 3600.0)
+						if alert.kind.startswith(("prayer_", "twilight_"))
+						else self.cooldown_seconds
+					)
 				)
 				if (now - prev_time) >= eff_cooldown:
 					self._history[key] = (now, alert.severity_score)
@@ -922,6 +1026,40 @@ class SevereWeatherAlertMonitor:
 							global_min_mag=6.5,
 							include_nearby=eq_nearby_on,
 							include_global_tsunami=check_glob_now,
+						)
+					)
+				except Exception:
+					pass
+
+			if getattr(self.store, "prayer_alerts_enabled", False) or getattr(
+				self.store, "twilight_alerts_enabled", False
+			):
+				try:
+					from .prayer_twilight import calculate_prayer_and_twilight
+
+					utc_off = fc_rep.utc_offset_seconds if fc_rep is not None else None
+					now_utc = datetime.now(dt_timezone.utc)
+					local_sec = int(now_utc.timestamp()) + (int(utc_off) if utc_off is not None else int(round(loc.longitude / 15.0) * 3600))
+					local_dt = datetime.fromtimestamp(local_sec, tz=dt_timezone.utc)
+					pt = calculate_prayer_and_twilight(
+						location_name=loc.display_name(),
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						target_date=local_dt.date(),
+						utc_offset_seconds=utc_off,
+						method_id=getattr(self.store, "prayer_method", "egypt"),
+						asr_madhhab=getattr(self.store, "prayer_asr_madhhab", "standard"),
+					)
+					loc_alerts.extend(
+						evaluate_prayer_and_twilight_alerts(
+							location_id=loc.id,
+							location_name=loc.display_name(),
+							prayer_times=pt,
+							now_local_minutes=local_dt.hour * 60 + local_dt.minute,
+							target_date=local_dt.date().isoformat(),
+							prayer_enabled=bool(getattr(self.store, "prayer_alerts_enabled", False)),
+							prayer_lead_minutes=int(getattr(self.store, "prayer_alert_lead_minutes", 0)),
+							twilight_enabled=bool(getattr(self.store, "twilight_alerts_enabled", False)),
 						)
 					)
 				except Exception:

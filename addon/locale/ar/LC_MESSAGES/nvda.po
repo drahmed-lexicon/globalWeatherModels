@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.5.0\n"
+"Project-Id-Version: globalWeatherModels 2.5.1\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2538,3 +2538,23 @@ msgstr "يعرض مواقيت الصلوات الخمس وأوقات الشفق 
 
 msgid "Checks all weather, seismic, disaster, ISS, Windows Location, and AI API sources in parallel with latency."
 msgstr "يفحص بالتوازي حالة وزمن استجابة جميع مصادر الطقس والزلازل والكوارث ومحطة الفضاء وموقع ويندوز والذكاء الاصطناعي."
+
+# --- v2.5.1 New Sound Effects & Prayer/Twilight Alerts ---
+
+msgid "Enable audio alert at the five daily &prayer times"
+msgstr "تفعيل تنبيه صوتي عند دخول مواقيت ال&صلاة الخمس"
+
+msgid "At exact prayer time (0 min)"
+msgstr "عند دخول الوقت تمامًا (0 دقيقة)"
+
+msgid "5 minutes before prayer"
+msgstr "قبل الصلاة بـ 5 دقائق"
+
+msgid "10 minutes before prayer"
+msgstr "قبل الصلاة بـ 10 دقائق"
+
+msgid "Prayer alert lead &time:"
+msgstr "&توقيت تنبيه الصلاة:"
+
+msgid "Enable audio alert at astronomical &twilight (dawn/dusk)"
+msgstr "تفعيل تنبيه صوتي عند دخول ال&شفق الفلكي (الفجر/المساء)"

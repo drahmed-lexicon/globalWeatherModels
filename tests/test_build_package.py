@@ -138,9 +138,10 @@ class TestBuildAddon(unittest.TestCase):
 						self.assertIn(n_ch, (1, 2))
 					self.assertEqual(sampwidth, 2)  # 16-bit PCM
 					self.assertIn(sr, (44100, 48000))
-					min_dur = 2.0 if fname in ("historical.wav", "earthquake.wav") else 5.0
+					min_dur = 2.0 if fname in ("historical.wav", "earthquake.wav", "metar.wav", "iss.wav") else 5.0
+					max_dur = 15.2 if fname == "prayer.wav" else 10.2
 					self.assertGreaterEqual(duration, min_dur, f"{fname} shorter than {min_dur}s")
-					self.assertLessEqual(duration, 10.2, f"{fname} longer than 10.2s")
+					self.assertLessEqual(duration, max_dur, f"{fname} longer than {max_dur}s")
 
 
 if __name__ == "__main__":

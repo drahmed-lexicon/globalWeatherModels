@@ -2502,6 +2502,38 @@ if HAS_WX:
 			)
 			self.braille_compact_chk.SetValue(self._store.braille_compact_mode)
 
+			self.prayer_alerts_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Enable audio alert at the five daily &prayer times"),
+				)
+			)
+			self.prayer_alerts_chk.SetValue(self._store.prayer_alerts_enabled)
+
+			self._prayer_lead_choices = [
+				("0", _("At exact prayer time (0 min)")),
+				("5", _("5 minutes before prayer")),
+				("10", _("10 minutes before prayer")),
+			]
+			self.prayer_lead_choice = alerts_group.addLabeledControl(
+				_("Prayer alert lead &time:"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._prayer_lead_choices],
+			)
+			self._select_key(
+				self.prayer_lead_choice,
+				self._prayer_lead_choices,
+				str(self._store.prayer_alert_lead_minutes),
+			)
+
+			self.twilight_alerts_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Enable audio alert at astronomical &twilight (dawn/dusk)"),
+				)
+			)
+			self.twilight_alerts_chk.SetValue(self._store.twilight_alerts_enabled)
+
 			self.test_alert_btn = alerts_group.addItem(
 				wx.Button(tab_alerts, label=_("Test &Alert Sound"))
 			)
@@ -3631,6 +3663,11 @@ if HAS_WX:
 			][0]
 			self._store.custom_speech_template = self.custom_speech_ctrl.GetValue().strip()
 			self._store.braille_compact_mode = bool(self.braille_compact_chk.GetValue())
+			self._store.prayer_alerts_enabled = bool(self.prayer_alerts_chk.GetValue())
+			self._store.prayer_alert_lead_minutes = int(
+				self._prayer_lead_choices[self.prayer_lead_choice.GetSelection()][0]
+			)
+			self._store.twilight_alerts_enabled = bool(self.twilight_alerts_chk.GetValue())
 			act_indices = list(self.activity_indexes_list.GetCheckedItems())
 			self._store.activity_indexes_in_reports = [self._activity_index_choices[i][0] for i in act_indices]
 			self._store.include_activity_in_morning = bool(self.activity_in_morning_chk.GetValue())

@@ -123,8 +123,10 @@ class TestWeatherSoundEffectsV12(unittest.TestCase):
 				self.assertIn(n_ch, (1, 2))
 			self.assertEqual(sampwidth, 2)
 			self.assertIn(sr, (44100, 48000))
-			if fname in ("historical.wav", "earthquake.wav"):
+			if fname in ("historical.wav", "earthquake.wav", "metar.wav", "iss.wav"):
 				self.assertTrue(2.0 <= dur <= 8.0, f"{fname} duration {dur:.2f}s out of 2.0..8.0s range")
+			elif fname == "prayer.wav":
+				self.assertTrue(2.0 <= dur <= 15.2, f"{fname} duration {dur:.2f}s out of 2.0..15.2s range")
 			elif fname in real_stereo_files:
 				self.assertTrue(8.0 <= dur <= 10.0, f"{fname} duration {dur:.2f}s out of 8.0..10.0s range")
 			else:

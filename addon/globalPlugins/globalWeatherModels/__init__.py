@@ -2319,6 +2319,13 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		units = self._unit_preferences()
 		lang_pref = self.store.report_language
 		self._last_report_text = format_metar_text(comp, units, lang_pref)
+		if self.store.weather_sounds_enabled:
+			self.sound_manager.play_category(
+				"metar",
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+				fallback_category="cloudy",
+			)
 		ui.message(format_metar_spoken_summary(comp, units, lang_pref))
 		html_doc = format_metar_html(comp, units, lang_pref)
 		title = _("Live Airport METAR Ground Truth - {location}").format(location=comp.location_name)
@@ -2410,6 +2417,13 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def _present_flood_monitor(self, rep: FloodMonitorReport) -> None:
 		lang_pref = self.store.report_language
 		self._last_report_text = format_flood_text(rep, lang_pref)
+		if self.store.weather_sounds_enabled:
+			self.sound_manager.play_category(
+				"flood",
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+				fallback_category="marine",
+			)
 		ui.message(format_flood_spoken(rep, lang_pref))
 		if not rep.has_river_data:
 			return
@@ -2830,9 +2844,13 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		)
 		self._last_report_text = format_astronomy_report_text(astro, lang_pref)
 		if self.store.weather_sounds_enabled:
+			if space_weather is not None and getattr(space_weather, "is_geomagnetic_storm", False):
+				snd_cat = "space_weather"
+			else:
+				snd_cat = "astronomy"
 			fallback_cat = "clear_night" if astro.night_sky.score_out_of_100 >= 60 else "cloudy"
 			self.sound_manager.play_category(
-				"astronomy",
+				snd_cat,
 				volume=self.store.weather_sound_volume,
 				duration_preset=self.store.weather_sound_duration,
 				fallback_category=fallback_cat,
@@ -3617,8 +3635,13 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def _present_disasters(self, rep: DisastersReport) -> None:
 		lang_pref = self.store.report_language
 		self._last_report_text = format_disasters_text(rep, lang_pref)
-		if self.store.weather_sounds_enabled and (rep.nearby_events or any(e.alert_level == "red" for e in rep.global_events)):
-			self.sound_manager.play_category("alert", volume=self.store.weather_sound_volume, duration_preset="short")
+		if self.store.weather_sounds_enabled:
+			self.sound_manager.play_category(
+				"disaster",
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+				fallback_category="alert",
+			)
 		ui.message(format_disasters_spoken(rep, lang_pref))
 		html_doc = format_disasters_html(rep, lang_pref)
 		title = _("Global Natural Disasters Monitor - {location}").format(location=rep.location_name)
@@ -3671,6 +3694,14 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	) -> None:
 		lang_pref = self.store.report_language
 		_tr, lang_code = get_translator(lang_pref)
+		if self.store.weather_sounds_enabled:
+			snd_cat = "prayer" if self.store.prayer_alerts_enabled else "twilight"
+			self.sound_manager.play_category(
+				snd_cat,
+				volume=self.store.weather_sound_volume,
+				duration_preset=self.store.weather_sound_duration,
+				fallback_category="iss" if iss_rep is not None else "astronomy",
+			)
 		iss_spoken = format_iss_summary_spoken(iss_rep, lang_code) if iss_rep is not None else ""
 		ui.message(format_prayer_twilight_spoken(pt, iss_summary=iss_spoken, lang_preference=lang_pref))
 		html_doc = format_prayer_twilight_iss_html(pt, iss_report=iss_rep, lang_preference=lang_pref)
