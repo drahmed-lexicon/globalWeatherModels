@@ -10,6 +10,10 @@ _PLUGIN_ADDON_GETTEXT: Optional[Callable[[str], str]] = None
 try:
 	import addonHandler  # type: ignore
 	import api  # type: ignore
+	try:
+		import braille  # type: ignore
+	except Exception:
+		braille = None  # type: ignore
 	import globalPluginHandler  # type: ignore
 	import globalVars  # type: ignore
 	import gui  # type: ignore
@@ -28,6 +32,7 @@ try:
 except ImportError:
 	addonHandler = None  # type: ignore
 	api = None  # type: ignore
+	braille = None  # type: ignore
 	globalPluginHandler = None  # type: ignore
 	globalVars = None  # type: ignore
 	gui = None  # type: ignore
@@ -200,6 +205,40 @@ from .updater import (
 )
 from .voice_narrator import NeuralVoiceNarrator
 from .weather_hub import WeatherCommandHubDialog
+from .diagnostics import (
+	DiagnosticsReport,
+	format_diagnostics_html,
+	format_diagnostics_spoken,
+	format_diagnostics_text,
+	run_sources_diagnostics,
+)
+from .disasters_monitor import (
+	DisastersApiError,
+	DisastersClient,
+	DisastersReport,
+	format_disasters_html,
+	format_disasters_spoken,
+	format_disasters_text,
+)
+from .iss_tracker import (
+	IssPositionReport,
+	IssTrackerClient,
+	format_iss_summary_spoken,
+)
+from .model_accuracy import (
+	ModelAccuracyReport,
+	ModelAccuracyStore,
+	format_accuracy_html,
+	format_accuracy_spoken,
+	format_accuracy_text,
+	make_location_key,
+)
+from .prayer_twilight import (
+	PrayerAndTwilightTimes,
+	calculate_prayer_and_twilight,
+	format_prayer_twilight_iss_html,
+	format_prayer_twilight_spoken,
+)
 from .weather_data import (
 	AirQualityReport,
 	CurrentWeather,
@@ -209,9 +248,11 @@ from .weather_data import (
 	SynopticDataset,
 	UnitPreferences,
 	WEATHER_MODELS,
+	format_compact_braille,
 	format_comparison_html,
 	format_comparison_text,
 	format_current_speech,
+	format_current_speech_with_template,
 	format_full_report_html,
 	format_full_report_text,
 	get_model_label,
@@ -285,6 +326,15 @@ _LAYER_KEY_MAP: Dict[str, str] = {
 	"shift+لا": "best_time_finder",
 	"shift+o": "flood_monitor",
 	"shift+خ": "flood_monitor",
+	"shift+a": "model_accuracy_lab",
+	"shift+ش": "model_accuracy_lab",
+	"shift+d": "disasters_monitor",
+	"shift+ي": "disasters_monitor",
+	"shift+p": "prayer_twilight_iss",
+	"shift+ح": "prayer_twilight_iss",
+	"shift+h": "sources_diagnostics",
+	"shift+أ": "sources_diagnostics",
+	"shift+ا": "sources_diagnostics",
 	"g": "sonification",
 	"ل": "sonification",
 	"لأ": "sonification",
@@ -432,6 +482,14 @@ def resolve_layer_action(gesture: Any) -> str:
 				return "best_time_finder"
 			if has_shift_mod and vk_code == 0x4F:
 				return "flood_monitor"
+			if has_shift_mod and vk_code == 0x41:
+				return "model_accuracy_lab"
+			if has_shift_mod and vk_code == 0x44:
+				return "disasters_monitor"
+			if has_shift_mod and vk_code == 0x50:
+				return "prayer_twilight_iss"
+			if has_shift_mod and vk_code == 0x48:
+				return "sources_diagnostics"
 			if not has_shift_mod and vk_code in _LAYER_VK_MAP:
 				return _LAYER_VK_MAP[vk_code]
 
@@ -494,6 +552,9 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self.metar_client = MetarClient()
 		self.space_weather_client = SpaceWeatherClient()
 		self.flood_client = FloodMonitorClient()
+		self.disasters_client = DisastersClient()
+		self.iss_client = IssTrackerClient()
+		self.accuracy_store = ModelAccuracyStore(storage_dir=self.store.storage_dir)
 		self.alert_monitor = SevereWeatherAlertMonitor(
 			store=self.store,
 			client=self.client,
@@ -501,6 +562,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			on_alert_callback=self._on_background_severe_alerts,
 			earthquake_client=self.earthquake_client,
 			space_weather_client=self.space_weather_client,
+			disasters_client=self.disasters_client,
 		)
 		self.morning_briefing = MorningBriefingManager(
 			store=self.store,
@@ -709,6 +771,10 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"metar_airport": self.script_showAirportMetar,
 			"best_time_finder": self.script_showBestTimeWindows,
 			"flood_monitor": self.script_showRiverFloodMonitor,
+			"model_accuracy_lab": self.script_showModelAccuracyLab,
+			"disasters_monitor": self.script_showDisastersMonitor,
+			"prayer_twilight_iss": self.script_showPrayerTwilightIss,
+			"sources_diagnostics": self.script_showSourcesDiagnostics,
 			"sonification": self.script_openSonificationDialog,
 			"ensemble_forecast": self.script_showEnsembleForecast,
 			"run_diff_climate": self.script_showRunDiffAndClimate,
@@ -958,13 +1024,36 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			title = f"{tr('Weather Forecast Report')} - {report.location_name} ({get_model_label(report.model_id, tr)})"
 			ui.browseableMessage(html_doc, title=title, isHtml=True)
 		else:
-			spoken = format_current_speech(
+			try:
+				self.accuracy_store.record_forecast_snapshot(report)
+			except Exception:
+				pass
+			aq_cached = self.client.air_quality_cache.get(
+				report.latitude,
+				report.longitude,
+				"air_quality",
+			)
+			dust_val = (
+				aq_cached.current.dust_ugm3
+				if isinstance(aq_cached, AirQualityReport) and aq_cached.current is not None
+				else None
+			)
+			spoken = format_current_speech_with_template(
 				report=report,
 				units=units,
-				verbosity=self.store.speech_verbosity,
+				preset=self.store.speech_template_preset,
+				custom_template=self.store.custom_speech_template,
 				lang_preference=lang_pref,
+				dust_ugm3=dust_val,
 			)
 			ui.message(spoken)
+			if self.store.braille_compact_mode and braille is not None:
+				try:
+					handler = getattr(braille, "handler", None)
+					if handler is not None and getattr(handler, "enabled", False):
+						handler.message(format_compact_braille(report, units, lang_pref))
+				except Exception:
+					pass
 
 	def _compose_bulletin_outputs(
 		self,
@@ -2113,7 +2202,18 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 					sw_rep = self.space_weather_client.fetch_space_weather(force_refresh=force_refresh)
 				except Exception:
 					sw_rep = None
-				_call_on_ui(self._present_astronomy, report, sw_rep)
+				iss_rep: Optional[IssPositionReport] = None
+				try:
+					_tr, lang_code = get_translator(self.store.report_language)
+					iss_rep = self.iss_client.fetch_live_position(
+						ref_lat=loc.latitude,
+						ref_lon=loc.longitude,
+						lang=lang_code,
+						force_refresh=force_refresh,
+					)
+				except Exception:
+					iss_rep = None
+				_call_on_ui(self._present_astronomy, report, sw_rep, iss_rep)
 			except WeatherApiError as exc:
 				_call_on_ui(ui.message, self._format_api_error(exc))
 			except Exception as exc:
@@ -2511,6 +2611,10 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"best_time_finder": lambda: self._fetch_and_present_best_time(force_refresh=False),
 			"space_weather_planets": lambda: self._fetch_and_present_astronomy(force_refresh=False),
 			"flood_monitor": lambda: self._fetch_and_present_flood_monitor(force_refresh=False),
+			"model_accuracy_lab": lambda: self._fetch_and_present_model_accuracy(force_refresh=False),
+			"disasters_monitor": lambda: self._fetch_and_present_disasters(force_refresh=False),
+			"prayer_twilight_iss": lambda: self._fetch_and_present_prayer_twilight_iss(force_refresh=False),
+			"sources_diagnostics": lambda: self._fetch_and_present_diagnostics(),
 			"weather_bulletin": lambda: self._fetch_and_present_bulletin(force_refresh=False),
 			"narrate_bulletin": lambda: self._narrate_broadcast_bulletin(force_refresh=False),
 			"narrate_current": lambda: self._narrate_current_weather(force_refresh=False),
@@ -2713,10 +2817,17 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self,
 		report: ForecastReport,
 		space_weather: Optional[SpaceWeatherReport] = None,
+		iss_position: Optional[IssPositionReport] = None,
 	) -> None:
 		lang_pref = self.store.report_language
 		tr, _lang = get_translator(lang_pref)
-		astro: AstronomyReport = build_astronomy_report(report, space_weather=space_weather)
+		astro: AstronomyReport = build_astronomy_report(
+			report,
+			space_weather=space_weather,
+			prayer_method=self.store.prayer_method,
+			prayer_asr_madhhab=self.store.prayer_asr_madhhab,
+			iss_position=iss_position,
+		)
 		self._last_report_text = format_astronomy_report_text(astro, lang_pref)
 		if self.store.weather_sounds_enabled:
 			fallback_cat = "clear_night" if astro.night_sky.score_out_of_100 >= 60 else "cloudy"
@@ -3354,7 +3465,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	@_weather_script(
 		# Translators: Input help message for NVDA+W command layer entry shortcut.
 		description=_(
-			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
 		),
 		gesture="kb:NVDA+w",
 	)
@@ -3403,8 +3514,238 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"Opens the 14-day River Discharge and Flood Monitor (Open-Meteo GloFAS) for the active location."
 		),
 	)
+	def _fetch_and_present_model_accuracy(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = _("Evaluating global weather model accuracy for your city, please wait...")
+
+		def _worker() -> None:
+			try:
+				from datetime import datetime, timezone as dt_timezone
+
+				loc_key = make_location_key(loc.latitude, loc.longitude)
+				today_iso = datetime.now(dt_timezone.utc).strftime("%Y-%m-%d")
+				# Record today's snapshot for active model if cached or fetchable
+				try:
+					cur_rep = self.client.fetch_forecast(
+						latitude=loc.latitude,
+						longitude=loc.longitude,
+						location_name=loc.display_name(),
+						model_id=self.store.active_model,
+						timezone=loc.timezone,
+						force_refresh=force_refresh,
+					)
+					self.accuracy_store.record_forecast_snapshot(cur_rep, today_iso=today_iso)
+					if cur_rep.daily and cur_rep.daily[0].date:
+						self.accuracy_store.verify_actuals(
+							location_key=loc_key,
+							target_date=cur_rep.daily[0].date[:10],
+							actual_max_c=cur_rep.daily[0].temp_max_c,
+							actual_min_c=cur_rep.daily[0].temp_min_c,
+							actual_current_c=cur_rep.current.temperature_c,
+							source="open_meteo",
+						)
+				except Exception:
+					pass
+				# Also verify today's current temp from nearest airport METAR when available
+				try:
+					obs = self.metar_client.fetch_nearest_metar(loc.latitude, loc.longitude, force_refresh=force_refresh)
+					if obs.temp_c is not None:
+						self.accuracy_store.verify_actuals(
+							location_key=loc_key,
+							target_date=today_iso,
+							actual_current_c=obs.temp_c,
+							source="metar",
+						)
+				except Exception:
+					pass
+
+				acc_rep = self.accuracy_store.compute_leaderboard(
+					location_key=loc_key,
+					location_name=loc.display_name(),
+					window_days=30,
+				)
+				if (
+					self.store.auto_select_accurate_model
+					and acc_rep.recommended_model_id
+					and acc_rep.recommended_model_id != self.store.active_model
+				):
+					self.store.active_model = acc_rep.recommended_model_id
+				_call_on_ui(self._present_model_accuracy, acc_rep)
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while computing model accuracy: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_model_accuracy(self, report: ModelAccuracyReport) -> None:
+		lang_pref = self.store.report_language
+		self._last_report_text = format_accuracy_text(report, lang_pref)
+		ui.message(format_accuracy_spoken(report, lang_pref))
+		html_doc = format_accuracy_html(report, lang_pref)
+		title = _("Model Accuracy Lab - {location}").format(location=report.location_name)
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_disasters(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = _("Fetching global natural disasters from NASA EONET and GDACS, please wait...")
+
+		def _worker() -> None:
+			try:
+				rep = self.disasters_client.fetch_disasters(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					force_refresh=force_refresh,
+				)
+				_call_on_ui(self._present_disasters, rep)
+			except DisastersApiError as exc:
+				_call_on_ui(ui.message, _("Global disasters monitor error: {error}").format(error=str(exc)))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while fetching disasters: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_disasters(self, rep: DisastersReport) -> None:
+		lang_pref = self.store.report_language
+		self._last_report_text = format_disasters_text(rep, lang_pref)
+		if self.store.weather_sounds_enabled and (rep.nearby_events or any(e.alert_level == "red" for e in rep.global_events)):
+			self.sound_manager.play_category("alert", volume=self.store.weather_sound_volume, duration_preset="short")
+		ui.message(format_disasters_spoken(rep, lang_pref))
+		html_doc = format_disasters_html(rep, lang_pref)
+		title = _("Global Natural Disasters Monitor - {location}").format(location=rep.location_name)
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_prayer_twilight_iss(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = _("Calculating prayer times, twilight, and live ISS location, please wait...")
+
+		def _worker() -> None:
+			try:
+				_tr, lang_code = get_translator(self.store.report_language)
+				utc_off: Optional[int] = None
+				cached_fc = self.client.cache.get(loc.latitude, loc.longitude, self.store.active_model)
+				if isinstance(cached_fc, ForecastReport):
+					utc_off = cached_fc.utc_offset_seconds
+				pt = calculate_prayer_and_twilight(
+					location_name=loc.display_name(),
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					utc_offset_seconds=utc_off,
+					method_id=self.store.prayer_method,
+					asr_madhhab=self.store.prayer_asr_madhhab,
+				)
+				iss_rep: Optional[IssPositionReport] = None
+				try:
+					iss_rep = self.iss_client.fetch_live_position(
+						ref_lat=loc.latitude,
+						ref_lon=loc.longitude,
+						lang=lang_code,
+						force_refresh=force_refresh,
+					)
+				except Exception:
+					iss_rep = None
+				_call_on_ui(self._present_prayer_twilight_iss, pt, iss_rep)
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while calculating prayer and ISS data: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_prayer_twilight_iss(
+		self,
+		pt: PrayerAndTwilightTimes,
+		iss_rep: Optional[IssPositionReport],
+	) -> None:
+		lang_pref = self.store.report_language
+		_tr, lang_code = get_translator(lang_pref)
+		iss_spoken = format_iss_summary_spoken(iss_rep, lang_code) if iss_rep is not None else ""
+		ui.message(format_prayer_twilight_spoken(pt, iss_summary=iss_spoken, lang_preference=lang_pref))
+		html_doc = format_prayer_twilight_iss_html(pt, iss_report=iss_rep, lang_preference=lang_pref)
+		title = _("Prayer Times, Twilight & Live ISS - {location}").format(location=pt.location_name)
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _fetch_and_present_diagnostics(self) -> None:
+		loc = self.store.get_active_location()
+		lat = loc.latitude if loc is not None else 30.0444
+		lon = loc.longitude if loc is not None else 31.2357
+		wait_msg = _("Running parallel health check across all data sources, please wait...")
+
+		def _worker() -> None:
+			try:
+				rep = run_sources_diagnostics(
+					latitude=lat,
+					longitude=lon,
+					gemini_api_key=self.store.gemini_api_key,
+					elevenlabs_api_key=self.store.elevenlabs_api_key,
+				)
+				_call_on_ui(self._present_diagnostics, rep)
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Diagnostics check failed: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_diagnostics(self, rep: DiagnosticsReport) -> None:
+		lang_pref = self.store.report_language
+		self._last_report_text = format_diagnostics_text(rep, lang_pref)
+		ui.message(format_diagnostics_spoken(rep, lang_pref))
+		html_doc = format_diagnostics_html(rep, lang_pref)
+		title = _("Data Sources Health Diagnostics")
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
 	def script_showRiverFloodMonitor(self, gesture: Any) -> None:
 		self._fetch_and_present_flood_monitor(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for Model Accuracy Lab.
+		description=_(
+			"Opens the Model Accuracy Lab leaderboard ranking global weather models by verified MAE and bias for your city."
+		),
+	)
+	def script_showModelAccuracyLab(self, gesture: Any) -> None:
+		self._fetch_and_present_model_accuracy(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for Global Natural Disasters Monitor.
+		description=_(
+			"Opens the Global Natural Disasters Monitor (NASA EONET & GDACS) for cyclones, volcanoes, wildfires, and floods."
+		),
+	)
+	def script_showDisastersMonitor(self, gesture: Any) -> None:
+		self._fetch_and_present_disasters(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for Prayer Times, Twilight & Live ISS.
+		description=_(
+			"Shows offline five daily prayer times, civil/nautical/astronomical twilight, and live International Space Station position."
+		),
+	)
+	def script_showPrayerTwilightIss(self, gesture: Any) -> None:
+		self._fetch_and_present_prayer_twilight_iss(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for Data Sources Health Diagnostics.
+		description=_(
+			"Runs a parallel health and latency check across all weather, seismic, disaster, ISS, Windows Location, and AI data sources."
+		),
+	)
+	def script_showSourcesDiagnostics(self, gesture: Any) -> None:
+		self._fetch_and_present_diagnostics()
 
 	@_weather_script(
 		# Translators: Input help message for opening the Unified Command Hub.
@@ -3683,7 +4024,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def script_announceLayerHelp(self, gesture: Any) -> None:
 		ui.message(
 			_(
-				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
 			)
 		)
 

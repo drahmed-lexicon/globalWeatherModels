@@ -281,6 +281,8 @@ class AstronomyReport:
 	visible_planets: List[PlanetVisibility] = field(default_factory=list)
 	next_meteor_shower: Optional[MeteorShowerInfo] = None
 	space_weather: Optional[Any] = None
+	prayer_twilight: Optional[Any] = None
+	iss_position: Optional[Any] = None
 
 
 _MOON_PHASES: Tuple[Tuple[str, str, str], ...] = (
@@ -1399,6 +1401,9 @@ def build_astronomy_report(
 	report: ForecastReport,
 	reference_utc: Optional[datetime] = None,
 	space_weather: Optional[Any] = None,
+	prayer_method: str = "egypt",
+	prayer_asr_madhhab: str = "standard",
+	iss_position: Optional[Any] = None,
 ) -> AstronomyReport:
 	"""Builds the complete `AstronomyReport` (including Hijri date, lunar distance, eclipses, planets, meteors, space weather)."""
 	dt_utc = reference_utc or _parse_report_utc_instant(report)
@@ -1422,6 +1427,21 @@ def build_astronomy_report(
 	)
 	planets = compute_visible_planets(dt_utc=dt_utc, latitude=report.latitude, longitude=report.longitude)
 	meteor_shower = find_next_meteor_shower(after_date=local_dt)
+	prayer_tw = None
+	try:
+		from .prayer_twilight import calculate_prayer_and_twilight
+
+		prayer_tw = calculate_prayer_and_twilight(
+			location_name=report.location_name,
+			latitude=report.latitude,
+			longitude=report.longitude,
+			target_date=local_dt,
+			utc_offset_seconds=report.utc_offset_seconds,
+			method_id=prayer_method,
+			asr_madhhab=prayer_asr_madhhab,
+		)
+	except Exception:
+		prayer_tw = None
 
 	upcoming: List[Tuple[str, str, str, str, float]] = []
 	for dp in report.daily[:7]:
@@ -1456,6 +1476,8 @@ def build_astronomy_report(
 		visible_planets=planets,
 		next_meteor_shower=meteor_shower,
 		space_weather=space_weather,
+		prayer_twilight=prayer_tw,
+		iss_position=iss_position,
 	)
 
 
@@ -1628,6 +1650,22 @@ def format_astronomy_report_text(
 		lines_en.append("")
 		lines_en.append("--- Next Major Annual Meteor Shower ---")
 		lines_en.append(f"* {ms.name_en}: Peak {ms.peak_date} (in {ms.days_until_peak} days, ZHR ~{ms.zhr}/hr) — {ms.moon_impact_en}")
+	if astro.prayer_twilight is not None:
+		try:
+			from .prayer_twilight import format_prayer_twilight_lines
+			lines_en.append("")
+			lines_en.append("--- Prayer Times & Astronomical Twilight ---")
+			lines_en.extend(format_prayer_twilight_lines(astro.prayer_twilight, "en"))
+		except Exception:
+			pass
+	if astro.iss_position is not None:
+		try:
+			from .iss_tracker import format_iss_lines
+			lines_en.append("")
+			lines_en.append("--- Live International Space Station (ISS) ---")
+			lines_en.extend(format_iss_lines(astro.iss_position, "en"))
+		except Exception:
+			pass
 	return "\n".join(lines_en).strip()
 
 
@@ -1789,6 +1827,22 @@ def format_astronomy_report_html(
 				f"Moonlight Impact: {ms.moon_impact_en}",
 			]
 		extra_sec_html += f"<h2>{e(h_ms)}</h2>{_ul(ms_items)}"
+
+	if astro.prayer_twilight is not None:
+		try:
+			from .prayer_twilight import format_prayer_twilight_lines
+			h_pt = "مواقيت الصلاة وأوقات الشفق الفلكي" if lang == "ar" else "Prayer Times & Astronomical Twilight"
+			extra_sec_html += f"<h2>{e(h_pt)}</h2>{_ul(format_prayer_twilight_lines(astro.prayer_twilight, lang))}"
+		except Exception:
+			pass
+
+	if astro.iss_position is not None:
+		try:
+			from .iss_tracker import format_iss_lines
+			h_iss = "الموقع الحي لمحطة الفضاء الدولية (ISS)" if lang == "ar" else "Live International Space Station (ISS)"
+			extra_sec_html += f"<h2>{e(h_iss)}</h2>{_ul(format_iss_lines(astro.iss_position, lang))}"
+		except Exception:
+			pass
 
 	return (
 		f"<!DOCTYPE html><html lang=\"{lang}\" dir=\"{direction}\"><head><meta charset=\"utf-8\">"

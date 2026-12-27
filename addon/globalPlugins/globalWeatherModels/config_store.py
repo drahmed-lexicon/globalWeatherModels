@@ -96,6 +96,13 @@ CONF_SPEC: Dict[str, str] = {
 	"earthquakeGlobalAlertsEnabled": "boolean(default=True)",
 	"autoDetectLocationOnStartup": "boolean(default=False)",
 	"spaceWeatherAlertsEnabled": "boolean(default=False)",
+	"autoSelectAccurateModel": "boolean(default=False)",
+	"disasterAlertsEnabled": "boolean(default=False)",
+	"prayerMethod": 'option("egypt", "umm_al_qura", "mwl", "isna", default="egypt")',
+	"prayerAsrMadhhab": 'option("standard", "hanafi", default="standard")',
+	"speechTemplatePreset": 'option("ultra_brief", "balanced", "detailed", "meteorological", "custom", default="balanced")',
+	"customSpeechTemplate": 'string(default="{city}: {condition}, {temp}, {wind}, {humidity}")',
+	"brailleCompactMode": "boolean(default=True)",
 	"reportLanguage": 'option("auto", "ar", "en", default="auto")',
 	"activeLocationId": 'string(default="")',
 }
@@ -166,6 +173,13 @@ DEFAULTS: Dict[str, Any] = {
 	"earthquakeGlobalAlertsEnabled": True,
 	"autoDetectLocationOnStartup": False,
 	"spaceWeatherAlertsEnabled": False,
+	"autoSelectAccurateModel": False,
+	"disasterAlertsEnabled": False,
+	"prayerMethod": "egypt",
+	"prayerAsrMadhhab": "standard",
+	"speechTemplatePreset": "balanced",
+	"customSpeechTemplate": "{city}: {condition}, {temp}, {wind}, {humidity}",
+	"brailleCompactMode": True,
 	"reportLanguage": "auto",
 	"activeLocationId": "",
 }
@@ -1247,6 +1261,66 @@ class ConfigStore:
 	@space_weather_alerts_enabled.setter
 	def space_weather_alerts_enabled(self, value: bool) -> None:
 		self.set("spaceWeatherAlertsEnabled", bool(value))
+
+	@property
+	def auto_select_accurate_model(self) -> bool:
+		return bool(self.get("autoSelectAccurateModel"))
+
+	@auto_select_accurate_model.setter
+	def auto_select_accurate_model(self, value: bool) -> None:
+		self.set("autoSelectAccurateModel", bool(value))
+
+	@property
+	def disaster_alerts_enabled(self) -> bool:
+		return bool(self.get("disasterAlertsEnabled"))
+
+	@disaster_alerts_enabled.setter
+	def disaster_alerts_enabled(self, value: bool) -> None:
+		self.set("disasterAlertsEnabled", bool(value))
+
+	@property
+	def prayer_method(self) -> str:
+		val = str(self.get("prayerMethod") or "egypt")
+		return val if val in ("egypt", "umm_al_qura", "mwl", "isna") else "egypt"
+
+	@prayer_method.setter
+	def prayer_method(self, value: str) -> None:
+		self.set("prayerMethod", value if value in ("egypt", "umm_al_qura", "mwl", "isna") else "egypt")
+
+	@property
+	def prayer_asr_madhhab(self) -> str:
+		val = str(self.get("prayerAsrMadhhab") or "standard")
+		return val if val in ("standard", "hanafi") else "standard"
+
+	@prayer_asr_madhhab.setter
+	def prayer_asr_madhhab(self, value: str) -> None:
+		self.set("prayerAsrMadhhab", value if value in ("standard", "hanafi") else "standard")
+
+	@property
+	def speech_template_preset(self) -> str:
+		val = str(self.get("speechTemplatePreset") or "balanced")
+		return val if val in ("ultra_brief", "balanced", "detailed", "meteorological", "custom") else "balanced"
+
+	@speech_template_preset.setter
+	def speech_template_preset(self, value: str) -> None:
+		valid = ("ultra_brief", "balanced", "detailed", "meteorological", "custom")
+		self.set("speechTemplatePreset", value if value in valid else "balanced")
+
+	@property
+	def custom_speech_template(self) -> str:
+		return str(self.get("customSpeechTemplate") or "{city}: {condition}, {temp}, {wind}, {humidity}")
+
+	@custom_speech_template.setter
+	def custom_speech_template(self, value: str) -> None:
+		self.set("customSpeechTemplate", str(value or "").strip() or "{city}: {condition}, {temp}, {wind}, {humidity}")
+
+	@property
+	def braille_compact_mode(self) -> bool:
+		return bool(self.get("brailleCompactMode"))
+
+	@braille_compact_mode.setter
+	def braille_compact_mode(self, value: bool) -> None:
+		self.set("brailleCompactMode", bool(value))
 
 	def set_default_location(self, location_id: str) -> Optional[SavedLocation]:
 		with self._lock:

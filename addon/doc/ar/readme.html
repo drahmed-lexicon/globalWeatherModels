@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 2.4.0)</title>
+<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 2.5.0)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.7; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,18 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 2.4.0</h1>
+<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 2.5.0</h1>
 <p>
 محطة أرصادية وزلزالية ومناخية وبحرية وفلكية وإذاعية متكاملة لقارئ الشاشة <strong>NVDA</strong> تتيح رصد الطقس والزلازل عالميًا ومحليًا، وتوليد النشرات الجوية الإخبارية المفصلة وسماعها بـ <strong>الصوت البشري العصبي والذكاء الصناعي</strong> (<strong>Microsoft Edge المجاني</strong>، أو <strong>Google Gemini 3.8 TTS</strong>، أو <strong>ElevenLabs</strong>) مع <strong>طبقة الموسيقى الخلفية الاحترافية (Stereo 44.1/48 kHz)</strong>.
 </p>
+
+<h2>أبرز مميزات الإصدار الجديد 2.5.0</h2>
+<ul>
+<li><strong>مختبر دقة النماذج «أيهما أدق لمدينتك؟» (<kbd>NVDA+W</kbd> ثم <kbd>Shift+A</kbd>):</strong> يسجّل توقعات النماذج العالمية محليًا يوميًا ويقارنها بالرصد الفعلي من أقرب مطار (<code>METAR</code>) أو التحقق اليومي لحساب متوسط الخطأ المطلق <code>MAE</code> والانحياز <code>Bias</code> (تسخين/تبريد) وعرض لوحة الترتيب، مع خيار تعيين النموذج الأدق تلقائيًا بعد 5 أيام تحقق.</li>
+<li><strong>راصد الكوارث الطبيعية العالمية والأعاصير والبراكين (<kbd>NVDA+W</kbd> ثم <kbd>Shift+D</kbd>):</strong> يجلب الأحداث المفتوحة من <strong>NASA EONET v3</strong> وإنذارات <strong>GDACS RSS</strong> (أخضر/برتقالي/أحمر) ويصنّفها إلى أحداث إقليمية قريبة (ضمن 1500 كم) وكوارث عالمية مع تنبيهات خلفية اختيارية.</li>
+<li><strong>مواقيت الصلاة والشفق الفلكي ومحطة الفضاء الدولية (<kbd>NVDA+W</kbd> ثم <kbd>Shift+P</kbd> و<kbd>Y</kbd>):</strong> حساب محلي دقيق دون إنترنت للصلوات الخمس (الهيئة المصرية، أم القرى، رابطة العالم الإسلامي، ISNA؛ الشافعي/الحنفي) وأوقات الشفق المدني والبحري والفلكي، بجانب الموقع الحي لمحطة الفضاء الدولية <strong>ISS</strong>.</li>
+<li><strong>قوالب النطق المخصصة، وضع سطر برايل المختصر، وفحص صحة المصادر (<kbd>NVDA+W</kbd> ثم <kbd>Shift+H</kbd>):</strong> قوالب نطق جاهزة أو حرة، وملخص مكثف مخصص لأسطر برايل، وفحص متوازٍ لحالة وزمن استجابة جميع المصادر بالملي ثانية.</li>
+</ul>
 
 <h2>أبرز مميزات الإصدار الجديد 2.4.0</h2>
 <ul>
@@ -231,6 +239,22 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 <tr>
 <th scope="row"><kbd>E</kbd></th>
 <td>فحص وعرض سجل <strong>التنبيهات الجوية القاسية وتنبيهات الخسوف والكسوف والزلازل</strong> فورًا.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+A</kbd></th>
+<td>فتح <strong>مختبر دقة النماذج العالمية</strong> وترتيبها حسب <code>MAE</code> والانحياز لمدينتك.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+D</kbd></th>
+<td>فتح <strong>راصد الكوارث الطبيعية العالمية</strong> (NASA EONET وGDACS) للأعاصير والبراكين والحرائق والفيضانات.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+P</kbd></th>
+<td>عرض <strong>مواقيت الصلاة والشفق الفلكي والموقع الحي لمحطة الفضاء الدولية (ISS)</strong>.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+H</kbd></th>
+<td>تشغيل <strong>فحص صحة المصادر والخدمات</strong> بالتوازي مع زمن الاستجابة بالملي ثانية.</td>
 </tr>
 <tr>
 <th scope="row"><kbd>Shift+L</kbd></th>

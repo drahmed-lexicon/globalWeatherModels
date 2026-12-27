@@ -20,6 +20,7 @@ from .earthquakes import (
 	initial_bearing_deg,
 )
 from .sound_manager import WeatherSoundManager
+from .disasters_monitor import DisastersClient, DisastersReport
 from .space_weather import SpaceWeatherClient
 from .weather_data import (
 	AirQualityReport,
@@ -490,6 +491,55 @@ def evaluate_space_weather_alerts(
 	]
 
 
+def evaluate_disaster_alerts(
+	location_id: str,
+	location_name: str,
+	disasters_report: Optional[DisastersReport],
+) -> List[SevereWeatherAlert]:
+	"""Emits deduplicated alerts for nearby regional disasters (<=1500 km) or global Red Alerts."""
+	if disasters_report is None:
+		return []
+	out: List[SevereWeatherAlert] = []
+	seen: set[str] = set()
+	for ev in disasters_report.nearby_events[:5]:
+		if ev.event_id in seen:
+			continue
+		seen.add(ev.event_id)
+		dist_ar = f" على بُعد {ev.distance_km:.0f} كم {ev.direction_ar}" if ev.distance_km is not None else ""
+		dist_en = f" ({ev.distance_km:.0f} km {ev.direction_en})" if ev.distance_km is not None else ""
+		out.append(
+			SevereWeatherAlert(
+				location_id=location_id,
+				location_name=location_name,
+				kind=f"disaster_{ev.event_id}",
+				severity_score=90.0 if ev.alert_level == "red" else 65.0,
+				peak_time=ev.date_iso,
+				title_ar=f"كارثة طبيعية إقليمية: {ev.category_ar}",
+				title_en=f"Regional Natural Disaster: {ev.category_en}",
+				detail_ar=f"{ev.title}{dist_ar} ({ev.source}).",
+				detail_en=f"{ev.title}{dist_en} ({ev.source}).",
+			)
+		)
+	for ev in disasters_report.global_events:
+		if ev.alert_level != "red" or ev.event_id in seen:
+			continue
+		seen.add(ev.event_id)
+		out.append(
+			SevereWeatherAlert(
+				location_id="global",
+				location_name=ev.title,
+				kind=f"disaster_red_{ev.event_id}",
+				severity_score=95.0,
+				peak_time=ev.date_iso,
+				title_ar=f"إنذار أحمر عالمي: {ev.category_ar}",
+				title_en=f"Global Red Alert: {ev.category_en}",
+				detail_ar=f"{ev.title} ({ev.source}).",
+				detail_en=f"{ev.title} ({ev.source}).",
+			)
+		)
+	return out
+
+
 def evaluate_eclipse_alerts(
 	location_id: str,
 	location_name: str,
@@ -695,6 +745,7 @@ class SevereWeatherAlertMonitor:
 		initial_delay_seconds: float = DEFAULT_INITIAL_DELAY_SECONDS,
 		earthquake_client: Optional[EarthquakeClient] = None,
 		space_weather_client: Optional[SpaceWeatherClient] = None,
+		disasters_client: Optional[DisastersClient] = None,
 	) -> None:
 		self.store = store
 		self.client = client
@@ -704,6 +755,7 @@ class SevereWeatherAlertMonitor:
 		self._initial_delay = float(initial_delay_seconds)
 		self.earthquake_client = earthquake_client or EarthquakeClient()
 		self.space_weather_client = space_weather_client or SpaceWeatherClient()
+		self.disasters_client = disasters_client or DisastersClient()
 
 		self._stop_event = threading.Event()
 		self._wake_event = threading.Event()
@@ -885,6 +937,29 @@ class SevereWeatherAlertMonitor:
 			try:
 				sw_report = self.space_weather_client.fetch_space_weather(force_refresh=force_refresh)
 				found.extend(evaluate_space_weather_alerts(sw_report))
+			except Exception:
+				pass
+
+		if (
+			not self._stop_event.is_set()
+			and getattr(self.store, "disaster_alerts_enabled", False)
+			and targets
+		):
+			try:
+				primary_loc = targets[0]
+				dis_rep = self.disasters_client.fetch_disasters(
+					latitude=primary_loc.latitude,
+					longitude=primary_loc.longitude,
+					location_name=primary_loc.display_name(),
+					force_refresh=force_refresh,
+				)
+				found.extend(
+					evaluate_disaster_alerts(
+						location_id=primary_loc.id,
+						location_name=primary_loc.display_name(),
+						disasters_report=dis_rep,
+					)
+				)
 			except Exception:
 				pass
 

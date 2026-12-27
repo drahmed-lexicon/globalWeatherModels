@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Global Weather Models - NVDA Add-on User Guide (v2.4.0)</title>
+<title>Global Weather Models - NVDA Add-on User Guide (v2.5.0)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.6; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,18 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>Global Weather Models for NVDA — Version 2.4.0</h1>
+<h1>Global Weather Models for NVDA — Version 2.5.0</h1>
 <p>
 <strong>Global Weather Models</strong> is a comprehensive numerical weather prediction (NWP), dual-source earthquake monitor, directional audio radar, multi-century climate archive, marine, astronomy, and broadcast journalism workstation for <strong>NVDA</strong>—featuring a <strong>multi-provider AI &amp; neural human weather announcer</strong> (<strong>Microsoft Edge Neural TTS</strong> free, <strong>Google Gemini 3.8 TTS</strong>, or <strong>ElevenLabs</strong>) backed by a <strong>44.1/48 kHz Stereo Broadcast Music Layer</strong>.
 </p>
+
+<h2>What's New in Version 2.5.0</h2>
+<ul>
+<li><strong>Model Accuracy Lab (<kbd>NVDA+W</kbd> then <kbd>Shift+A</kbd>):</strong> Automatically logs daily forecast snapshots and verifies them against nearest-airport <code>METAR</code> or daily actuals to rank global NWP models by <code>MAE</code> and warm/cool <code>Bias</code>, with optional auto-selection after 5+ verified days.</li>
+<li><strong>Global Natural Disasters Monitor (<kbd>NVDA+W</kbd> then <kbd>Shift+D</kbd>):</strong> Combines <strong>NASA EONET v3</strong> open events and <strong>GDACS RSS</strong> alerts (Green/Orange/Red) for cyclones, volcanoes, wildfires, and floods into Nearby Regional (&le;1500 km) and Global lists, with optional background alerts.</li>
+<li><strong>Prayer Times, Astronomical Twilight &amp; Live ISS (<kbd>NVDA+W</kbd> then <kbd>Shift+P</kbd> &amp; <kbd>Y</kbd>):</strong> Offline pure-Python five daily prayer times (Egyptian Survey, Umm al-Qura, MWL, ISNA; Standard/Hanafi Asr), Civil/Nautical/Astronomical twilight, and live <strong>WhereTheISS</strong> orbital tracking.</li>
+<li><strong>Custom Speech Templates, Compact Braille Mode &amp; Sources Diagnostics (<kbd>NVDA+W</kbd> then <kbd>Shift+H</kbd>):</strong> Preset and custom speech templates, concise Braille display messages, and parallel health/latency diagnostics across all data sources.</li>
+</ul>
 
 <h2>What's New in Version 2.4.0</h2>
 <ul>
@@ -229,6 +237,22 @@ Press <kbd>NVDA+W</kbd> once to activate the command layer (a short ready tone p
 <tr>
 <th scope="row"><kbd>E</kbd></th>
 <td>Scans and displays active <strong>Severe Weather, Dust, Earthquake &amp; 48-Hour Eclipse Alerts</strong>.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+A</kbd></th>
+<td>Opens the <strong>Model Accuracy Lab</strong> leaderboard ranking global NWP models by verified MAE and bias.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+D</kbd></th>
+<td>Opens the <strong>Global Natural Disasters Monitor</strong> (NASA EONET &amp; GDACS) for cyclones, volcanoes, wildfires, and floods.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+P</kbd></th>
+<td>Displays offline <strong>Prayer Times, Astronomical Twilight &amp; Live ISS</strong> location.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+H</kbd></th>
+<td>Runs parallel <strong>Data Sources Health Diagnostics</strong> with status and response latency in milliseconds.</td>
 </tr>
 <tr>
 <th scope="row"><kbd>Shift+L</kbd></th>

@@ -800,6 +800,109 @@ def format_current_speech(
 	)
 
 
+SPEECH_TEMPLATE_PRESETS: Dict[str, Dict[str, str]] = {
+	"ultra_brief": {
+		"ar": "{city}: {temp}، {condition}.",
+		"en": "{city}: {temp}, {condition}.",
+	},
+	"balanced": {
+		"ar": "{city} ({model}): {condition}، الحرارة {temp} والمحسوسة {feels_like}، الرياح {wind}، الرطوبة {humidity}.",
+		"en": "{city} ({model}): {condition}, {temp} (feels like {feels_like}), wind {wind}, humidity {humidity}.",
+	},
+	"detailed": {
+		"ar": "{city} ({model}): {condition}، الحرارة {temp}، المحسوسة {feels_like}، الرطوبة {humidity}، الرياح {wind}، الضغط {pressure}، الغبار {dust}.",
+		"en": "{city} ({model}): {condition}, {temp}, feels like {feels_like}, humidity {humidity}, wind {wind}, pressure {pressure}, dust {dust}.",
+	},
+	"meteorological": {
+		"ar": "{city} | النموذج {model} | {condition} | حرارة {temp} (محسوسة {feels_like}) | ضغط {pressure} | رياح {wind} | رطوبة {humidity} | غبار {dust}.",
+		"en": "{city} | {model} | {condition} | T {temp} (FL {feels_like}) | P {pressure} | Wind {wind} | RH {humidity} | Dust {dust}.",
+	},
+}
+
+
+class _SafeTemplateDict(dict):
+	def __missing__(self, key: str) -> str:
+		return "{" + key + "}"
+
+
+def format_current_speech_with_template(
+	report: ForecastReport,
+	units: UnitPreferences,
+	preset: str = "balanced",
+	custom_template: str = "",
+	lang_preference: str = "auto",
+	dust_ugm3: Optional[float] = None,
+) -> str:
+	"""Formats quick-speech weather using a preset (`ultra_brief`/`balanced`/`detailed`/`meteorological`/`custom`)."""
+	tr, lang = get_translator(lang_preference)
+	c = report.current
+	model_label = get_model_label(report.model_id, tr)
+	condition = describe_wmo_code(c.weather_code, tr)
+	temp_str = format_temp(c.temperature_c, units, tr)
+	feels_str = format_temp(c.apparent_temperature_c, units, tr)
+	wind_dir_str = degrees_to_compass(c.wind_direction_deg, tr, include_degrees=False)
+	wind_str = f"{wind_dir_str} {format_wind_speed(c.wind_speed_kmh, units, tr)}"
+	hum_str = format_pct(c.humidity_pct, tr)
+	press_str = format_pressure(c.pressure_msl_hpa, units, tr)
+	dust_str = (
+		f"{dust_ugm3:.0f} {'ميكروغرام/م³' if lang == 'ar' else 'µg/m³'}"
+		if dust_ugm3 is not None
+		else tr("N/A")
+	)
+
+	tokens = _SafeTemplateDict(
+		city=report.location_name,
+		condition=condition,
+		temp=temp_str,
+		feels_like=feels_str,
+		humidity=hum_str,
+		wind=wind_str,
+		pressure=press_str,
+		dust=dust_str,
+		model=model_label,
+	)
+
+	p = (preset or "balanced").strip().lower()
+	if p == "custom" and (custom_template or "").strip():
+		tpl = custom_template.strip()
+	else:
+		if p == "brief":
+			p = "ultra_brief"
+		pair = SPEECH_TEMPLATE_PRESETS.get(p) or SPEECH_TEMPLATE_PRESETS["balanced"]
+		tpl = pair["ar"] if lang == "ar" else pair["en"]
+
+	try:
+		return tpl.format_map(tokens)
+	except Exception:
+		return format_current_speech(report, units, verbosity="brief", lang_preference=lang_preference)
+
+
+def format_compact_braille(
+	report: ForecastReport,
+	units: UnitPreferences,
+	lang_preference: str = "auto",
+) -> str:
+	"""Generates a dense, short weather line optimized for refreshable Braille displays.
+
+	Example AR: `القاهرة 24° صافي ر:15 ض:1016`
+	Example EN: `Cairo 24° Clear W:15 P:1016`
+	"""
+	tr, lang = get_translator(lang_preference)
+	c = report.current
+	city = (report.location_name or "").split(",")[0].strip()
+	t_val = convert_temperature(c.temperature_c, units.temperature)
+	t_txt = f"{round(t_val)}°" if t_val is not None else "--°"
+	cond = describe_wmo_code(c.weather_code, tr)
+	w_val = convert_wind_speed(c.wind_speed_kmh, units.wind_speed)
+	w_txt = f"{round(w_val)}" if w_val is not None else "-"
+	p_val = convert_pressure(c.pressure_msl_hpa, units.pressure)
+	p_txt = f"{round(p_val)}" if p_val is not None else "-"
+
+	if lang == "ar":
+		return f"{city} {t_txt} {cond} ر:{w_txt} ض:{p_txt}"
+	return f"{city} {t_txt} {cond} W:{w_txt} P:{p_txt}"
+
+
 def format_full_report_text(
 	report: ForecastReport,
 	units: UnitPreferences,

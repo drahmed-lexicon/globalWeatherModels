@@ -2426,6 +2426,82 @@ if HAS_WX:
 			)
 			self.auto_detect_startup_chk.SetValue(self._store.auto_detect_location_on_startup)
 
+			self.disaster_alerts_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_(
+						"Enable regional natural disaster & global Red Alert notifications (NASA EONET / GDACS)"
+					),
+				)
+			)
+			self.disaster_alerts_chk.SetValue(self._store.disaster_alerts_enabled)
+
+			self.auto_select_model_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_(
+						"Automatically select the most accurate global model for my city after 5+ verified days"
+					),
+				)
+			)
+			self.auto_select_model_chk.SetValue(self._store.auto_select_accurate_model)
+
+			self._prayer_method_choices = [
+				("egypt", _("Egyptian General Authority of Survey (19.5° / 17.5°)")),
+				("umm_al_qura", _("Umm al-Qura University, Makkah (18.5° / 90 min)")),
+				("mwl", _("Muslim World League (18° / 17°)")),
+				("isna", _("ISNA — North America (15° / 15°)")),
+			]
+			self.prayer_method_choice = alerts_group.addLabeledControl(
+				_("Prayer times calculation &authority:"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._prayer_method_choices],
+			)
+			self._select_key(self.prayer_method_choice, self._prayer_method_choices, self._store.prayer_method)
+
+			self._prayer_madhhab_choices = [
+				("standard", _("Standard (Shafi'i / Maliki / Hanbali)")),
+				("hanafi", _("Hanafi")),
+			]
+			self.prayer_madhhab_choice = alerts_group.addLabeledControl(
+				_("Asr juristic &method:"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._prayer_madhhab_choices],
+			)
+			self._select_key(
+				self.prayer_madhhab_choice, self._prayer_madhhab_choices, self._store.prayer_asr_madhhab
+			)
+
+			self._speech_preset_choices = [
+				("ultra_brief", _("Ultra-brief")),
+				("balanced", _("Balanced (Default)")),
+				("detailed", _("Detailed")),
+				("meteorological", _("Meteorological")),
+				("custom", _("Custom template")),
+			]
+			self.speech_preset_choice = alerts_group.addLabeledControl(
+				_("Quick speech &template preset:"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._speech_preset_choices],
+			)
+			self._select_key(
+				self.speech_preset_choice, self._speech_preset_choices, self._store.speech_template_preset
+			)
+
+			self.custom_speech_ctrl = alerts_group.addLabeledControl(
+				_("Custom speech template ({city}, {condition}, {temp}, {feels_like}, {humidity}, {wind}, {pressure}, {dust}, {model}):"),
+				wx.TextCtrl,
+			)
+			self.custom_speech_ctrl.SetValue(self._store.custom_speech_template)
+
+			self.braille_compact_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Send compact short summary to &Braille display"),
+				)
+			)
+			self.braille_compact_chk.SetValue(self._store.braille_compact_mode)
+
 			self.test_alert_btn = alerts_group.addItem(
 				wx.Button(tab_alerts, label=_("Test &Alert Sound"))
 			)
@@ -3542,6 +3618,19 @@ if HAS_WX:
 			self._store.eclipse_alerts_enabled = bool(self.eclipse_alerts_chk.GetValue())
 			self._store.space_weather_alerts_enabled = bool(self.space_weather_alerts_chk.GetValue())
 			self._store.auto_detect_location_on_startup = bool(self.auto_detect_startup_chk.GetValue())
+			self._store.disaster_alerts_enabled = bool(self.disaster_alerts_chk.GetValue())
+			self._store.auto_select_accurate_model = bool(self.auto_select_model_chk.GetValue())
+			self._store.prayer_method = self._prayer_method_choices[
+				self.prayer_method_choice.GetSelection()
+			][0]
+			self._store.prayer_asr_madhhab = self._prayer_madhhab_choices[
+				self.prayer_madhhab_choice.GetSelection()
+			][0]
+			self._store.speech_template_preset = self._speech_preset_choices[
+				self.speech_preset_choice.GetSelection()
+			][0]
+			self._store.custom_speech_template = self.custom_speech_ctrl.GetValue().strip()
+			self._store.braille_compact_mode = bool(self.braille_compact_chk.GetValue())
 			act_indices = list(self.activity_indexes_list.GetCheckedItems())
 			self._store.activity_indexes_in_reports = [self._activity_index_choices[i][0] for i in act_indices]
 			self._store.include_activity_in_morning = bool(self.activity_in_morning_chk.GetValue())

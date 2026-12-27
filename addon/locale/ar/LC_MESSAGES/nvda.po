@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.4.1\n"
+"Project-Id-Version: globalWeatherModels 2.5.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2404,3 +2404,137 @@ msgstr "فتح إعدادات ال&موقع في ويندوز"
 
 msgid "Could not open Windows Location settings automatically."
 msgstr "تعذّر فتح إعدادات الموقع في ويندوز تلقائيًا."
+
+# --- v2.5.0 Model Accuracy Lab, Disasters Monitor, Prayer/Twilight & ISS, Speech Templates, Braille & Diagnostics ---
+
+msgid "Evaluating global weather model accuracy for your city, please wait..."
+msgstr "جارٍ تقييم دقة نماذج الطقس العالمية لمدينتك، يُرجى الانتظار..."
+
+msgid "Fetching global natural disasters from NASA EONET and GDACS, please wait..."
+msgstr "جارٍ جلب الكوارث الطبيعية العالمية من NASA EONET وGDACS، يُرجى الانتظار..."
+
+msgid "Calculating prayer times, twilight, and live ISS location, please wait..."
+msgstr "جارٍ حساب مواقيت الصلاة والشفق الفلكي وموقع محطة الفضاء الدولية، يُرجى الانتظار..."
+
+msgid "Running parallel health check across all data sources, please wait..."
+msgstr "جارٍ فحص صحة جميع مصادر البيانات بالتوازي، يُرجى الانتظار..."
+
+msgid "Data Sources Health Diagnostics"
+msgstr "فحص صحة مصادر البيانات والخدمات"
+
+msgid "Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط Tab لمركز القيادة الموحّد، وW للطقس الحالي، وZ للرادار الاتجاهي، وJ لمؤشرات الأنشطة، وShift+L لتحديد موقعك الدقيق تلقائيًا، وShift+M للرصد الحي لأقرب مطار METAR، وShift+B لأفضل وقت للخروج والسفر، وShift+O لراصد الأنهار والفيضانات، وShift+A لمختبر دقة النماذج، وShift+D لراصد الكوارث الطبيعية العالمية، وShift+P لمواقيت الصلاة والشفق ومحطة الفضاء، وShift+H لفحص صحة المصادر، وShift+E لراصد الزلازل، وV للنشرة الإذاعية بالصوت البشري، وShift+V للطقس الحالي بالصوت البشري، وB للنشرة الإخبارية النصية، وF لتوقعات الأسبوع، وN لتوقعات المجموعات لـ 14 يومًا، وI لفروق التحديث والمعدل المناخي، وQ لسؤال Gemini عن الطقس، وT لمقارنة المدن والسفر، وY للرصد الفلكي والكواكب وزخات الشهب وطقس الفضاء ومواقيت الصلاة ومحطة الفضاء والتاريخ الهجري والخسوف والكسوف، وU للأرشيف التاريخي والأرقام القياسية بفترة مخصصة، وA لجودة الهواء والغبار، وO للبحر والمد والجزر، وE للتنبيهات القاسية، وG للتمثيل الصوتي للمنحنيات، وD للتقرير التفصيلي، وC لمقارنة النماذج، وH للمساعدة، وF1 لدليل الاستخدام)."
+
+msgid "Opens the Model Accuracy Lab leaderboard ranking global weather models by verified MAE and bias for your city."
+msgstr "يفتح مختبر دقة النماذج العالمية لترتيب النماذج حسب متوسط الخطأ MAE والانحياز لمدينتك."
+
+msgid "Opens the Global Natural Disasters Monitor (NASA EONET & GDACS) for cyclones, volcanoes, wildfires, and floods."
+msgstr "يفتح راصد الكوارث الطبيعية العالمية (NASA EONET وGDACS) لمتابعة الأعاصير والبراكين وحرائق الغابات والفيضانات."
+
+msgid "Shows offline five daily prayer times, civil/nautical/astronomical twilight, and live International Space Station position."
+msgstr "يعرض مواقيت الصلوات الخمس وأوقات الشفق المدني والبحري والفلكي دون إنترنت مع الموقع الحي لمحطة الفضاء الدولية."
+
+msgid "Runs a parallel health and latency check across all weather, seismic, disaster, ISS, Windows Location, and AI data sources."
+msgstr "يفحص بالتوازي حالة وزمن استجابة جميع مصادر الطقس والزلازل والكوارث ومحطة الفضاء وموقع ويندوز والذكاء الاصطناعي."
+
+msgid "Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+msgstr "أوامر طبقة الطقس: Tab لمركز القيادة الموحّد القابل للبحث، W أو Space أو Enter للطقس الحالي، Z لرادار الطقس الصوتي ذي 8 جهات، J لمؤشرات القيادة والحساسية والأنشطة الخارجية، Shift+L لتحديد موقعك الدقيق تلقائيًا، Shift+M للرصد الحي لأقرب مطار METAR، Shift+B لأفضل نافذة زمنية للخروج والسفر، Shift+O لراصد الأنهار والفيضانات، Shift+A لمختبر دقة النماذج، Shift+D لراصد الكوارث الطبيعية العالمية، Shift+P لمواقيت الصلاة والشفق ومحطة الفضاء الدولية، Shift+H لفحص صحة المصادر، Shift+E لراصد الزلازل العالمي والمحلي، V للاستماع للنشرة الإخبارية بالصوت البشري، Shift+V للطقس الحالي بالصوت البشري، P لإيقاف مؤقت أو استئناف المذيع، K لحفظ آخر نشرة صوتية، B لنص النشرة الإخبارية، F لتوقعات النماذج العالمية لأسبوع، N لتوقعات المجموعات لـ 14 يومًا، I لفروق التحديث الأخير والمعدل المناخي، Q لسؤال Gemini، T لمخطط السفر ومقارنة المدن، Y للرصد الفلكي والكواكب وزخات الشهب وطقس الفضاء ومواقيت الصلاة ومحطة الفضاء والتاريخ الهجري والخسوف والكسوف، U للأرشيف التاريخي بفترة مخصصة، A لجودة الهواء والغبار، O للنشرة البحرية والمد والجزر، E للتنبيهات القاسية، G للتمثيل الصوتي، D للتقرير التفصيلي، C لمقارنة النماذج، M لتبديل النموذج، L لإدارة المناطق، الأسهم للتنقل بين المناطق، R للتحديث الفوري، S لأصوات الطقس، X لإيقاف الصوت، H للمساعدة، F1 لدليل الاستخدام، Escape للإلغاء."
+
+msgid "Model Accuracy Lab - {location}"
+msgstr "مختبر دقة النماذج العالمية - {location}"
+
+msgid "Global Natural Disasters Monitor - {location}"
+msgstr "راصد الكوارث الطبيعية العالمية - {location}"
+
+msgid "Prayer Times, Twilight & Live ISS - {location}"
+msgstr "مواقيت الصلاة والشفق ومحطة الفضاء الدولية - {location}"
+
+msgid "Unexpected error while computing model accuracy: {error}"
+msgstr "حدث خطأ غير متوقع أثناء حساب دقة النماذج: {error}"
+
+msgid "Global disasters monitor error: {error}"
+msgstr "خطأ في راصد الكوارث العالمية: {error}"
+
+msgid "Unexpected error while fetching disasters: {error}"
+msgstr "حدث خطأ غير متوقع أثناء جلب بيانات الكوارث: {error}"
+
+msgid "Unexpected error while calculating prayer and ISS data: {error}"
+msgstr "حدث خطأ غير متوقع أثناء حساب مواقيت الصلاة ومحطة الفضاء: {error}"
+
+msgid "Diagnostics check failed: {error}"
+msgstr "فشل فحص صحة المصادر: {error}"
+
+msgid "Prayer times calculation &authority:"
+msgstr "ال&هيئة المعتمدة لحساب مواقيت الصلاة:"
+
+msgid "Asr juristic &method:"
+msgstr "م&ذهب حساب صلاة العصر:"
+
+msgid "Quick speech &template preset:"
+msgstr "&قالب النطق السريع للطقس:"
+
+msgid "Custom speech template ({city}, {condition}, {temp}, {feels_like}, {humidity}, {wind}, {pressure}, {dust}, {model}):"
+msgstr "قالب النطق الحر ({city}, {condition}, {temp}, {feels_like}, {humidity}, {wind}, {pressure}, {dust}, {model}):"
+
+msgid "Egyptian General Authority of Survey (19.5° / 17.5°)"
+msgstr "الهيئة المصرية العامة للمساحة (19.5° / 17.5°)"
+
+msgid "Umm al-Qura University, Makkah (18.5° / 90 min)"
+msgstr "أم القرى — مكة المكرمة (18.5° / 90 دقيقة)"
+
+msgid "Muslim World League (18° / 17°)"
+msgstr "رابطة العالم الإسلامي (18° / 17°)"
+
+msgid "ISNA — North America (15° / 15°)"
+msgstr "الجمعية الإسلامية لأمريكا الشمالية ISNA (15° / 15°)"
+
+msgid "Standard (Shafi'i / Maliki / Hanbali)"
+msgstr "الجمهور (الشافعي / المالكي / الحنبلي)"
+
+msgid "Hanafi"
+msgstr "المذهب الحنفي"
+
+msgid "Ultra-brief"
+msgstr "مختصر جدًا"
+
+msgid "Balanced (Default)"
+msgstr "متوازن (افتراضي)"
+
+msgid "Detailed"
+msgstr "مفصّل"
+
+msgid "Meteorological"
+msgstr "أرصادي"
+
+msgid "Custom template"
+msgstr "قالب حر مخصص"
+
+msgid "Enable regional natural disaster & global Red Alert notifications (NASA EONET / GDACS)"
+msgstr "تفعيل تنبيهات الكوارث الطبيعية الإقليمية والإنذارات الحمراء العالمية (NASA EONET / GDACS)"
+
+msgid "Automatically select the most accurate global model for my city after 5+ verified days"
+msgstr "تعيين النموذج الأدق تلقائيًا لمدينتي عند توفر 5 أيام تحقق على الأقل"
+
+msgid "Send compact short summary to &Braille display"
+msgstr "إرسال ملخص مكثف وقصير إلى سطر &برايل"
+
+msgid "Model Accuracy Lab (Which Model Is Most Accurate?)"
+msgstr "مختبر دقة النماذج (أيهما أدق لمدينتك؟)"
+
+msgid "Ranks global NWP models by MAE and bias for your city using verified airport METAR and actual observations."
+msgstr "يرتّب النماذج العالمية حسب متوسط الخطأ MAE والانحياز لمدينتك اعتمادًا على الرصد الفعلي للمطارات."
+
+msgid "Global Natural Disasters, Cyclones & Volcanoes"
+msgstr "راصد الكوارث الطبيعية العالمية والأعاصير والبراكين"
+
+msgid "Tracks open cyclones, volcanoes, wildfires, and floods worldwide via NASA EONET v3 and GDACS RSS."
+msgstr "يتابع الأعاصير والبراكين وحرائق الغابات والفيضانات النشطة عالميًا عبر NASA EONET v3 وGDACS."
+
+msgid "Prayer Times, Astronomical Twilight & Live ISS"
+msgstr "مواقيت الصلاة والشفق الفلكي ومحطة الفضاء الدولية"
+
+msgid "Shows offline five daily prayer times, civil/nautical/astronomical twilight, and live ISS location."
+msgstr "يعرض مواقيت الصلوات الخمس وأوقات الشفق دون إنترنت مع الموقع الحي لمحطة الفضاء الدولية."
+
+msgid "Checks all weather, seismic, disaster, ISS, Windows Location, and AI API sources in parallel with latency."
+msgstr "يفحص بالتوازي حالة وزمن استجابة جميع مصادر الطقس والزلازل والكوارث ومحطة الفضاء وموقع ويندوز والذكاء الاصطناعي."
