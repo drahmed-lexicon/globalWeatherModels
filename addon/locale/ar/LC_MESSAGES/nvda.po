@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.5.2\n"
+"Project-Id-Version: globalWeatherModels 2.6.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2558,3 +2558,101 @@ msgstr "&توقيت تنبيه الصلاة:"
 
 msgid "Enable audio alert at astronomical &twilight (dawn/dusk)"
 msgstr "تفعيل تنبيه صوتي عند دخول ال&شفق الفلكي (الفجر/المساء)"
+
+# --- v2.6.0 Climate Change Trends, Personal Weather Podcast & UTF-8 BOM CSV Exporter ---
+
+msgid "Analyzing city climate change trends across decades (1940–present), please wait..."
+msgstr "جارٍ تحليل اتجاهات التغير المناخي لمدينتك عبر العقود (منذ 1940)، يُرجى الانتظار..."
+
+msgid "Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط Tab لمركز القيادة الموحّد، وW للطقس الحالي، وZ للرادار الاتجاهي، وJ لمؤشرات الأنشطة، وShift+L لتحديد موقعك الدقيق، وShift+M لرصد المطار METAR، وShift+B لأفضل وقت للخروج والسفر، وShift+O لراصد الأنهار والفيضانات، وShift+A لمختبر دقة النماذج، وShift+D لراصد الكوارث الطبيعية العالمية، وShift+P لمواقيت الصلاة والشفق ومحطة الفضاء، وShift+H لفحص صحة المصادر، وShift+C لمحلل التغير المناخي عبر العقود، وShift+K لتوليد البودكاست الجوي الشخصي MP3، وShift+E لراصد الزلازل، وV للنشرة بالصوت البشري، وShift+V للطقس الحالي بالصوت البشري، وB للنشرة النصية، وF لتوقعات الأسبوع، وN لتوقعات المجموعات، وI لفروق التحديث والمعدل المناخي، وQ لسؤال Gemini، وT للسفر ومقارنة المدن، وY للرصد الفلكي ومواقيت الصلاة ومحطة الفضاء، وU للأرشيف التاريخي، وA لجودة الهواء والغبار، وO للبحر والمد والجزر، وE للتنبيهات، وG للتمثيل الصوتي، وD للتقرير التفصيلي، وC لمقارنة النماذج، وH للمساعدة، وF1 لدليل الاستخدام)."
+
+msgid "Generating your personal weather podcast MP3 episode, please wait..."
+msgstr "جارٍ توليد وحفظ حلقة البودكاست الجوي الشخصي بصيغة MP3، يُرجى الانتظار..."
+
+msgid "Analyzes your city's climate change trends across decades since 1940 (OLS warming rate, summer/winter means, extreme days, precipitation shift, and audio curve)."
+msgstr "يحلل اتجاهات التغير المناخي لمدينتك عبر العقود منذ عام 1940 (معدل الاحترار الخطي، الصيف والشتاء، الأيام المتطرفة، تغير الأمطار، والمنحنى الصوتي)."
+
+msgid "Generates and saves a ready-to-listen personal weather podcast MP3 episode (with optional background music) to your podcast folder."
+msgstr "يولّد ويحفظ حلقة بودكاست جوي شخصي جاهزة للاستماع بصيغة MP3 (مع موسيقى خلفية اختيارية) في مجلد البودكاست."
+
+msgid "Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+msgstr "أوامر طبقة الطقس: Tab لمركز القيادة الموحّد، W أو Space أو Enter للطقس الحالي، Z للرادار الصوتي الاتجاهي، J لمؤشرات الأنشطة، Shift+L لتحديد الموقع الدقيق، Shift+M لرصد المطار METAR، Shift+B لأفضل وقت للخروج والسفر، Shift+O لراصد الأنهار والفيضانات، Shift+A لمختبر دقة النماذج، Shift+D لراصد الكوارث الطبيعية، Shift+P لمواقيت الصلاة والشفق ومحطة الفضاء، Shift+H لفحص صحة المصادر، Shift+C لمحلل التغير المناخي عبر العقود، Shift+K لتوليد البودكاست الجوي الشخصي MP3، Shift+E لراصد الزلازل، V للاستماع للنشرة بالصوت البشري، Shift+V للطقس الحالي بالصوت البشري، P لإيقاف مؤقت أو استئناف المذيع، K لحفظ آخر نشرة صوتية، B لنص النشرة، F لتوقعات الأسبوع، N للمجموعات، I لفروق التحديث والمعدل المناخي، Q لسؤال Gemini، T لمخطط السفر، Y للفلك ومواقيت الصلاة ومحطة الفضاء، U للأرشيف التاريخي، A للغبار وجودة الهواء، O للبحر والمد والجزر، E للتنبيهات، G للتمثيل الصوتي، D للتقرير التفصيلي، C لمقارنة النماذج، M لتبديل النموذج، L لإدارة المناطق، الأسهم للتنقل، R للتحديث الفوري، S لأصوات الطقس، X لإيقاف الصوت، H للمساعدة، F1 لدليل الاستخدام، Escape للإلغاء."
+
+msgid "City Climate Change Trends (1940–Present) - {location}"
+msgstr "محلل التغير المناخي عبر العقود (1940–الحاضر) - {location}"
+
+msgid "No exportable table is loaded yet. Open Climate Trends (Shift+C), Model Comparison (C), or 14-Day Ensemble (N) first."
+msgstr "لا يوجد جدول جاهز للتصدير بعد. افتح محلل التغير المناخي (Shift+C) أو مقارنة النماذج (C) أو المجموعات (N) أولًا."
+
+msgid "Export Weather Table to CSV (UTF-8 Excel)"
+msgstr "تصدير جدول الطقس إلى CSV (UTF-8 متوافق مع Excel)"
+
+msgid "CSV Files (*.csv)|*.csv"
+msgstr "ملفات CSV (*.csv)|*.csv"
+
+msgid "Table exported to CSV: {path}"
+msgstr "تم تصدير الجدول إلى ملف CSV: {path}"
+
+msgid "Climate trends error: {error}"
+msgstr "خطأ في تحليل التغير المناخي: {error}"
+
+msgid "Unexpected error while analyzing climate trends: {error}"
+msgstr "حدث خطأ غير متوقع أثناء تحليل التغير المناخي: {error}"
+
+msgid "Today's weather podcast has been saved to: {path}"
+msgstr "تم حفظ البودكاست الجوي لليوم في: {path}"
+
+msgid "Failed to export CSV: {error}"
+msgstr "فشل تصدير ملف CSV: {error}"
+
+msgid "Podcast generation error: {error}"
+msgstr "خطأ في توليد البودكاست الجوي: {error}"
+
+msgid "Unexpected error while generating podcast: {error}"
+msgstr "حدث خطأ غير متوقع أثناء توليد البودكاست الجوي: {error}"
+
+msgid "Daily podcast generation time (HH:MM):"
+msgstr "وقت توليد البودكاست اليومي (HH:MM):"
+
+msgid "Podcast output folder (blank = Documents\\GlobalWeatherPodcasts):"
+msgstr "مجلد حفظ البودكاست (فارغ = Documents\\GlobalWeatherPodcasts):"
+
+msgid "Maximum saved podcast episodes (auto-prune oldest):"
+msgstr "الحد الأقصى للحلقات المحفوظة (حذف الأقدم تلقائيًا):"
+
+msgid "Select Podcast Output Folder"
+msgstr "اختر مجلد حفظ حلقات البودكاست الجوي"
+
+msgid "Enable daily scheduled personal weather &podcast (MP3)"
+msgstr "تفعيل ال&بودكاست الجوي اليومي المجدول (MP3)"
+
+msgid "Browse Podcast &Folder..."
+msgstr "استعراض مجلد ال&بودكاست..."
+
+msgid "Include background music in weather podcast (requires ffmpeg)"
+msgstr "تضمين الموسيقى الخلفية في البودكاست الجوي (يتطلب ffmpeg)"
+
+msgid "Announce when today's weather podcast episode is ready"
+msgstr "إعلام صوتي عند جاهزية حلقة البودكاست الجوي لليوم"
+
+msgid "City Climate Change Trends Across Decades (1940–Present)"
+msgstr "محلل التغير المناخي لمدينتك عبر العقود (1940–الحاضر)"
+
+msgid "Analyzes decade warming rate (°C/decade), summer/winter trends, extreme heat days, precipitation shift, and audio curve."
+msgstr "يحلل معدل الاحترار (°C/عقد) ومتوسطات الصيف والشتاء والأيام المتطرفة وتغير الأمطار مع تمثيل صوتي."
+
+msgid "Generate & Save Personal Weather Podcast Now (MP3)"
+msgstr "توليد وحفظ البودكاست الجوي الشخصي الآن (MP3)"
+
+msgid "Generates a complete human-voice MP3 weather podcast episode (with optional background music) to your podcast folder."
+msgstr "يولّد حلقة بودكاست جوي كاملة بالصوت البشري بصيغة MP3 (مع موسيقى خلفية اختيارية) في مجلد البودكاست."
+
+msgid "Export Latest Table to CSV (UTF-8 Excel)"
+msgstr "تصدير آخر جدول إلى CSV (متوافق مع Excel)"
+
+msgid "Exports the latest Climate Trends, Model Comparison, Ensemble, or Historical Records table to UTF-8 BOM CSV."
+msgstr "يصدّر أحدث جدول للتغير المناخي أو مقارنة النماذج أو المجموعات أو السجلات التاريخية بصيغة CSV بترميز UTF-8 BOM."
+
+msgid "Selected AI voice provider failed; saved today's weather podcast using Edge Neural voice to: {path}"
+msgstr "تعذّر استخدام مزود الصوت المختار؛ تم حفظ البودكاست الجوي لليوم بصوت Edge العصبي في: {path}"

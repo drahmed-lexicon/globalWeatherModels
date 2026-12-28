@@ -881,11 +881,13 @@ class SevereWeatherAlertMonitor:
 		space_weather_client: Optional[SpaceWeatherClient] = None,
 		disasters_client: Optional[DisastersClient] = None,
 		prayer_poll_interval_seconds: float = DEFAULT_PRAYER_POLL_INTERVAL_SECONDS,
+		on_scheduled_podcast_callback: Optional[Callable[[], None]] = None,
 	) -> None:
 		self.store = store
 		self.client = client
 		self.sound_manager = sound_manager
 		self._on_alert = on_alert_callback
+		self._on_scheduled_podcast = on_scheduled_podcast_callback
 		self.deduplicator = deduplicator or AlertDeduplicator()
 		self._initial_delay = float(initial_delay_seconds)
 		self._prayer_poll_interval = max(0.05, float(prayer_poll_interval_seconds))
@@ -1216,6 +1218,9 @@ class SevereWeatherAlertMonitor:
 				getattr(self.store, "prayer_alerts_enabled", False)
 				or getattr(self.store, "twilight_alerts_enabled", False)
 			)
+			podcast_on = bool(getattr(self.store, "podcast_enabled", False)) and (
+				self._on_scheduled_podcast is not None
+			)
 
 			# 1. Heavy network weather/earthquake/disaster scan every alert_interval_minutes
 			if self.store.alerts_enabled and now_mono >= next_weather_scan_at:
@@ -1240,7 +1245,20 @@ class SevereWeatherAlertMonitor:
 				except Exception:
 					pass
 
-			if prayer_or_twilight_on:
+			if podcast_on and not self._stop_event.is_set():
+				try:
+					from .weather_podcast import should_run_scheduled_podcast
+
+					if should_run_scheduled_podcast(
+						enabled=True,
+						scheduled_hm=getattr(self.store, "podcast_time_hm", "07:00"),
+						last_podcast_date=getattr(self.store, "last_podcast_date", ""),
+					):
+						self._on_scheduled_podcast()  # type: ignore[misc]
+				except Exception:
+					pass
+
+			if prayer_or_twilight_on or podcast_on:
 				sleep_sec = self._prayer_poll_interval
 				if self.store.alerts_enabled and next_weather_scan_at > 0.0:
 					rem = max(0.05, next_weather_scan_at - time.monotonic())

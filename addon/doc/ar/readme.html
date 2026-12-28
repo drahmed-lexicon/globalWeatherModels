@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 2.5.1)</title>
+<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 2.6.0)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.7; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,17 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 2.5.1</h1>
+<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 2.6.0</h1>
 <p>
 محطة أرصادية وزلزالية ومناخية وبحرية وفلكية وإذاعية متكاملة لقارئ الشاشة <strong>NVDA</strong> تتيح رصد الطقس والزلازل عالميًا ومحليًا، وتوليد النشرات الجوية الإخبارية المفصلة وسماعها بـ <strong>الصوت البشري العصبي والذكاء الصناعي</strong> (<strong>Microsoft Edge المجاني</strong>، أو <strong>Google Gemini 3.8 TTS</strong>، أو <strong>ElevenLabs</strong>) مع <strong>طبقة الموسيقى الخلفية الاحترافية (Stereo 44.1/48 kHz)</strong>.
 </p>
+
+<h2>أبرز مميزات الإصدار الجديد 2.6.0</h2>
+<ul>
+<li><strong>محلل التغير المناخي لمدينتك عبر العقود (<kbd>NVDA+W</kbd> ثم <kbd>Shift+C</kbd>):</strong> يحلل بيانات ERA5 منذ 1940 بلغة Python الصافية لحساب متوسطات العقود (سنوي/صيف/شتاء/أمطار)، ومعدل الاحترار الخطي <code>OLS</code> لكل عقد، وتطور الأيام المتطرفة (<code>&ge;35°C</code> و<code>&ge;40°C</code> و<code>&le;5°C</code>)، ونسبة تغير الأمطار، مع عزف صوتي لمنحنى العقود وتخزين محلي دائم.</li>
+<li><strong>البودكاست الجوي الشخصي المجدول والفوري (<kbd>NVDA+W</kbd> ثم <kbd>Shift+K</kbd>):</strong> يولّد حلقة بودكاست جوي بصيغة <code>MP3</code> بالصوت البشري مع مزج اختياري للموسيقى الخلفية عبر <code>ffmpeg</code>، وجدولة يومية تلقائية، ومجلد حفظ قابل للتخصيص، وحذف تلقائي للحلقات الأقدم.</li>
+<li><strong>تصدير الجداول إلى CSV بترميز UTF-8 BOM:</strong> تصدير جداول التغير المناخي ومقارنة النماذج والمجموعات والسجلات التاريخية لفتحها مباشرةً في Microsoft Excel بحروف عربية سليمة.</li>
+</ul>
 
 <h2>أبرز مميزات الإصدار الجديد 2.5.1</h2>
 <ul>
@@ -245,6 +252,14 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 <tr>
 <th scope="row"><kbd>E</kbd></th>
 <td>فحص وعرض سجل <strong>التنبيهات الجوية القاسية وتنبيهات الخسوف والكسوف والزلازل</strong> فورًا.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+C</kbd></th>
+<td>فتح <strong>محلل التغير المناخي لمدينتك عبر العقود (1940–الحاضر)</strong> مع التمثيل الصوتي للمنحنى وتصدير CSV.</td>
+</tr>
+<tr>
+<th scope="row"><kbd>Shift+K</kbd></th>
+<td><strong>توليد وحفظ البودكاست الجوي الشخصي الآن (MP3)</strong> في مجلد البودكاست المحدد.</td>
 </tr>
 <tr>
 <th scope="row"><kbd>Shift+A</kbd></th>

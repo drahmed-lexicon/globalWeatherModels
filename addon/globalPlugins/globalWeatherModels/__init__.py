@@ -188,7 +188,17 @@ from .radar_nowcast import (
 	format_radar_text,
 )
 from .run_diff import RunDiffResult, RunSnapshotStore
-from .sonification import SonificationPlayer, build_sonification_series
+from .sonification import (
+	SonificationPlayer,
+	build_climate_decades_sonification_series,
+	build_sonification_series,
+)
+from .weather_podcast import (
+	PodcastGenerationError,
+	build_podcast_script,
+	generate_podcast_episode,
+	resolve_default_podcast_dir,
+)
 from .sound_manager import WeatherSoundManager, select_weather_sound_category
 from .travel_planner import (
 	TravelComparisonReport,
@@ -205,6 +215,20 @@ from .updater import (
 )
 from .voice_narrator import NeuralVoiceNarrator
 from .weather_hub import WeatherCommandHubDialog
+from .climate_trends import (
+	ClimateTrendsClient,
+	ClimateTrendsError,
+	ClimateTrendsReport,
+	format_climate_trends_html,
+	format_climate_trends_spoken,
+	format_climate_trends_text,
+)
+from .data_exporter import (
+	export_climate_trends_csv,
+	export_ensemble_csv,
+	export_extreme_records_csv,
+	export_model_comparison_csv,
+)
 from .diagnostics import (
 	DiagnosticsReport,
 	format_diagnostics_html,
@@ -335,6 +359,10 @@ _LAYER_KEY_MAP: Dict[str, str] = {
 	"shift+h": "sources_diagnostics",
 	"shift+أ": "sources_diagnostics",
 	"shift+ا": "sources_diagnostics",
+	"shift+c": "climate_trends",
+	"shift+ؤ": "climate_trends",
+	"shift+k": "generate_podcast",
+	"shift+ن": "generate_podcast",
 	"g": "sonification",
 	"ل": "sonification",
 	"لأ": "sonification",
@@ -490,6 +518,10 @@ def resolve_layer_action(gesture: Any) -> str:
 				return "prayer_twilight_iss"
 			if has_shift_mod and vk_code == 0x48:
 				return "sources_diagnostics"
+			if has_shift_mod and vk_code == 0x43:
+				return "climate_trends"
+			if has_shift_mod and vk_code == 0x4B:
+				return "generate_podcast"
 			if not has_shift_mod and vk_code in _LAYER_VK_MAP:
 				return _LAYER_VK_MAP[vk_code]
 
@@ -555,6 +587,8 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self.disasters_client = DisastersClient()
 		self.iss_client = IssTrackerClient()
 		self.accuracy_store = ModelAccuracyStore(storage_dir=self.store.storage_dir)
+		self.climate_trends_client = ClimateTrendsClient(storage_dir=self.store.storage_dir)
+		self._last_csv_export_spec: Optional[Tuple[str, Any]] = None
 		self.alert_monitor = SevereWeatherAlertMonitor(
 			store=self.store,
 			client=self.client,
@@ -563,6 +597,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			earthquake_client=self.earthquake_client,
 			space_weather_client=self.space_weather_client,
 			disasters_client=self.disasters_client,
+			on_scheduled_podcast_callback=self._on_scheduled_podcast_trigger,
 		)
 		self.morning_briefing = MorningBriefingManager(
 			store=self.store,
@@ -775,6 +810,8 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"disasters_monitor": self.script_showDisastersMonitor,
 			"prayer_twilight_iss": self.script_showPrayerTwilightIss,
 			"sources_diagnostics": self.script_showSourcesDiagnostics,
+			"climate_trends": self.script_showClimateTrends,
+			"generate_podcast": self.script_generateWeatherPodcast,
 			"sonification": self.script_openSonificationDialog,
 			"ensemble_forecast": self.script_showEnsembleForecast,
 			"run_diff_climate": self.script_showRunDiffAndClimate,
@@ -1222,6 +1259,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		lang_pref = self.store.report_language
 		tr, _lang = get_translator(lang_pref)
 		self._last_report_text = format_comparison_text(reports, units, lang_pref)
+		self._last_csv_export_spec = ("comparison", (reports, units))
 		if reports:
 			self._play_weather_sound_for_report(reports[0])
 		html_doc = format_comparison_html(reports, units, lang_pref)
@@ -2635,6 +2673,9 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"disasters_monitor": lambda: self._fetch_and_present_disasters(force_refresh=False),
 			"prayer_twilight_iss": lambda: self._fetch_and_present_prayer_twilight_iss(force_refresh=False),
 			"sources_diagnostics": lambda: self._fetch_and_present_diagnostics(),
+			"climate_trends": lambda: self._fetch_and_present_climate_trends(force_refresh=False),
+			"generate_podcast": lambda: self._generate_weather_podcast_episode(scheduled=False),
+			"export_latest_csv": self._prompt_export_latest_csv,
 			"weather_bulletin": lambda: self._fetch_and_present_bulletin(force_refresh=False),
 			"narrate_bulletin": lambda: self._narrate_broadcast_bulletin(force_refresh=False),
 			"narrate_current": lambda: self._narrate_current_weather(force_refresh=False),
@@ -3489,7 +3530,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	@_weather_script(
 		# Translators: Input help message for NVDA+W command layer entry shortcut.
 		description=_(
-			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
 		),
 		gesture="kb:NVDA+w",
 	)
@@ -3781,8 +3822,290 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"Runs a parallel health and latency check across all weather, seismic, disaster, ISS, Windows Location, and AI data sources."
 		),
 	)
+	def _fetch_and_present_climate_trends(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = _("Analyzing city climate change trends across decades (1940–present), please wait...")
+
+		def _worker() -> None:
+			try:
+				rep = self.climate_trends_client.fetch_climate_trends(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					force_refresh=force_refresh,
+				)
+				_call_on_ui(self._present_climate_trends, rep)
+			except ClimateTrendsError as exc:
+				_call_on_ui(ui.message, _("Climate trends error: {error}").format(error=str(exc)))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while analyzing climate trends: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _present_climate_trends(self, rep: ClimateTrendsReport) -> None:
+		lang_pref = self.store.report_language
+		self._last_report_text = format_climate_trends_text(rep, lang_pref)
+		self._last_csv_export_spec = ("climate_trends", rep)
+		if self.store.weather_sounds_enabled:
+			series = build_climate_decades_sonification_series(rep, lang_pref)
+			if series is not None:
+				self.sonification_player.play_series(
+					series,
+					speed="medium",
+					volume=self.store.weather_sound_volume,
+				)
+		ui.message(format_climate_trends_spoken(rep, lang_pref))
+		html_doc = format_climate_trends_html(rep, lang_pref)
+		title = _("City Climate Change Trends (1940–Present) - {location}").format(location=rep.location_name)
+		ui.browseableMessage(html_doc, title=title, isHtml=True)
+
+	def _on_scheduled_podcast_trigger(self) -> None:
+		self._generate_weather_podcast_episode(scheduled=True)
+
+	def _generate_weather_podcast_episode(self, scheduled: bool = False) -> None:
+		loc = self.store.get_active_location() if scheduled else self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = None if scheduled else _("Generating your personal weather podcast MP3 episode, please wait...")
+
+		def _worker() -> None:
+			try:
+				from datetime import datetime
+
+				today_iso = datetime.now().strftime("%Y-%m-%d")
+				if scheduled:
+					self.store.last_podcast_date = today_iso
+
+				dataset = self.client.fetch_synoptic_data(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					model_id=self.store.active_model,
+					timezone=loc.timezone,
+					force_refresh=False,
+				)
+				bulletin_txt, _html = self._compose_bulletin_outputs(
+					loc, dataset, allow_network_for_ai=True
+				)
+				alert_txt = ""
+				try:
+					latest_alerts = self.alert_monitor.get_latest_alerts()
+					if latest_alerts:
+						alert_txt = format_alerts_spoken(latest_alerts[:1], self.store.report_language)
+				except Exception:
+					alert_txt = ""
+
+				script_txt = build_podcast_script(
+					location_name=loc.display_name(),
+					bulletin_text=bulletin_txt,
+					alert_summary=alert_txt,
+					lang_preference=self.store.report_language,
+				)
+
+				_tr, lang_code = get_translator(self.store.report_language)
+				provider = self._build_tts_provider()
+				if provider.needs_api_key and not provider.has_credentials():
+					from .tts_providers import EdgeProvider
+
+					provider = EdgeProvider()
+
+				if provider.id == "gemini":
+					voice_id = (
+						self.store.gemini_voice_ar if lang_code == "ar" else self.store.gemini_voice_en
+					) or provider.default_voice(lang_code)
+				elif provider.id == "elevenlabs":
+					voice_id = self.store.elevenlabs_voice_id or provider.default_voice(lang_code)
+				else:
+					voice_id = (
+						self.store.narrator_voice_ar if lang_code == "ar" else self.store.narrator_voice_en
+					) or provider.default_voice(lang_code)
+
+				_resolved_mode, music_track = resolve_effective_music_track(
+					music_mode=self.store.music_mode,
+					news_track_id=self.store.music_track_news,
+					calm_track_id=self.store.music_track_calm,
+					severe_track_id=self.store.music_track_severe,
+					report=dataset.report,
+					raw_text=script_txt,
+				)
+				music_path = music_track.filepath if music_track is not None else None
+				out_dir = resolve_default_podcast_dir(self.store.podcast_output_dir)
+
+				active_ext = getattr(provider, "audio_ext", "mp3") or "mp3"
+				# Gemini TTS handles ~1800 chars/call cleanly (1-2 fast calls instead of 6-8 slow calls)
+				chunk_limit = 1800 if provider.id == "gemini" else (900 if provider.id == "elevenlabs" else 600)
+				# Avoid Gemini burst 429 by using up to 2 concurrent workers for Gemini, 3 for others
+				worker_count = 2 if provider.id == "gemini" else 3
+
+				def _synth_chunk(chunk: str) -> bytes:
+					try:
+						return provider.synthesize(
+							text=chunk,
+							voice=voice_id,
+							rate_pct=self.store.narrator_rate_pct,
+						)
+					except Exception:
+						# Single brief retry for transient API hiccups before falling back
+						import time as _t
+
+						_t.sleep(1.0)
+						return provider.synthesize(
+							text=chunk,
+							voice=voice_id,
+							rate_pct=self.store.narrator_rate_pct,
+						)
+
+				used_fallback_edge = False
+				try:
+					res = generate_podcast_episode(
+						script_text=script_txt,
+						location_name=loc.display_name(),
+						output_dir=out_dir,
+						synthesize_chunk_fn=_synth_chunk,
+						include_music=self.store.podcast_include_music,
+						music_track_path=music_path,
+						max_episodes=self.store.podcast_max_episodes,
+						lang_preference=self.store.report_language,
+						audio_ext=active_ext,
+						max_chars_per_chunk=chunk_limit,
+						max_workers=worker_count,
+					)
+				except Exception as primary_exc:
+					if provider.id == "edge":
+						raise
+					try:
+						from logHandler import log as _nvda_log  # type: ignore
+
+						_nvda_log.warning(
+							f"GlobalWeatherModels: Podcast provider '{provider.id}' failed ({primary_exc}); falling back to Edge Neural TTS."
+						)
+					except Exception:
+						pass
+					used_fallback_edge = True
+					from .tts_providers import EdgeProvider
+
+					fallback_provider = EdgeProvider()
+					fb_voice = (
+						self.store.narrator_voice_ar if lang_code == "ar" else self.store.narrator_voice_en
+					) or fallback_provider.default_voice(lang_code)
+					res = generate_podcast_episode(
+						script_text=script_txt,
+						location_name=loc.display_name(),
+						output_dir=out_dir,
+						synthesize_chunk_fn=lambda chunk: fallback_provider.synthesize(
+							text=chunk,
+							voice=fb_voice,
+							rate_pct=self.store.narrator_rate_pct,
+						),
+						include_music=self.store.podcast_include_music,
+						music_track_path=music_path,
+						max_episodes=self.store.podcast_max_episodes,
+						lang_preference=self.store.report_language,
+						audio_ext="mp3",
+						max_chars_per_chunk=600,
+						max_workers=3,
+					)
+				self.store.last_podcast_date = res.episode_date
+				if not scheduled or self.store.podcast_notify_on_ready:
+					if used_fallback_edge:
+						_call_on_ui(
+							ui.message,
+							_("Selected AI voice provider failed; saved today's weather podcast using Edge Neural voice to: {path}").format(
+								path=res.filepath
+							),
+						)
+					else:
+						_call_on_ui(
+							ui.message,
+							_("Today's weather podcast has been saved to: {path}").format(path=res.filepath),
+						)
+			except PodcastGenerationError as exc:
+				if not scheduled:
+					_call_on_ui(ui.message, _("Podcast generation error: {error}").format(error=str(exc)))
+			except Exception as exc:
+				if not scheduled:
+					_call_on_ui(
+						ui.message,
+						_("Unexpected error while generating podcast: {error}").format(error=str(exc)),
+					)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _prompt_export_latest_csv(self) -> None:
+		if self._last_csv_export_spec is None:
+			ui.message(
+				_(
+					"No exportable table is loaded yet. Open Climate Trends (Shift+C), Model Comparison (C), or 14-Day Ensemble (N) first."
+				)
+			)
+			return
+		kind, payload = self._last_csv_export_spec
+		lang_pref = self.store.report_language
+
+		def _show_csv_dlg() -> None:
+			if wx is None or gui is None:
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = wx.FileDialog(
+					gui.mainFrame,
+					message=_("Export Weather Table to CSV (UTF-8 Excel)"),
+					defaultFile=f"gwm_{kind}.csv",
+					wildcard=_("CSV Files (*.csv)|*.csv"),
+					style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
+				)
+				try:
+					if dlg.ShowModal() != wx.ID_OK:
+						return
+					dest = dlg.GetPath()
+				finally:
+					dlg.Destroy()
+			finally:
+				gui.mainFrame.postPopup()
+
+			if not dest:
+				return
+			try:
+				if kind == "climate_trends":
+					saved = export_climate_trends_csv(payload, dest, lang_pref)
+				elif kind == "comparison":
+					reps, units = payload
+					saved = export_model_comparison_csv(reps, units, dest, lang_pref)
+				elif kind == "ensemble":
+					saved = export_ensemble_csv(payload, dest, lang_pref)
+				else:
+					saved = export_extreme_records_csv(payload, dest, lang_pref)
+				ui.message(_("Table exported to CSV: {path}").format(path=saved))
+			except Exception as exc:
+				ui.message(_("Failed to export CSV: {error}").format(error=str(exc)))
+
+		wx.CallAfter(_show_csv_dlg)
+
 	def script_showSourcesDiagnostics(self, gesture: Any) -> None:
 		self._fetch_and_present_diagnostics()
+
+	@_weather_script(
+		# Translators: Input help message for City Climate Change Trends Across Decades.
+		description=_(
+			"Analyzes your city's climate change trends across decades since 1940 (OLS warming rate, summer/winter means, extreme days, precipitation shift, and audio curve)."
+		),
+	)
+	def script_showClimateTrends(self, gesture: Any) -> None:
+		self._fetch_and_present_climate_trends(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for generating a personal weather podcast MP3 episode.
+		description=_(
+			"Generates and saves a ready-to-listen personal weather podcast MP3 episode (with optional background music) to your podcast folder."
+		),
+	)
+	def script_generateWeatherPodcast(self, gesture: Any) -> None:
+		self._generate_weather_podcast_episode(scheduled=False)
 
 	@_weather_script(
 		# Translators: Input help message for opening the Unified Command Hub.
@@ -4061,7 +4384,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def script_announceLayerHelp(self, gesture: Any) -> None:
 		ui.message(
 			_(
-				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
 			)
 		)
 

@@ -324,6 +324,62 @@ def build_hub_catalog() -> List[HubCommandItem]:
 			),
 		),
 		HubCommandItem(
+			action_id="climate_trends",
+			category=cat_manage,
+			title=_("City Climate Change Trends Across Decades (1940–Present)"),
+			shortcut="Shift+C",
+			description=_(
+				"Analyzes decade warming rate (°C/decade), summer/winter trends, extreme heat days, precipitation shift, and audio curve."
+			),
+			search_tags=(
+				"مناخ",
+				"تغير مناخي",
+				"عقود",
+				"احترار",
+				"1940",
+				"climate",
+				"warming",
+				"trends",
+				"decades",
+			),
+		),
+		HubCommandItem(
+			action_id="generate_podcast",
+			category=cat_audio,
+			title=_("Generate & Save Personal Weather Podcast Now (MP3)"),
+			shortcut="Shift+K",
+			description=_(
+				"Generates a complete human-voice MP3 weather podcast episode (with optional background music) to your podcast folder."
+			),
+			search_tags=(
+				"بودكاست",
+				"حلقه",
+				"صوتي",
+				"mp3",
+				"podcast",
+				"episode",
+				"audio",
+			),
+		),
+		HubCommandItem(
+			action_id="export_latest_csv",
+			category=cat_manage,
+			title=_("Export Latest Table to CSV (UTF-8 Excel)"),
+			shortcut="",
+			description=_(
+				"Exports the latest Climate Trends, Model Comparison, Ensemble, or Historical Records table to UTF-8 BOM CSV."
+			),
+			search_tags=(
+				"تصدير",
+				"اكسل",
+				"جدول",
+				"csv",
+				"export",
+				"excel",
+				"table",
+			),
+		),
+		HubCommandItem(
 			action_id="weather_bulletin",
 			category=cat_audio,
 			title=_("Broadcast Weather Bulletin (Text)"),

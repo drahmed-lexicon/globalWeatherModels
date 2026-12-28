@@ -106,6 +106,13 @@ CONF_SPEC: Dict[str, str] = {
 	"prayerAlertsEnabled": "boolean(default=False)",
 	"prayerAlertLeadMinutes": "integer(default=0, min=0, max=10)",
 	"twilightAlertsEnabled": "boolean(default=False)",
+	"podcastEnabled": "boolean(default=False)",
+	"podcastTimeHm": 'string(default="07:00")',
+	"podcastOutputDir": 'string(default="")',
+	"podcastIncludeMusic": "boolean(default=True)",
+	"podcastMaxEpisodes": "integer(default=7, min=1, max=60)",
+	"podcastNotifyOnReady": "boolean(default=True)",
+	"lastPodcastDate": 'string(default="")',
 	"reportLanguage": 'option("auto", "ar", "en", default="auto")',
 	"activeLocationId": 'string(default="")',
 }
@@ -186,6 +193,13 @@ DEFAULTS: Dict[str, Any] = {
 	"prayerAlertsEnabled": False,
 	"prayerAlertLeadMinutes": 0,
 	"twilightAlertsEnabled": False,
+	"podcastEnabled": False,
+	"podcastTimeHm": "07:00",
+	"podcastOutputDir": "",
+	"podcastIncludeMusic": True,
+	"podcastMaxEpisodes": 7,
+	"podcastNotifyOnReady": True,
+	"lastPodcastDate": "",
 	"reportLanguage": "auto",
 	"activeLocationId": "",
 }
@@ -1353,6 +1367,67 @@ class ConfigStore:
 	@twilight_alerts_enabled.setter
 	def twilight_alerts_enabled(self, value: bool) -> None:
 		self.set("twilightAlertsEnabled", bool(value))
+
+	@property
+	def podcast_enabled(self) -> bool:
+		return bool(self.get("podcastEnabled"))
+
+	@podcast_enabled.setter
+	def podcast_enabled(self, value: bool) -> None:
+		self.set("podcastEnabled", bool(value))
+
+	@property
+	def podcast_time_hm(self) -> str:
+		val = str(self.get("podcastTimeHm") or "07:00").strip()
+		return val if (":" in val and len(val) == 5) else "07:00"
+
+	@podcast_time_hm.setter
+	def podcast_time_hm(self, value: str) -> None:
+		val = str(value or "07:00").strip()
+		self.set("podcastTimeHm", val if (":" in val and len(val) == 5) else "07:00")
+
+	@property
+	def podcast_output_dir(self) -> str:
+		return str(self.get("podcastOutputDir") or "").strip()
+
+	@podcast_output_dir.setter
+	def podcast_output_dir(self, value: str) -> None:
+		self.set("podcastOutputDir", str(value or "").strip())
+
+	@property
+	def podcast_include_music(self) -> bool:
+		return bool(self.get("podcastIncludeMusic"))
+
+	@podcast_include_music.setter
+	def podcast_include_music(self, value: bool) -> None:
+		self.set("podcastIncludeMusic", bool(value))
+
+	@property
+	def podcast_max_episodes(self) -> int:
+		try:
+			return max(1, min(60, int(self.get("podcastMaxEpisodes") or 7)))
+		except (TypeError, ValueError):
+			return 7
+
+	@podcast_max_episodes.setter
+	def podcast_max_episodes(self, value: int) -> None:
+		self.set("podcastMaxEpisodes", max(1, min(60, int(value))))
+
+	@property
+	def podcast_notify_on_ready(self) -> bool:
+		return bool(self.get("podcastNotifyOnReady"))
+
+	@podcast_notify_on_ready.setter
+	def podcast_notify_on_ready(self, value: bool) -> None:
+		self.set("podcastNotifyOnReady", bool(value))
+
+	@property
+	def last_podcast_date(self) -> str:
+		return str(self.get("lastPodcastDate") or "").strip()
+
+	@last_podcast_date.setter
+	def last_podcast_date(self, value: str) -> None:
+		self.set("lastPodcastDate", str(value or "").strip())
 
 	def set_default_location(self, location_id: str) -> Optional[SavedLocation]:
 		with self._lock:

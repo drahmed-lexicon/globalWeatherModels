@@ -352,3 +352,37 @@ class SonificationPlayer:
 		self._beep_thread = t
 		t.start()
 		return True
+
+
+def build_climate_decades_sonification_series(
+	trends_report: Any,
+	lang_preference: str = "auto",
+) -> Optional[SonificationSeries]:
+	"""Builds a musical pitch curve representing decade-by-decade annual mean temperatures (1940s–2020s)."""
+	_tr, lang = get_translator(lang_preference)
+	decades = getattr(trends_report, "decades", None) or []
+	vals = [d.annual_mean_c for d in decades if getattr(d, "annual_mean_c", None) is not None]
+	if len(vals) < 2:
+		return None
+	freqs = values_to_frequencies(vals)
+	d_min, d_max = min(vals), max(vals)
+	if lang == "ar":
+		intro = (
+			f"التمثيل الصوتي لتغير حرارة {trends_report.location_name} عبر {len(vals)} عقود "
+			f"({decades[0].label} إلى {decades[-1].label}): من {d_min:.1f} إلى {d_max:.1f} درجة مئوية."
+		)
+	else:
+		intro = (
+			f"Audio sonification of {trends_report.location_name} climate across {len(vals)} decades "
+			f"({decades[0].label} to {decades[-1].label}): {d_min:.1f} to {d_max:.1f} °C."
+		)
+	return SonificationSeries(
+		parameter="climate_decades",
+		horizon=f"{trends_report.start_year}-{trends_report.end_year}",
+		raw_values=vals,
+		display_min=round(d_min, 1),
+		display_max=round(d_max, 1),
+		unit_symbol="°C",
+		spoken_intro=intro,
+		frequencies_hz=freqs,
+	)

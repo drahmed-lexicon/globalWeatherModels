@@ -1,6 +1,6 @@
 # Global Weather Models (NVDA Add-on) | راصد نماذج الطقس العالمية
 
-[![Version](https://img.shields.io/badge/version-2.5.0-blue.svg)](https://github.com/drahmed-lexicon/globalWeatherModels/releases)
+[![Version](https://img.shields.io/badge/version-2.6.0-blue.svg)](https://github.com/drahmed-lexicon/globalWeatherModels/releases)
 [![NVDA](https://img.shields.io/badge/NVDA-2024.1%E2%80%932026.1-green.svg)](https://www.nvaccess.org/)
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-orange.svg)](LICENSE)
 
@@ -18,6 +18,9 @@
 - **Broadcast Bulletins, AI Journalism & Human Voice Narrator:** TV/radio-style synoptic bulletins (surface pressure tendency, 500 hPa / 850 hPa upper air, CAPE), optional **Gemini AI** journalism and Q&A, online neural narrator voices (**Edge Neural TTS**, **Gemini TTS**, **ElevenLabs**) with **44.1/48 kHz Stereo MP3 background music** featuring Intro, Auto-Ducking, Loop, and Outro, plus MP3/WAV export.
 - **Air Quality, Dust Storms, Marine & Tides:** Dust concentration and pollen alerts, Douglas sea-state waves, sea-level tide forecasts for coastal locations, and graceful inland messaging.
 - **8-Direction Audio Radar Nowcasting:** Spatial stereo-panned rain/storm audio around your active location across 8 compass bearings (`N, NE, E, SE, S, SW, W, NW`).
+- **City Climate Change Trends Across Decades (`Shift+C`):** Pure-Python ERA5 (1940–present) decade analyzer computing OLS linear warming rate (`°C/decade`), summer/winter shifts, extreme heat/cold days (`>=35°C`, `>=40°C`, `<=5°C`), precipitation % change, decade audio sonification, and permanent local caching.
+- **Personal Scheduled Weather Podcast (`Shift+K`):** Generates daily or on-demand human-voice `.mp3` podcast episodes (with optional ffmpeg `-22 dB` background music mixing, configurable folder, auto-pruning of oldest episodes, and ready announcements).
+- **Research CSV Data Exporter:** Exports Climate Trends, Model Comparison, 14-Day Ensemble, and Historical Extreme Records tables to `UTF-8 with BOM (utf-8-sig)` CSV files that open cleanly in Microsoft Excel with Arabic intact.
 - **Model Accuracy Lab (`Shift+A`):** Logs daily forecast snapshots and verifies them against nearest-airport METAR and actuals to rank global NWP models by MAE and warm/cool Bias (with optional auto-selection after 5+ verified days).
 - **Global Natural Disasters Monitor (`Shift+D`):** Real-time open cyclones, volcanoes, wildfires, and floods from **NASA EONET v3** and **GDACS RSS** with distance/bearing from your city and optional Red Alert notifications.
 - **Prayer Times, Astronomical Twilight & Live ISS (`Shift+P` & `Y`):** Pure-Python offline five daily prayer times (Egyptian Survey, Umm al-Qura, MWL, ISNA; Standard/Hanafi Asr), Civil/Nautical/Astronomical twilight, and live **WhereTheISS** orbital tracking with country/ocean lookup.
@@ -52,6 +55,7 @@ Press **`NVDA+W`** once to enter the command layer (plays a short ready tone), t
 | **`A` / `O`** | Air Quality & Dust / Marine Waves & Tides |
 | **`Y`** | Astronomy, Moon distance, Hijri date & Eclipses |
 | **`U`** | Historical Weather Archive (ERA5, Pre-1940 GHCN-Daily, Custom Period & Chronicles) |
+| **`Shift+C` / `Shift+K`** | **City Climate Trends (1940–Present)** / **Generate Weather Podcast (MP3)** |
 | **`Shift+A` / `Shift+D`** | **Model Accuracy Lab** (MAE/Bias leaderboard) / **Global Disasters** (NASA EONET + GDACS) |
 | **`Shift+P` / `Shift+H`** | **Prayer Times, Twilight & Live ISS** / **Data Sources Health Diagnostics** |
 | **`Shift+L` / `Shift+M`** | Auto-detect precise location / Live nearest airport **METAR** verification |
@@ -64,7 +68,7 @@ Press **`NVDA+W`** once to enter the command layer (plays a short ready tone), t
 
 ### Installation & Updates
 
-1. Download the latest `globalWeatherModels-2.5.0.nvda-addon` package from [GitHub Releases](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
+1. Download the latest `globalWeatherModels-2.6.0.nvda-addon` package from [GitHub Releases](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
 2. Double-click the `.nvda-addon` file (or open **NVDA Menu → Tools → Manage add-ons → Install…**) and confirm installation.
 3. Restart NVDA when prompted.
 4. Check for future updates anytime from **NVDA Settings → Global Weather Models → Backup & Updates**. Updates are verified against the release asset's SHA-256 digest before installation.
@@ -98,6 +102,9 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 - **النشرة الجوية الإخبارية، الذكاء الاصطناعي، والمذيع البشري:** نشرات سينوبتيكية بأسلوب التلفزيون والإذاعة (ميل الضغط الجوي، طبقات 500/850 هكتوباسكال، `CAPE`)، وصياغة اختيارية عبر **Gemini AI**، مع أصوات عصبية بشرية (**Edge Neural TTS**، **Gemini TTS**، **ElevenLabs**) وموسيقى خلفية مجسّمة (**44.1/48 kHz Stereo MP3**) بنظام الشارة الافتتاحية والخفض التلقائي (Auto-Ducking) والتكرار والخاتمة، مع إمكانية التصدير إلى MP3/WAV.
 - **جودة الهواء والغبار والنشرة البحرية والمد والجزر:** تتبّع العواصف الترابية وحبوب اللقاح، وحالة البحر وفق مقياس دوغلاس، وتقديرات المد والجزر للمدن الساحلية، مع رسائل مهذبة للمناطق الداخلية.
 - **رادار الطقس الاتجاهي المجسّم:** رصد الهطول والعواصف في 8 اتجاهات حول المدينة مع توجيه صوتي مجسّم بين السماعة اليمنى واليسرى.
+- **محلل التغير المناخي لمدينتك عبر العقود (`Shift+C`):** تحليل محلي بلغة Python الصافية لبيانات ERA5 منذ 1940 يحسب معدل الاحترار الخطي (`°C/عقد`) ومتوسطات الصيف والشتاء والأيام المتطرفة (`>=35°` و`>=40°` و`<=5°`) وتغير الأمطار مع تمثيل صوتي لمنحنى العقود وتخزين مؤقت دائم.
+- **البودكاست الجوي الشخصي المجدول (`Shift+K`):** يولّد يوميًا أو فوريًا حلقة بودكاست جوي بالصوت البشري بصيغة `MP3` (مع مزج اختياري للموسيقى الخلفية عبر `ffmpeg`، ومجلد حفظ مخصص، وحذف تلقائي للحلقات الأقدم).
+- **تصدير الجداول البحثية إلى CSV:** تصدير جداول التغير المناخي ومقارنة النماذج والمجموعات والأرشيف التاريخي بترميز `UTF-8 with BOM` لفتح العربية بسلاسة في Microsoft Excel.
 - **مختبر دقة النماذج (`Shift+A`):** يسجّل توقعات الغد يوميًا ويقارنها بالرصد الفعلي من أقرب مطار (`METAR`) لترتيب النماذج حسب متوسط الخطأ `MAE` والانحياز (`Bias`) مع خيار اختيار الأدق تلقائيًا بعد 5 أيام تحقق.
 - **راصد الكوارث الطبيعية العالمية (`Shift+D`):** متابعة الأعاصير والبراكين وحرائق الغابات والفيضانات النشطة من **NASA EONET v3** و**GDACS RSS** مع حساب البُعد والاتجاه وتنبيهات الإنذار الأحمر الاختيارية.
 - **مواقيت الصلاة والشفق الفلكي ومحطة الفضاء (`Shift+P` و`Y`):** حساب محلي دون إنترنت للصلوات الخمس (الهيئة المصرية، أم القرى، رابطة العالم الإسلامي، ISNA؛ العصر الشافعي/الحنفي) وأوقات الشفق المدني والبحري والفلكي، مع الموقع الحي لمحطة الفضاء الدولية (`WhereTheISS`).
@@ -132,6 +139,7 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 | **`A` / `O`** | جودة الهواء والغبار / النشرة البحرية والأمواج والمد والجزر |
 | **`Y`** | الرصد الفلكي وبُعد القمر والتاريخ الهجري والخسوف والكسوف |
 | **`U`** | الأرشيف التاريخي (ERA5، محطات GHCN-Daily، فترة مخصصة، والوقائع عبر العصور) |
+| **`Shift+C` / `Shift+K`** | **محلل التغير المناخي عبر العقود** / **توليد البودكاست الجوي الشخصي (MP3)** |
 | **`Shift+A` / `Shift+D`** | **مختبر دقة النماذج** (MAE/Bias) / **راصد الكوارث العالمية** (NASA EONET + GDACS) |
 | **`Shift+P` / `Shift+H`** | **مواقيت الصلاة والشفق ومحطة الفضاء** / **فحص صحة المصادر** |
 | **`Shift+L` / `Shift+M`** | تحديد موقعي الدقيق تلقائيًا / الرصد الحي لأقرب مطار (**METAR**) |
@@ -144,7 +152,7 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 
 ### طريقة التثبيت والتحديث التلقائي
 
-1. حمّل أحدث ملف `globalWeatherModels-2.5.0.nvda-addon` من صفحة [إصدارات GitHub](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
+1. حمّل أحدث ملف `globalWeatherModels-2.6.0.nvda-addon` من صفحة [إصدارات GitHub](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
 2. اضغط مرتين على الملف (أو من **قائمة NVDA ← أدوات ← إدارة الإضافات ← تثبيت…**) ووافق على التثبيت.
 3. أعد تشغيل NVDA عند الطلب.
 4. يمكنك التحقق من التحديثات في أي وقت من **إعدادات NVDA ← راصد نماذج الطقس العالمية ← النسخ الاحتياطي والتحديثات**، حيث يتم التحقق من بصمة SHA-256 لحزمة التحديث تلقائيًا قبل التثبيت.

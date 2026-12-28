@@ -2534,6 +2534,55 @@ if HAS_WX:
 			)
 			self.twilight_alerts_chk.SetValue(self._store.twilight_alerts_enabled)
 
+			self.podcast_enabled_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Enable daily scheduled personal weather &podcast (MP3)"),
+				)
+			)
+			self.podcast_enabled_chk.SetValue(self._store.podcast_enabled)
+
+			self.podcast_time_ctrl = alerts_group.addLabeledControl(
+				_("Daily podcast generation time (HH:MM):"),
+				wx.TextCtrl,
+			)
+			self.podcast_time_ctrl.SetValue(self._store.podcast_time_hm)
+
+			self.podcast_dir_ctrl = alerts_group.addLabeledControl(
+				_("Podcast output folder (blank = Documents\\GlobalWeatherPodcasts):"),
+				wx.TextCtrl,
+			)
+			self.podcast_dir_ctrl.SetValue(self._store.podcast_output_dir)
+
+			self.podcast_browse_btn = alerts_group.addItem(
+				wx.Button(tab_alerts, label=_("Browse Podcast &Folder..."))
+			)
+			self.podcast_browse_btn.Bind(wx.EVT_BUTTON, self._on_browse_podcast_folder)
+
+			self.podcast_music_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Include background music in weather podcast (requires ffmpeg)"),
+				)
+			)
+			self.podcast_music_chk.SetValue(self._store.podcast_include_music)
+
+			self.podcast_max_spin = alerts_group.addLabeledControl(
+				_("Maximum saved podcast episodes (auto-prune oldest):"),
+				wx.SpinCtrl,
+				min=1,
+				max=60,
+				initial=self._store.podcast_max_episodes,
+			)
+
+			self.podcast_notify_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Announce when today's weather podcast episode is ready"),
+				)
+			)
+			self.podcast_notify_chk.SetValue(self._store.podcast_notify_on_ready)
+
 			self.test_alert_btn = alerts_group.addItem(
 				wx.Button(tab_alerts, label=_("Test &Alert Sound"))
 			)
@@ -3232,6 +3281,21 @@ if HAS_WX:
 		def _on_stop_sound(self, event: wx.Event) -> None:
 			self._sound_manager.stop()
 
+		def _on_browse_podcast_folder(self, event: wx.Event) -> None:
+			from .weather_podcast import resolve_default_podcast_dir
+
+			start_dir = resolve_default_podcast_dir(self.podcast_dir_ctrl.GetValue())
+			dlg = wx.DirDialog(
+				self,
+				message=_("Select Podcast Output Folder"),
+				defaultPath=start_dir if os.path.isdir(start_dir) else os.path.expanduser("~"),
+			)
+			try:
+				if dlg.ShowModal() == wx.ID_OK:
+					self.podcast_dir_ctrl.SetValue(dlg.GetPath())
+			finally:
+				dlg.Destroy()
+
 		def _on_test_alert_sound(self, event: wx.Event) -> None:
 			vol_idx = self.sound_vol_choice.GetSelection()
 			volume = self._sound_vol_choices[vol_idx][0] if 0 <= vol_idx < len(self._sound_vol_choices) else "medium"
@@ -3668,6 +3732,12 @@ if HAS_WX:
 				self._prayer_lead_choices[self.prayer_lead_choice.GetSelection()][0]
 			)
 			self._store.twilight_alerts_enabled = bool(self.twilight_alerts_chk.GetValue())
+			self._store.podcast_enabled = bool(self.podcast_enabled_chk.GetValue())
+			self._store.podcast_time_hm = self.podcast_time_ctrl.GetValue().strip()
+			self._store.podcast_output_dir = self.podcast_dir_ctrl.GetValue().strip()
+			self._store.podcast_include_music = bool(self.podcast_music_chk.GetValue())
+			self._store.podcast_max_episodes = int(self.podcast_max_spin.GetValue())
+			self._store.podcast_notify_on_ready = bool(self.podcast_notify_chk.GetValue())
 			act_indices = list(self.activity_indexes_list.GetCheckedItems())
 			self._store.activity_indexes_in_reports = [self._activity_index_choices[i][0] for i in act_indices]
 			self._store.include_activity_in_morning = bool(self.activity_in_morning_chk.GetValue())
