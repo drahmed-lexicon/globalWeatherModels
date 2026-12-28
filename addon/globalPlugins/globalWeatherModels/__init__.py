@@ -1339,9 +1339,15 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 
 	def _play_alert_chime(self, alerts: Optional[Sequence[SevereWeatherAlert]] = None) -> None:
 		played = False
-		if self.store.weather_sounds_enabled:
-			snd_cat = select_alert_sound_category(alerts or ())
-			dur_preset = "short" if snd_cat == "alert" else self.store.weather_sound_duration
+		snd_cat = select_alert_sound_category(alerts or ())
+		is_prayer_or_twilight = snd_cat in ("prayer", "twilight")
+		if self.store.weather_sounds_enabled or is_prayer_or_twilight:
+			if snd_cat == "prayer":
+				dur_preset = "full"
+			elif snd_cat == "alert":
+				dur_preset = "short"
+			else:
+				dur_preset = self.store.weather_sound_duration
 			played = self.sound_manager.play_category(
 				snd_cat,
 				volume=self.store.weather_sound_volume,

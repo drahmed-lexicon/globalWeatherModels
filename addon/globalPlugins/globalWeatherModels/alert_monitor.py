@@ -38,6 +38,7 @@ from .weather_data import (
 
 DEFAULT_COOLDOWN_SECONDS = 4.0 * 3600.0  # 4 hours smart deduplication window
 DEFAULT_INITIAL_DELAY_SECONDS = 20.0
+DEFAULT_PRAYER_POLL_INTERVAL_SECONDS = 30.0
 
 
 @dataclass
@@ -836,8 +837,37 @@ def format_alerts_html(alerts: Sequence[SevereWeatherAlert], lang_preference: st
 	)
 
 
+def _resolve_location_utc_offset_seconds(
+	loc: SavedLocation,
+	cached_report: Optional[ForecastReport] = None,
+	now_utc: Optional[datetime] = None,
+) -> int:
+	"""Resolves the location's current UTC offset without requiring a network call."""
+	if cached_report is not None and cached_report.utc_offset_seconds is not None:
+		return int(cached_report.utc_offset_seconds)
+	tz_name = (getattr(loc, "timezone", "") or "").strip()
+	ref_utc = now_utc or datetime.now(dt_timezone.utc)
+	if tz_name and tz_name.lower() != "auto":
+		try:
+			from zoneinfo import ZoneInfo
+
+			off = ref_utc.astimezone(ZoneInfo(tz_name)).utcoffset()
+			if off is not None:
+				return int(off.total_seconds())
+		except Exception:
+			pass
+	if not tz_name or tz_name.lower() == "auto":
+		try:
+			local_off = ref_utc.astimezone().utcoffset()
+			if local_off is not None:
+				return int(local_off.total_seconds())
+		except Exception:
+			pass
+	return int(round(float(loc.longitude) / 15.0) * 3600)
+
+
 class SevereWeatherAlertMonitor:
-	"""Clean-shutdown background monitor polling saved locations for severe weather hazards."""
+	"""Clean-shutdown background monitor polling saved locations for severe weather hazards and prayer/twilight times."""
 
 	def __init__(
 		self,
@@ -850,6 +880,7 @@ class SevereWeatherAlertMonitor:
 		earthquake_client: Optional[EarthquakeClient] = None,
 		space_weather_client: Optional[SpaceWeatherClient] = None,
 		disasters_client: Optional[DisastersClient] = None,
+		prayer_poll_interval_seconds: float = DEFAULT_PRAYER_POLL_INTERVAL_SECONDS,
 	) -> None:
 		self.store = store
 		self.client = client
@@ -857,6 +888,7 @@ class SevereWeatherAlertMonitor:
 		self._on_alert = on_alert_callback
 		self.deduplicator = deduplicator or AlertDeduplicator()
 		self._initial_delay = float(initial_delay_seconds)
+		self._prayer_poll_interval = max(0.05, float(prayer_poll_interval_seconds))
 		self.earthquake_client = earthquake_client or EarthquakeClient()
 		self.space_weather_client = space_weather_client or SpaceWeatherClient()
 		self.disasters_client = disasters_client or DisastersClient()
@@ -1037,9 +1069,9 @@ class SevereWeatherAlertMonitor:
 				try:
 					from .prayer_twilight import calculate_prayer_and_twilight
 
-					utc_off = fc_rep.utc_offset_seconds if fc_rep is not None else None
+					utc_off = _resolve_location_utc_offset_seconds(loc, fc_rep)
 					now_utc = datetime.now(dt_timezone.utc)
-					local_sec = int(now_utc.timestamp()) + (int(utc_off) if utc_off is not None else int(round(loc.longitude / 15.0) * 3600))
+					local_sec = int(now_utc.timestamp()) + utc_off
 					local_dt = datetime.fromtimestamp(local_sec, tz=dt_timezone.utc)
 					pt = calculate_prayer_and_twilight(
 						location_name=loc.display_name(),
@@ -1105,6 +1137,67 @@ class SevereWeatherAlertMonitor:
 			self._latest_active_alerts = list(found)
 		return found
 
+	def scan_prayer_and_twilight_only(
+		self,
+		locations: Optional[Sequence[SavedLocation]] = None,
+		now_utc: Optional[datetime] = None,
+	) -> List[SevereWeatherAlert]:
+		"""Fast, 100%-offline check for daily prayer times & astronomical twilight (no network calls)."""
+		prayer_on = bool(getattr(self.store, "prayer_alerts_enabled", False))
+		twilight_on = bool(getattr(self.store, "twilight_alerts_enabled", False))
+		if not prayer_on and not twilight_on:
+			return []
+		targets = list(locations) if locations is not None else self._target_locations()
+		if not targets:
+			return []
+
+		from .prayer_twilight import calculate_prayer_and_twilight
+
+		ref_utc = now_utc or datetime.now(dt_timezone.utc)
+		lead_min = int(getattr(self.store, "prayer_alert_lead_minutes", 0))
+		method_id = getattr(self.store, "prayer_method", "egypt")
+		madhhab = getattr(self.store, "prayer_asr_madhhab", "standard")
+		found: List[SevereWeatherAlert] = []
+
+		for loc in targets:
+			if self._stop_event.is_set():
+				break
+			try:
+				cached_fc = self.client.cache.get(loc.latitude, loc.longitude, self.store.active_model)
+			except Exception:
+				cached_fc = None
+			try:
+				utc_off = _resolve_location_utc_offset_seconds(
+					loc,
+					cached_fc if isinstance(cached_fc, ForecastReport) else None,
+					now_utc=ref_utc,
+				)
+				local_dt = datetime.fromtimestamp(int(ref_utc.timestamp()) + utc_off, tz=dt_timezone.utc)
+				pt = calculate_prayer_and_twilight(
+					location_name=loc.display_name(),
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					target_date=local_dt.date(),
+					utc_offset_seconds=utc_off,
+					method_id=method_id,
+					asr_madhhab=madhhab,
+				)
+				found.extend(
+					evaluate_prayer_and_twilight_alerts(
+						location_id=loc.id,
+						location_name=loc.display_name(),
+						prayer_times=pt,
+						now_local_minutes=local_dt.hour * 60 + local_dt.minute,
+						target_date=local_dt.date().isoformat(),
+						prayer_enabled=prayer_on,
+						prayer_lead_minutes=lead_min,
+						twilight_enabled=twilight_on,
+					)
+				)
+			except Exception:
+				continue
+		return found
+
 	def _wait_interruptible(self, seconds: float) -> bool:
 		"""Waits up to `seconds`, returning True if stop was requested."""
 		self._wake_event.wait(timeout=max(0.0, seconds))
@@ -1116,8 +1209,16 @@ class SevereWeatherAlertMonitor:
 			if self._wait_interruptible(self._initial_delay):
 				return
 
+		next_weather_scan_at = 0.0
 		while not self._stop_event.is_set():
-			if self.store.alerts_enabled:
+			now_mono = time.monotonic()
+			prayer_or_twilight_on = bool(
+				getattr(self.store, "prayer_alerts_enabled", False)
+				or getattr(self.store, "twilight_alerts_enabled", False)
+			)
+
+			# 1. Heavy network weather/earthquake/disaster scan every alert_interval_minutes
+			if self.store.alerts_enabled and now_mono >= next_weather_scan_at:
 				try:
 					active_alerts = self.scan_locations(force_refresh=False)
 					if not self._stop_event.is_set() and active_alerts:
@@ -1126,7 +1227,27 @@ class SevereWeatherAlertMonitor:
 							self._on_alert(new_alerts)
 				except Exception:
 					pass
+				interval_sec = float(self.store.alert_interval_minutes) * 60.0
+				next_weather_scan_at = time.monotonic() + interval_sec
+			elif prayer_or_twilight_on:
+				# 2. Fast offline 30-second prayer/twilight check (independent of severe weather alerts)
+				try:
+					pt_alerts = self.scan_prayer_and_twilight_only()
+					if not self._stop_event.is_set() and pt_alerts:
+						new_pt = self.deduplicator.filter_new_or_escalated(pt_alerts)
+						if new_pt:
+							self._on_alert(new_pt)
+				except Exception:
+					pass
 
-			interval_sec = float(self.store.alert_interval_minutes) * 60.0
-			if self._wait_interruptible(interval_sec):
+			if prayer_or_twilight_on:
+				sleep_sec = self._prayer_poll_interval
+				if self.store.alerts_enabled and next_weather_scan_at > 0.0:
+					rem = max(0.05, next_weather_scan_at - time.monotonic())
+					sleep_sec = min(sleep_sec, rem)
+			else:
+				interval_sec = float(self.store.alert_interval_minutes) * 60.0
+				sleep_sec = max(0.05, next_weather_scan_at - time.monotonic()) if (self.store.alerts_enabled and next_weather_scan_at > 0.0) else interval_sec
+
+			if self._wait_interruptible(sleep_sec):
 				return

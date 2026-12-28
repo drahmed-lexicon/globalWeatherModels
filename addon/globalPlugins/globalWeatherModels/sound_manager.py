@@ -62,6 +62,7 @@ DURATION_PRESETS_SECONDS: Dict[str, float] = {
 	"short": 3.0,
 	"medium": 6.0,
 	"long": 10.0,
+	"full": 20.0,
 }
 
 # WMO weather code groups
