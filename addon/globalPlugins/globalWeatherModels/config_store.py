@@ -115,6 +115,8 @@ CONF_SPEC: Dict[str, str] = {
 	"podcastMaxEpisodes": "integer(default=7, min=1, max=60)",
 	"podcastNotifyOnReady": "boolean(default=True)",
 	"lastPodcastDate": 'string(default="")',
+	"lastRegionalPresetId": 'string(default="egypt")',
+	"lastRegionalPeriod": 'option("today", "tomorrow", "today_tomorrow", default="today_tomorrow")',
 	"reportLanguage": 'option("auto", "ar", "en", default="auto")',
 	"activeLocationId": 'string(default="")',
 }
@@ -204,6 +206,8 @@ DEFAULTS: Dict[str, Any] = {
 	"podcastMaxEpisodes": 7,
 	"podcastNotifyOnReady": True,
 	"lastPodcastDate": "",
+	"lastRegionalPresetId": "egypt",
+	"lastRegionalPeriod": "today_tomorrow",
 	"reportLanguage": "auto",
 	"activeLocationId": "",
 }
@@ -1432,6 +1436,25 @@ class ConfigStore:
 	@last_podcast_date.setter
 	def last_podcast_date(self, value: str) -> None:
 		self.set("lastPodcastDate", str(value or "").strip())
+
+	@property
+	def last_regional_preset_id(self) -> str:
+		val = str(self.get("lastRegionalPresetId") or "egypt").strip()
+		return val or "egypt"
+
+	@last_regional_preset_id.setter
+	def last_regional_preset_id(self, value: str) -> None:
+		self.set("lastRegionalPresetId", str(value or "egypt").strip() or "egypt")
+
+	@property
+	def last_regional_period(self) -> str:
+		val = str(self.get("lastRegionalPeriod") or "today_tomorrow").strip()
+		return val if val in ("today", "tomorrow", "today_tomorrow") else "today_tomorrow"
+
+	@last_regional_period.setter
+	def last_regional_period(self, value: str) -> None:
+		val = str(value or "today_tomorrow").strip()
+		self.set("lastRegionalPeriod", val if val in ("today", "tomorrow", "today_tomorrow") else "today_tomorrow")
 
 	@property
 	def last_update_check_ts(self) -> int:

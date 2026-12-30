@@ -95,6 +95,8 @@ REQUIRED_ARCHIVE_PATHS = (
 	"globalPlugins/globalWeatherModels/data_exporter.py",
 	"globalPlugins/globalWeatherModels/audio_packs.py",
 	"globalPlugins/globalWeatherModels/audio-packs-catalog.json",
+	"globalPlugins/globalWeatherModels/regional_gazetteer.py",
+	"globalPlugins/globalWeatherModels/regional_bulletin.py",
 	"globalPlugins/globalWeatherModels/secret_store.py",
 	"globalPlugins/globalWeatherModels/tts_providers.py",
 	"globalPlugins/globalWeatherModels/gemini_tts.py",

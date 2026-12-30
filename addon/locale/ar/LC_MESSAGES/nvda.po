@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 3.0.0\n"
+"Project-Id-Version: globalWeatherModels 3.1.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2730,3 +2730,72 @@ msgstr "التحقق من وجود تحديثات للإضافة الآن"
 
 msgid "Checks GitHub Releases for a newer Global Weather Models version and installs in one click."
 msgstr "يتحقق من إصدارات GitHub بحثًا عن نسخة أحدث من راصد نماذج الطقس العالمية ويثبّتها بضغطة زر."
+
+# --- v3.1.0 National & Regional Broadcast Weather Bulletin ---
+
+msgid "Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+N for national & regional broadcast weather bulletin, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+msgstr "يفعّل طبقة أوامر راصد نماذج الطقس العالمية (ثم اضغط Tab لمركز القيادة الموحّد، أو W للطقس الحالي، أو Z للرادار الاتجاهي، أو J لمؤشرات الأنشطة، أو Shift+N للنشرة الجوية الوطنية والإقليمية الشاملة، أو Shift+L لتحديد موقعك الدقيق تلقائيًا، أو Shift+M للرصد الحي لأقرب مطار METAR، أو Shift+B لأفضل وقت للخروج والسفر، أو Shift+O لراصد الأنهار والفيضانات، أو Shift+A لمختبر دقة النماذج، أو Shift+D لراصد الكوارث العالمية، أو Shift+P لمواقيت الصلاة والشفق ومحطة الفضاء، أو Shift+H لفحص صحة المصادر، أو Shift+C لمحلل التغير المناخي عبر العقود، أو Shift+K لتوليد بودكاست جوي MP3، أو Shift+E لراصد الزلازل، أو V للنشرة بالصوت البشري، أو Shift+V للطقس الحالي بالصوت البشري، أو B للنشرة الإخبارية النصية، أو F لتوقعات 7 أيام، أو N لاحتمالات المجموعات لـ 14 يومًا، أو I لفروق التحديث والمعدل المناخي، أو Q لأسئلة Gemini، أو T لمخطط السفر ومقارنة المدن، أو Y للرصد الفلكي والكواكب والشهب وطقس الفضاء ومواقيت الصلاة ومحطة الفضاء والتاريخ الهجري والخسوف، أو U للأرشيف التاريخي وتخصيص الفترة الزمنية للأرقام القياسية، أو A لجودة الهواء والغبار، أو O للنشرة البحرية والمد والجزر، أو E للتنبيهات القاسية، أو G للتمثيل الصوتي للمنحنيات، أو D للتقرير التفصيلي، أو C لمقارنة النماذج، أو H للمساعدة، أو F1 لدليل الاستخدام)."
+
+msgid "Preparing the national/regional weather podcast MP3, please wait..."
+msgstr "جارٍ تجهيز البودكاست الصوتي للنشرة الوطنية أو الإقليمية بصيغة MP3، يرجى الانتظار..."
+
+msgid "Fetching national/regional weather data across major cities, please wait..."
+msgstr "جارٍ جلب بيانات الطقس الوطنية والإقليمية لأبرز المدن، يرجى الانتظار..."
+
+msgid "Opens the National & Regional Broadcast Weather Bulletin dialog to generate a comprehensive TV/radio-style bulletin for any country or world region (text, narrator with music, or MP3 podcast)."
+msgstr "يفتح نافذة النشرة الجوية الوطنية والإقليمية الشاملة لإنتاج نشرة إخبارية إذاعية لأي دولة أو إقليم عالمي (نصية، أو بصوت المذيع مع الموسيقى، أو بودكاست MP3)."
+
+msgid "Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+N for national and regional broadcast weather bulletin, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+msgstr "أوامر طبقة الطقس: Tab لمركز القيادة الموحّد القابل للبحث، W أو مسافة أو Enter للطقس الحالي، Z للرادار الجوي الصوتي بثمانية اتجاهات، J لمؤشرات القيادة والحساسية والأنشطة الخارجية، Shift+N للنشرة الجوية الوطنية والإقليمية الشاملة، Shift+L لتحديد موقعك الدقيق تلقائيًا، Shift+M للرصد الحي لأقرب مطار METAR، Shift+B لأفضل نافذة من ساعتين إلى ثلاث ساعات للخروج والسفر، Shift+O لراصد تصريف الأنهار والفيضانات، Shift+A لمختبر دقة النماذج، Shift+D لراصد الكوارث الطبيعية العالمية، Shift+P لمواقيت الصلاة والشفق ومحطة الفضاء الدولية، Shift+H لفحص صحة المصادر، Shift+C لتحليل التغير المناخي لمدينتك عبر العقود، Shift+K لتوليد بودكاست جوي شخصي MP3، Shift+E لراصد الزلازل المحلي والعالمي، V للاستماع للنشرة الإخبارية بالصوت البشري، Shift+V للطقس الحالي بالصوت البشري، P لإيقاف المذيع مؤقتًا أو استئنافه، K لحفظ آخر نشرة صوتية، B لنص النشرة الإخبارية، F لتوقعات النماذج العالمية لأسبوع، N لاحتمالات المجموعات لـ 14 يومًا، I لفروق التحديث الأخير والمعدل المناخي لعشر سنوات، Q لطرح أسئلة الطقس على Gemini، T لمخطط السفر ومقارنة المدن، Y للرصد الفلكي والكواكب اللامعة وزخات الشهب وطقس الفضاء ومواقيت الصلاة ومحطة الفضاء والتاريخ الهجري والخسوف والكسوف، U للأرشيف التاريخي بفترة مخصصة وخمس فئات قياسية تشمل أبرد درجات عظمى نهارية، A لجودة الهواء والغبار، O للنشرة البحرية والأمواج والمد والجزر، E للتنبيهات الجوية القاسية والخسوف، G للتمثيل الصوتي للمنحنيات، D للتقرير التفصيلي، C لمقارنة النماذج، M لتبديل النموذج، L لإدارة المناطق، سهم يسار أو يمين للتنقل بين المناطق، R للتحديث الفوري، S لتشغيل أو تعطيل أصوات الطقس، X لإيقاف المذيع والصوت فورًا، H للمساعدة، F1 لفتح دليل استخدام الإضافة، Escape للإلغاء."
+
+msgid "National & Regional Weather Bulletin - {region}"
+msgstr "النشرة الجوية الوطنية والإقليمية الشاملة - {region}"
+
+msgid "Regional weather podcast saved to: {path}"
+msgstr "تم حفظ البودكاست الجوي الوطني أو الإقليمي في: {path}"
+
+msgid "Regional weather bulletin error: {error}"
+msgstr "خطأ في النشرة الجوية الوطنية والإقليمية: {error}"
+
+msgid "Unexpected error while generating regional weather bulletin: {error}"
+msgstr "حدث خطأ غير متوقع أثناء توليد النشرة الجوية الوطنية والإقليمية: {error}"
+
+msgid "Could not find major cities for '{country}'. Try another spelling or pick a preset."
+msgstr "تعذّر العثور على مدن رئيسية لـ '{country}'. جرّب كتابة الاسم بشكل آخر أو اختر من القائمة الجاهزة."
+
+msgid "&Country or Region preset:"
+msgstr "اختيار &دولة أو إقليم جاهز:"
+
+msgid "Or &enter any other country name (optional, overrides preset):"
+msgstr "أو &اكتب اسم أي دولة أخرى (اختياري، يتجاوز القائمة):"
+
+msgid "National & Regional Broadcast Weather Bulletin"
+msgstr "النشرة الجوية الوطنية والإقليمية الشاملة"
+
+msgid "Select a ready-made country or world region (or enter any country name below) to generate a complete TV/radio-style broadcast bulletin across major cities."
+msgstr "اختر دولة أو إقليمًا جاهزًا (أو اكتب اسم أي دولة أدناه) لتوليد نشرة جوية إخبارية شاملة بأسلوب التلفزيون والإذاعة تغطي أبرز المدن."
+
+msgid "Region"
+msgstr "إقليم"
+
+msgid "Today and Tomorrow (Recommended)"
+msgstr "اليوم وغدًا (مُوصى به)"
+
+msgid "Today Only"
+msgstr "اليوم فقط"
+
+msgid "Tomorrow Only"
+msgstr "غدًا فقط"
+
+msgid "View &Text Bulletin"
+msgstr "عرض النشرة ال&نصية"
+
+msgid "&Listen with Narrator & Music"
+msgstr "ال&استماع بصوت المذيع والموسيقى"
+
+msgid "&Save as MP3 Podcast"
+msgstr "&حفظ كبودكاست MP3"
+
+msgid "Generates a comprehensive AI or local TV/radio-style bulletin for any country (e.g. Egypt, Saudi Arabia) or world region with narration and MP3 podcast export."
+msgstr "تولّد نشرة جوية إخبارية شاملة بالذكاء الاصطناعي أو محليًا لأي دولة (مثل مصر والسعودية) أو إقليم عالمي مع السرد الصوتي وتصدير بودكاست MP3."
+

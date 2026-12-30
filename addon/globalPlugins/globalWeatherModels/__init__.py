@@ -131,11 +131,23 @@ from .dialogs import (
 	EarthquakeMonitorDialog,
 	GlobalWeatherSettingsPanel,
 	HistoricalWeatherDialog,
+	RegionalBulletinDialog,
 	SonificationDialog,
 	TravelPlannerDialog,
 	UpdateAvailableDialog,
 	WeatherManagerDialog,
 	WeatherQADialog,
+)
+from .regional_bulletin import (
+	RegionalBulletinClient,
+	RegionalBulletinError,
+	format_regional_bulletin_html,
+	generate_smart_regional_bulletin,
+)
+from .regional_gazetteer import (
+	get_preset_by_id,
+	list_all_presets,
+	resolve_custom_country_preset,
 )
 from .doc_help import bind_f1_help, open_addon_documentation
 from .earthquakes import (
@@ -364,6 +376,9 @@ _LAYER_KEY_MAP: Dict[str, str] = {
 	"shift+ؤ": "climate_trends",
 	"shift+k": "generate_podcast",
 	"shift+ن": "generate_podcast",
+	"shift+n": "regional_bulletin",
+	"shift+ى": "regional_bulletin",
+	"shift+آ": "regional_bulletin",
 	"g": "sonification",
 	"ل": "sonification",
 	"لأ": "sonification",
@@ -523,6 +538,8 @@ def resolve_layer_action(gesture: Any) -> str:
 				return "climate_trends"
 			if has_shift_mod and vk_code == 0x4B:
 				return "generate_podcast"
+			if has_shift_mod and vk_code == 0x4E:
+				return "regional_bulletin"
 			if not has_shift_mod and vk_code in _LAYER_VK_MAP:
 				return _LAYER_VK_MAP[vk_code]
 
@@ -589,6 +606,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self.iss_client = IssTrackerClient()
 		self.accuracy_store = ModelAccuracyStore(storage_dir=self.store.storage_dir)
 		self.climate_trends_client = ClimateTrendsClient(storage_dir=self.store.storage_dir)
+		self.regional_bulletin_client = RegionalBulletinClient()
 		self._last_csv_export_spec: Optional[Tuple[str, Any]] = None
 		self.alert_monitor = SevereWeatherAlertMonitor(
 			store=self.store,
@@ -612,6 +630,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self._travel_dlg: Optional[TravelPlannerDialog] = None
 		self._historical_dlg: Optional[HistoricalWeatherDialog] = None
 		self._earthquake_dlg: Optional[EarthquakeMonitorDialog] = None
+		self._regional_dlg: Optional[RegionalBulletinDialog] = None
 		self._hub_dlg: Optional[WeatherCommandHubDialog] = None
 		self._update_dlg: Optional[UpdateAvailableDialog] = None
 		self._startup_update_timer: Optional[threading.Timer] = None
@@ -729,6 +748,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"_travel_dlg",
 			"_historical_dlg",
 			"_earthquake_dlg",
+			"_regional_dlg",
 			"_manager_dlg",
 			"_hub_dlg",
 			"_update_dlg",
@@ -813,6 +833,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"sources_diagnostics": self.script_showSourcesDiagnostics,
 			"climate_trends": self.script_showClimateTrends,
 			"generate_podcast": self.script_generateWeatherPodcast,
+			"regional_bulletin": self.script_openRegionalBulletinDialog,
 			"sonification": self.script_openSonificationDialog,
 			"ensemble_forecast": self.script_showEnsembleForecast,
 			"run_diff_climate": self.script_showRunDiffAndClimate,
@@ -1670,7 +1691,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def _launch_neural_narration(
 		self,
 		raw_text: str,
-		report: ForecastReport,
+		report: Optional[ForecastReport],
 		title_slug: str,
 		is_extended_bulletin: bool = False,
 		force_morning_music: bool = False,
@@ -1685,7 +1706,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 
 		snd_cat = (
 			self._weather_sound_category_for_report(report)
-			if self.store.weather_sounds_enabled
+			if (report is not None and self.store.weather_sounds_enabled)
 			else None
 		)
 
@@ -2716,6 +2737,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"sources_diagnostics": lambda: self._fetch_and_present_diagnostics(),
 			"climate_trends": lambda: self._fetch_and_present_climate_trends(force_refresh=False),
 			"generate_podcast": lambda: self._generate_weather_podcast_episode(scheduled=False),
+			"regional_bulletin": self._open_regional_bulletin_dialog,
 			"export_latest_csv": self._prompt_export_latest_csv,
 			"weather_bulletin": lambda: self._fetch_and_present_bulletin(force_refresh=False),
 			"narrate_bulletin": lambda: self._narrate_broadcast_bulletin(force_refresh=False),
@@ -3572,7 +3594,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	@_weather_script(
 		# Translators: Input help message for NVDA+W command layer entry shortcut.
 		description=_(
-			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
+			"Activates the Global Weather Models command layer (then press Tab for Command Hub, W for current weather, Z for directional radar, J for activity indexes, Shift+N for national & regional broadcast weather bulletin, Shift+L to auto-detect your precise location, Shift+M for live airport METAR verification, Shift+B for best outdoor & travel time windows, Shift+O for river discharge & flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters, Shift+P for prayer times, twilight & live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for earthquake monitor, V for human-voice bulletin, Shift+V for human-voice current weather, B for broadcast bulletin, F for 7-day outlook, N for 14-day ensemble probabilities, I for run-to-run diff & climate normals, Q to ask Gemini about weather, T for travel & city comparison, Y for astronomy, bright planets, meteor showers, space weather, prayer times, ISS, Hijri date & eclipses, U for historical weather archive and period-customizable extreme records, A for air quality & dust, O for marine weather & tides, E for severe alerts, G for audio sonification, D for detailed report, C to compare models, H for help, F1 for the add-on user guide)."
 		),
 		gesture="kb:NVDA+w",
 	)
@@ -4078,6 +4100,208 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 
 		self._run_async(_worker, announce_fetching=wait_msg)
 
+	def _open_regional_bulletin_dialog(self) -> None:
+		if RegionalBulletinDialog is None or gui is None or wx is None:
+			self._fetch_and_present_regional_bulletin(
+				preset_id=self.store.last_regional_preset_id,
+				custom_country="",
+				period=self.store.last_regional_period,
+				output_mode="view",
+			)
+			return
+
+		_tr, lang_code = get_translator(self.store.report_language)
+
+		def _show_regional() -> None:
+			if self._regional_dlg is not None and self._regional_dlg.IsShown():
+				self._regional_dlg.Raise()
+				self._regional_dlg.SetFocus()
+				return
+			gui.mainFrame.prePopup()
+			try:
+				dlg = RegionalBulletinDialog(
+					parent=gui.mainFrame,
+					presets=list_all_presets(),
+					lang_code=lang_code,
+					initial_preset_id=self.store.last_regional_preset_id,
+					initial_period=self.store.last_regional_period,
+					on_run=self._fetch_and_present_regional_bulletin,
+					on_stop_audio=lambda: self.voice_narrator.stop(),
+				)
+				self._regional_dlg = dlg
+				dlg.ShowModal()
+				dlg.Destroy()
+				self._regional_dlg = None
+			finally:
+				gui.mainFrame.postPopup()
+
+		wx.CallAfter(_show_regional)
+
+	def _fetch_and_present_regional_bulletin(
+		self,
+		preset_id: str,
+		custom_country: str,
+		period: str,
+		output_mode: str = "view",
+	) -> None:
+		self.store.last_regional_period = period
+		if not custom_country.strip():
+			self.store.last_regional_preset_id = preset_id
+
+		wait_msg = (
+			_("Preparing the national/regional weather podcast MP3, please wait...")
+			if output_mode == "podcast"
+			else _("Fetching national/regional weather data across major cities, please wait...")
+		)
+
+		def _worker() -> None:
+			try:
+				_tr, lang_code = get_translator(self.store.report_language)
+				if custom_country.strip():
+					preset = resolve_custom_country_preset(custom_country.strip(), language=lang_code)
+					if preset is None:
+						_call_on_ui(
+							ui.message,
+							_("Could not find major cities for '{country}'. Try another spelling or pick a preset.").format(
+								country=custom_country.strip()
+							),
+						)
+						return
+				else:
+					preset = get_preset_by_id(preset_id)
+					if preset is None:
+						preset = list_all_presets()[0]
+
+				analysis = self.regional_bulletin_client.fetch_regional_analysis(
+					preset=preset,
+					model_id=self.store.active_model,
+					period=period,
+					force_refresh=False,
+					lang_preference=self.store.report_language,
+				)
+				units = self._unit_preferences()
+				bulletin_txt, used_ai = generate_smart_regional_bulletin(
+					analysis=analysis,
+					units=units,
+					lang_preference=self.store.report_language,
+					ai_enabled=self.store.ai_analyst_enabled,
+					api_key=self.store.get_gemini_api_key(),
+					ai_model=self.store.ai_analyst_model,
+				)
+				region_name = preset.name_ar if lang_code == "ar" else preset.name_en
+				self._last_report_text = bulletin_txt
+
+				if output_mode == "narrate":
+					_call_on_ui(
+						self._launch_neural_narration,
+						bulletin_txt,
+						None,
+						f"regional_{preset.id}",
+						True,
+					)
+					return
+
+				if output_mode == "podcast":
+					provider = self._build_tts_provider()
+					if provider.needs_api_key and not provider.has_credentials():
+						from .tts_providers import EdgeProvider
+
+						provider = EdgeProvider()
+
+					if provider.id == "gemini":
+						voice_id = (
+							self.store.gemini_voice_ar if lang_code == "ar" else self.store.gemini_voice_en
+						) or provider.default_voice(lang_code)
+					elif provider.id == "elevenlabs":
+						voice_id = self.store.elevenlabs_voice_id or provider.default_voice(lang_code)
+					else:
+						voice_id = (
+							self.store.narrator_voice_ar if lang_code == "ar" else self.store.narrator_voice_en
+						) or provider.default_voice(lang_code)
+
+					out_dir = self.store.podcast_output_dir or resolve_default_podcast_dir()
+					music_path = (
+						self._resolve_bulletin_music_filepath(None, bulletin_txt)
+						if self.store.podcast_include_music
+						else None
+					)
+					active_ext = getattr(provider, "audio_ext", "mp3") or "mp3"
+					chunk_limit = 1800 if provider.id == "gemini" else (900 if provider.id == "elevenlabs" else 600)
+					worker_count = 2 if provider.id == "gemini" else 3
+
+					def _synth_chunk(chunk: str) -> bytes:
+						return provider.synthesize(
+							text=chunk,
+							voice=voice_id,
+							rate_pct=self.store.narrator_rate_pct,
+						)
+
+					try:
+						res = generate_podcast_episode(
+							script_text=bulletin_txt,
+							location_name=region_name,
+							output_dir=out_dir,
+							synthesize_chunk_fn=_synth_chunk,
+							include_music=self.store.podcast_include_music,
+							music_track_path=music_path,
+							max_episodes=self.store.podcast_max_episodes,
+							lang_preference=self.store.report_language,
+							audio_ext=active_ext,
+							max_chars_per_chunk=chunk_limit,
+							max_workers=worker_count,
+						)
+					except Exception:
+						if provider.id == "edge":
+							raise
+						from .tts_providers import EdgeProvider
+
+						fb = EdgeProvider()
+						fb_voice = (
+							self.store.narrator_voice_ar if lang_code == "ar" else self.store.narrator_voice_en
+						) or fb.default_voice(lang_code)
+						res = generate_podcast_episode(
+							script_text=bulletin_txt,
+							location_name=region_name,
+							output_dir=out_dir,
+							synthesize_chunk_fn=lambda chunk: fb.synthesize(
+								text=chunk,
+								voice=fb_voice,
+								rate_pct=self.store.narrator_rate_pct,
+							),
+							include_music=self.store.podcast_include_music,
+							music_track_path=music_path,
+							max_episodes=self.store.podcast_max_episodes,
+							lang_preference=self.store.report_language,
+							audio_ext="mp3",
+							max_chars_per_chunk=600,
+							max_workers=3,
+						)
+
+					_call_on_ui(
+						ui.message,
+						_("Regional weather podcast saved to: {path}").format(path=res.filepath),
+					)
+					return
+
+				html_doc = format_regional_bulletin_html(
+					analysis=analysis,
+					bulletin_text=bulletin_txt,
+					units=units,
+					lang_preference=self.store.report_language,
+					used_ai=used_ai,
+				)
+				title = _("National & Regional Weather Bulletin - {region}").format(region=region_name)
+				_call_on_ui(ui.browseableMessage, html_doc, title, True)
+			except RegionalBulletinError as exc:
+				_call_on_ui(ui.message, _("Regional weather bulletin error: {error}").format(error=str(exc)))
+			except Exception as exc:
+				_call_on_ui(
+					ui.message,
+					_("Unexpected error while generating regional weather bulletin: {error}").format(error=str(exc)),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
 	def _prompt_export_latest_csv(self) -> None:
 		if self._last_csv_export_spec is None:
 			ui.message(
@@ -4148,6 +4372,15 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	)
 	def script_generateWeatherPodcast(self, gesture: Any) -> None:
 		self._generate_weather_podcast_episode(scheduled=False)
+
+	@_weather_script(
+		# Translators: Input help message for opening the National & Regional Broadcast Weather Bulletin dialog.
+		description=_(
+			"Opens the National & Regional Broadcast Weather Bulletin dialog to generate a comprehensive TV/radio-style bulletin for any country or world region (text, narrator with music, or MP3 podcast)."
+		),
+	)
+	def script_openRegionalBulletinDialog(self, gesture: Any) -> None:
+		self._open_regional_bulletin_dialog()
 
 	@_weather_script(
 		# Translators: Input help message for opening the Unified Command Hub.
@@ -4426,7 +4659,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def script_announceLayerHelp(self, gesture: Any) -> None:
 		ui.message(
 			_(
-				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
+				"Weather layer commands: Tab for searchable Command Hub, W or Space or Enter for current weather, Z for 8-direction audio weather radar, J for driving allergy and outdoor activity indexes, Shift+N for national and regional broadcast weather bulletin, Shift+L to auto-detect your precise location, Shift+M for live nearest airport METAR observation, Shift+B for best 2 to 3 hour outdoor and travel windows, Shift+O for river discharge and flood monitor, Shift+A for model accuracy lab, Shift+D for global natural disasters monitor, Shift+P for prayer times twilight and live ISS, Shift+H for data sources health diagnostics, Shift+C for city climate change trends across decades, Shift+K to generate a personal weather podcast MP3, Shift+E for global and local earthquake monitor, V to listen to broadcast bulletin with human voice, Shift+V for current weather with human voice, P to pause or resume narrator, K to save last audio bulletin, B for broadcast weather bulletin text, F for 7-day global models outlook, N for 14-day ensemble probabilities, I for latest model run changes and 10-year climate normals, Q to ask Gemini AI about the weather, T for travel planner and multi-city comparison, Y for astronomy bright planets meteor showers space weather prayer times ISS Hijri date and eclipses, U for historical weather archive with customizable period and five extreme record categories including coldest daytime highs, A for air quality and dust, O for marine weather waves and tides, E for severe weather and eclipse alerts, G for audio curve sonification, D for detailed report, C to compare models, M to switch model, L to manage locations, Left or Right arrow to switch locations, R to force refresh, S to toggle weather sounds, X to stop narrator and sound, H for help, F1 to open the add-on user guide, Escape to cancel."
 			)
 		)
 

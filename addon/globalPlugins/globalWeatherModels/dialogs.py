@@ -3997,6 +3997,124 @@ if HAS_WX:
 			):
 				self.alert_monitor_instance.notify_settings_changed()
 
+	class RegionalBulletinDialog(wx.Dialog):
+		"""Accessible dialog to choose a Country or World Region and generate a National/Regional Weather Bulletin."""
+
+		def __init__(
+			self,
+			parent: Optional[wx.Window],
+			presets: Sequence[Any],
+			lang_code: str,
+			initial_preset_id: str,
+			initial_period: str,
+			on_run: Callable[[str, str, str, str], None],
+			on_stop_audio: Callable[[], None],
+		) -> None:
+			super().__init__(
+				parent,
+				title=_("National & Regional Broadcast Weather Bulletin"),
+				style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+			)
+			self._presets = list(presets)
+			self._lang = "ar" if lang_code == "ar" else "en"
+			self._on_run = on_run
+			self._on_stop_audio = on_stop_audio
+
+			main_sizer = wx.BoxSizer(wx.VERTICAL)
+			s_helper = guiHelper.BoxSizerHelper(self, orientation=wx.VERTICAL)
+
+			intro_lbl = wx.StaticText(
+				self,
+				label=_(
+					"Select a ready-made country or world region (or enter any country name below) to generate a complete TV/radio-style broadcast bulletin across major cities."
+				),
+			)
+			intro_lbl.Wrap(520)
+			s_helper.addItem(intro_lbl)
+
+			self._preset_ids: List[str] = []
+			preset_labels: List[str] = []
+			for p in self._presets:
+				self._preset_ids.append(p.id)
+				kind_lbl = _("Country") if p.kind == "country" else _("Region")
+				pname = p.name_ar if self._lang == "ar" else p.name_en
+				preset_labels.append(f"[{kind_lbl}] {pname} ({len(p.cities)})")
+
+			self.preset_choice = s_helper.addLabeledControl(
+				_("&Country or Region preset:"),
+				wx.Choice,
+				choices=preset_labels,
+			)
+			if initial_preset_id in self._preset_ids:
+				self.preset_choice.SetSelection(self._preset_ids.index(initial_preset_id))
+			elif preset_labels:
+				self.preset_choice.SetSelection(0)
+
+			self.custom_country_ctrl = s_helper.addLabeledControl(
+				_("Or &enter any other country name (optional, overrides preset):"),
+				wx.TextCtrl,
+			)
+
+			self._period_choices: List[Tuple[str, str]] = [
+				("today_tomorrow", _("Today and Tomorrow (Recommended)")),
+				("today", _("Today Only")),
+				("tomorrow", _("Tomorrow Only")),
+			]
+			self.period_choice = s_helper.addLabeledControl(
+				_("Forecast &period:"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._period_choices],
+			)
+			p_keys = [k for k, _lbl in self._period_choices]
+			self.period_choice.SetSelection(
+				p_keys.index(initial_period) if initial_period in p_keys else 0
+			)
+
+			action_btns = guiHelper.ButtonHelper(wx.HORIZONTAL)
+			self.view_btn = action_btns.addButton(self, label=_("View &Text Bulletin"))
+			self.narrate_btn = action_btns.addButton(self, label=_("&Listen with Narrator & Music"))
+			self.podcast_btn = action_btns.addButton(self, label=_("&Save as MP3 Podcast"))
+			s_helper.addItem(action_btns)
+
+			bottom_btns = guiHelper.ButtonHelper(wx.HORIZONTAL)
+			self.stop_btn = bottom_btns.addButton(self, label=_("St&op Audio"))
+			self.close_btn = bottom_btns.addButton(self, wx.ID_CLOSE, label=_("&Close"))
+			s_helper.addItem(bottom_btns)
+
+			self.view_btn.SetDefault()
+			self.view_btn.Bind(wx.EVT_BUTTON, lambda _e: self._dispatch("view"))
+			self.narrate_btn.Bind(wx.EVT_BUTTON, lambda _e: self._dispatch("narrate"))
+			self.podcast_btn.Bind(wx.EVT_BUTTON, lambda _e: self._dispatch("podcast"))
+			self.stop_btn.Bind(wx.EVT_BUTTON, lambda _e: self._on_stop_audio())
+			self.close_btn.Bind(wx.EVT_BUTTON, lambda _e: self.EndModal(wx.ID_CLOSE))
+			self.SetEscapeId(wx.ID_CLOSE)
+
+			main_sizer.Add(s_helper.sizer, proportion=1, flag=wx.ALL | wx.EXPAND, border=10)
+			self.SetSizerAndFit(main_sizer)
+			self.CentreOnScreen()
+			self.preset_choice.SetFocus()
+			bind_f1_help(self)
+
+		def _selected_preset_id(self) -> str:
+			idx = self.preset_choice.GetSelection()
+			if 0 <= idx < len(self._preset_ids):
+				return self._preset_ids[idx]
+			return "egypt"
+
+		def _selected_period(self) -> str:
+			idx = self.period_choice.GetSelection()
+			if 0 <= idx < len(self._period_choices):
+				return self._period_choices[idx][0]
+			return "today_tomorrow"
+
+		def _dispatch(self, mode: str) -> None:
+			preset_id = self._selected_preset_id()
+			custom_country = self.custom_country_ctrl.GetValue().strip()
+			period = self._selected_period()
+			self._on_run(preset_id, custom_country, period, mode)
+			if mode == "view":
+				self.EndModal(wx.ID_OK)
+
 else:
 	LocationSearchDialog = None  # type: ignore
 	ManualCoordinatesDialog = None  # type: ignore
@@ -4007,4 +4125,5 @@ else:
 	HistoricalWeatherDialog = None  # type: ignore
 	UpdateAvailableDialog = None  # type: ignore
 	EarthquakeMonitorDialog = None  # type: ignore
+	RegionalBulletinDialog = None  # type: ignore
 	GlobalWeatherSettingsPanel = None  # type: ignore

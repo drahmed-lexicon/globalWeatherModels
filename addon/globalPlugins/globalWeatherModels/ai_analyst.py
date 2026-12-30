@@ -1304,3 +1304,137 @@ def generate_historical_chronicles_report(
 		era=era,
 		lang_preference=lang_preference,
 	)
+
+
+def _format_regional_facts_for_prompt(
+	analysis: Any,
+	units: UnitPreferences,
+	lang: str,
+) -> str:
+	"""Serializes verified `RegionalSynopticAnalysis` facts for anti-hallucination prompting."""
+	from datetime import datetime
+	from .astronomy import format_hijri_date, gregorian_to_hijri
+
+	tr, _resolved = get_translator(lang)
+	region_name = analysis.preset.name_ar if lang == "ar" else analysis.preset.name_en
+	model_id = getattr(analysis, "model_id", "best_match")
+	model_lbl = get_model_label(model_id, tr)
+	dt = datetime.now()
+	g_date = dt.strftime("%Y-%m-%d")
+	hijri = format_hijri_date(gregorian_to_hijri(dt.date()), lang=lang, include_note=False)
+	lines: List[str] = [
+		f"Region/Country: {region_name} (kind={analysis.preset.kind}, period={analysis.period})",
+		f"Date: {g_date} | Hijri: {hijri}",
+		f"Weather Model: {model_lbl} ({model_id})",
+	]
+	if analysis.lowest_pressure_city is not None:
+		lp = analysis.lowest_pressure_city
+		cname = lp.city.name_ar if lang == "ar" else lp.city.name_en
+		lines.append(
+			f"Lowest MSL Pressure: {cname} ({format_pressure(lp.pressure_msl_hpa, units, tr)})"
+		)
+	if analysis.highest_pressure_city is not None:
+		hp = analysis.highest_pressure_city
+		cname = hp.city.name_ar if lang == "ar" else hp.city.name_en
+		lines.append(
+			f"Highest MSL Pressure: {cname} ({format_pressure(hp.pressure_msl_hpa, units, tr)})"
+		)
+	if analysis.hottest_city is not None:
+		hc = analysis.hottest_city
+		cname = hc.city.name_ar if lang == "ar" else hc.city.name_en
+		hv = hc.tomorrow_max_c if analysis.period == "tomorrow" else (hc.today_max_c or hc.temp_c)
+		lines.append(f"Hottest City: {cname} ({format_temp(hv, units, tr)})")
+	if analysis.coolest_city is not None:
+		cc = analysis.coolest_city
+		cname = cc.city.name_ar if lang == "ar" else cc.city.name_en
+		cv = cc.tomorrow_max_c if analysis.period == "tomorrow" else (cc.today_max_c or cc.temp_c)
+		lines.append(f"Coolest City: {cname} ({format_temp(cv, units, tr)})")
+	if getattr(analysis, "north_south_delta_c", None) is not None:
+		lines.append(f"South-North Thermal Contrast: {analysis.north_south_delta_c:+.1f} C")
+
+	lines.append(
+		"Warnings: "
+		f"thunder={analysis.thunder_warning_cities}, "
+		f"rain={analysis.rain_warning_cities}, "
+		f"wind={analysis.wind_warning_cities}, "
+		f"dust={analysis.dust_warning_cities}, "
+		f"fog={analysis.fog_warning_cities}, "
+		f"extreme_temp={getattr(analysis, 'heat_cold_warning_cities', [])}"
+	)
+	lines.append("Cities by Subregion (VERIFIED DATA ONLY):")
+	for sub_name, sub_cities in analysis.by_subregion.items():
+		lines.append(f"[{sub_name}]")
+		for c in sub_cities:
+			cname = c.city.name_ar if lang == "ar" else c.city.name_en
+			cond_today = describe_wmo_code(c.today_wmo if c.today_wmo is not None else c.weather_code, tr)
+			cond_tmrw = describe_wmo_code(c.tomorrow_wmo, tr) if c.tomorrow_wmo is not None else "N/A"
+			wind_dir = degrees_to_compass(c.wind_dir_deg, tr) if c.wind_dir_deg is not None else "N/A"
+			lines.append(
+				f"  - {cname}: now={format_temp(c.temp_c, units, tr)}, "
+				f"today={format_temp(c.today_max_c, units, tr)}/{format_temp(c.today_min_c, units, tr)} ({cond_today}, rain={format_precip(c.today_precip_mm, units, tr)}), "
+				f"tomorrow={format_temp(c.tomorrow_max_c, units, tr)}/{format_temp(c.tomorrow_min_c, units, tr)} ({cond_tmrw}, rain={format_precip(c.tomorrow_precip_mm, units, tr)}), "
+				f"pressure={format_pressure(c.pressure_msl_hpa, units, tr)}, "
+				f"wind={format_wind_speed(c.wind_speed_kmh, units, tr)} {wind_dir} (gust {format_wind_speed(c.wind_gusts_kmh, units, tr)}), "
+				f"humidity={format_pct(c.humidity_pct, tr)}, "
+				f"dust={round(c.dust_ugm3, 1) if c.dust_ugm3 is not None else 'N/A'} ug/m3"
+			)
+	return "\n".join(lines)
+
+
+def generate_regional_broadcast_via_gemini(
+	analysis: Any,
+	units: UnitPreferences,
+	api_key: str,
+	model: str = DEFAULT_ANALYST_MODEL,
+	lang_preference: str = "auto",
+	urlopen_fn: Callable[..., Any] = urllib.request.urlopen,
+) -> str:
+	"""Generates a journalistic TV/radio national or regional broadcast bulletin strictly from verified data."""
+	clean_key = (api_key or "").strip()
+	if not clean_key:
+		raise GeminiAnalystError("Gemini API key is required.")
+	_tr, lang = get_translator(lang_preference)
+	facts_block = _format_regional_facts_for_prompt(analysis, units, lang)
+
+	if lang == "ar":
+		system_instruction = (
+			"أنت كبير خبراء الأرصاد ومقدم النشرة الجوية الرئيسية في قناة إخبارية عربية مرموقة. "
+			"اكتب نشرة جوية وطنية أو إقليمية متماسكة ومشوقة ومناسبة للقراءة الإذاعية وقارئ الشاشة NVDA. "
+			"قواعد صارمة لا يجوز مخالفتها:\n"
+			"1. التزم حصريًا بالأرقام والمدن والحالات الواردة في البيانات الموثّقة أدناه، ولا تخترع أي رقم أو مدينة أو تحذير غير موجود.\n"
+			"2. قسّم النشرة إلى فقرات واضحة وسلسة بدون رموز Markdown (لا نجمات ** ولا عناوين # ولا شرطات قوائم): "
+			"الافتتاحية والوضع العام والأنظمة الضغطية، ثم التوزيع الجغرافي حسب الأقاليم والمدن مع دمج الأرقام بسلاسة، "
+			"ثم التحذيرات الجوية والملاحة والغبار إن وجدت، ثم التوقعات للغد وخاتمة إذاعية لطيفة.\n"
+			"3. اكتب بأسلوب عربي فصيح واضح وسهل النطق صوتيًا."
+		)
+		user_prompt = (
+			"صُغ النشرة الجوية الإخبارية الشاملة اعتمادًا فقط على البيانات الموثّقة التالية:\n\n"
+			f"{facts_block}"
+		)
+	else:
+		system_instruction = (
+			"You are the Chief Meteorologist anchoring the main national/regional TV weather broadcast. "
+			"Write a cohesive, engaging, radio/NVDA-friendly broadcast weather bulletin. "
+			"Strict anti-hallucination rules:\n"
+			"1. Use ONLY the verified cities, temperatures, pressures, winds, dust, and warnings provided below. Never invent any number or hazard.\n"
+			"2. Organize into smooth spoken paragraphs with NO Markdown symbols (no **, #, or bullet asterisks): "
+			"opening headline & pressure/synoptic overview, subregion-by-subregion city roundup, active weather warnings, tomorrow outlook, and a warm sign-off.\n"
+			"3. Keep phrasing natural, clear, and authoritative for spoken narration."
+		)
+		user_prompt = (
+			"Compose the national/regional broadcast weather bulletin using ONLY these verified observations and model outputs:\n\n"
+			f"{facts_block}"
+		)
+
+	analyst = GeminiWeatherAnalyst(
+		api_key=clean_key,
+		model=model,
+		timeout=26.0,
+		urlopen_fn=urlopen_fn,
+	)
+	text, _interaction_id = analyst._create_interaction(
+		system_instruction=system_instruction,
+		user_prompt=user_prompt,
+		store=False,
+	)
+	return _strip_markdown_noise(text)
