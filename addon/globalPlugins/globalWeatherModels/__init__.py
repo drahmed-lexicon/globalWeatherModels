@@ -2502,6 +2502,14 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			auto_enabled=self.store.auto_check_updates,
 			last_check_ts=self.store.last_update_check_ts,
 		):
+			try:
+				from logHandler import log as _nvda_log  # type: ignore
+
+				_nvda_log.info(
+					f"GlobalWeatherModels: Skipping startup update check (enabled={self.store.auto_check_updates}, last_ts={self.store.last_update_check_ts})."
+				)
+			except Exception:
+				pass
 			return
 		repo = self.store.update_github_repo
 
@@ -2516,6 +2524,15 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 				and res.latest_version != self.store.skipped_update_version
 			):
 				_call_on_ui(self._present_startup_update_result, res)
+			elif res.status == "update_available":
+				try:
+					from logHandler import log as _nvda_log  # type: ignore
+
+					_nvda_log.info(
+						f"GlobalWeatherModels: Update v{res.latest_version} available but skipped by user preference."
+					)
+				except Exception:
+					pass
 
 		timer = threading.Timer(30.0, lambda: threading.Thread(target=_run_startup_check, daemon=True).start())
 		timer.daemon = True

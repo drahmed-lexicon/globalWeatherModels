@@ -182,11 +182,56 @@ class TestV300UpdaterAndLightweightBuild(unittest.TestCase):
 		)
 		self.assertEqual(res.status, "up_to_date")
 
-		# 24-hour throttle
+		# 6-hour throttle (21600s)
 		self.assertFalse(should_check_for_updates(False, 0, now_ts=100000))
 		self.assertTrue(should_check_for_updates(True, 0, now_ts=100000))
 		self.assertFalse(should_check_for_updates(True, 100000, now_ts=100000 + 3600))
-		self.assertTrue(should_check_for_updates(True, 100000, now_ts=100000 + 86401))
+		self.assertFalse(should_check_for_updates(True, 100000, now_ts=100000 + 21599))
+		self.assertTrue(should_check_for_updates(True, 100000, now_ts=100000 + 21600))
+
+	def test_install_requests_removal_of_existing_addon_before_staging(self) -> None:
+		import sys
+		from types import SimpleNamespace
+		from globalWeatherModels.updater import install_nvda_addon_package
+
+		events: list[str] = []
+
+		class _FakeExisting:
+			manifest = {"name": "globalWeatherModels"}
+			path = ""
+			isPendingRemove = False
+
+			def requestRemove(self) -> None:
+				events.append("requestRemove")
+
+		class _FakeBundle:
+			def __init__(self, path: str) -> None:
+				self.manifest = {"name": "globalWeatherModels"}
+				events.append("AddonBundle")
+
+		fake_ah = SimpleNamespace(
+			AddonBundle=_FakeBundle,
+			getAvailableAddons=lambda: [_FakeExisting()],
+			installAddonBundle=lambda b: events.append("installAddonBundle"),
+			state=SimpleNamespace(save=lambda: events.append("state.save")),
+		)
+
+		with tempfile.TemporaryDirectory() as td:
+			pkg = os.path.join(td, "test.nvda-addon")
+			with zipfile.ZipFile(pkg, "w") as zf:
+				zf.writestr("manifest.ini", "name = globalWeatherModels\nversion = 3.1.0\n")
+				zf.writestr("globalPlugins/globalWeatherModels/__init__.py", "")
+			old_ah = sys.modules.get("addonHandler")
+			sys.modules["addonHandler"] = fake_ah  # type: ignore[assignment]
+			try:
+				self.assertTrue(install_nvda_addon_package(pkg))
+			finally:
+				if old_ah is None:
+					sys.modules.pop("addonHandler", None)
+				else:
+					sys.modules["addonHandler"] = old_ah
+
+		self.assertEqual(events, ["AddonBundle", "requestRemove", "installAddonBundle", "state.save"])
 
 	def test_lightweight_store_package_excludes_heavy_mp3s_and_is_small(self) -> None:
 		with tempfile.TemporaryDirectory() as tmpout:

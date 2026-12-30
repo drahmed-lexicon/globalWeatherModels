@@ -34,7 +34,25 @@ _GITHUB_URL_RE = re.compile(
 )
 _HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _ADDON_SEMVER_TAG_RE = re.compile(r"^[vV]?\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9_.-]+)?$")
-DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS = 24.0 * 3600.0
+DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS = 6.0 * 3600.0
+
+
+def _log_info(message: str) -> None:
+	try:
+		from logHandler import log as _nvda_log  # type: ignore
+
+		_nvda_log.info(f"GlobalWeatherModels.updater: {message}")
+	except Exception:
+		pass
+
+
+def _log_warning(message: str) -> None:
+	try:
+		from logHandler import log as _nvda_log  # type: ignore
+
+		_nvda_log.warning(f"GlobalWeatherModels.updater: {message}")
+	except Exception:
+		pass
 
 
 @dataclass(frozen=True)
@@ -64,7 +82,7 @@ def should_check_for_updates(
 	now_ts: Optional[float] = None,
 	min_interval_seconds: float = DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS,
 ) -> bool:
-	"""Returns True when automatic update check is enabled and at least 24 hours elapsed since last check."""
+	"""Returns True when automatic update check is enabled and at least 6 hours elapsed since last check."""
 	if not auto_enabled:
 		return False
 	import time as _t
@@ -216,6 +234,7 @@ def check_github_latest_release(
 		)
 
 	api_url = f"https://api.github.com/repos/{slug}/releases/latest"
+	_log_info(f"Checking {api_url} (current={current_version})")
 	req = urllib.request.Request(
 		api_url,
 		headers={
@@ -227,9 +246,15 @@ def check_github_latest_release(
 		with urllib.request.urlopen(req, timeout=timeout_seconds, context=_ssl_context()) as resp:
 			body = resp.read().decode("utf-8", errors="replace")
 		payload = json.loads(body)
-		return parse_github_release_payload(payload, current_version=current_version)
+		result = parse_github_release_payload(payload, current_version=current_version)
+		_log_info(
+			f"Check complete: status={result.status}, latest={result.latest_version or 'n/a'}, "
+			f"asset={result.asset_name or 'none'}"
+		)
+		return result
 	except urllib.error.HTTPError as exc:
 		err_msg = f"HTTP {exc.code}: {exc.reason}"
+		_log_warning(f"GitHub API HTTP error: {err_msg}")
 		try:
 			exc.close()
 		except Exception:
@@ -240,6 +265,7 @@ def check_github_latest_release(
 			error_message=err_msg,
 		)
 	except Exception as exc:
+		_log_warning(f"GitHub update check failed: {exc}")
 		return UpdateCheckResult(
 			status="error",
 			current_version=current_version,
@@ -312,8 +338,30 @@ def is_valid_addon_package(addon_path: str) -> bool:
 	return "manifest.ini" in names and any(n.startswith("globalPlugins/") for n in names)
 
 
+def _clear_readonly_tree(root_path: str) -> None:
+	"""Best-effort removal of Windows ReadOnly attributes across a directory tree."""
+	import stat
+
+	if not root_path or not os.path.isdir(root_path):
+		return
+	for dirpath, dirnames, filenames in os.walk(root_path):
+		for name in list(dirnames) + list(filenames):
+			full_path = os.path.join(dirpath, name)
+			try:
+				mode = os.stat(full_path).st_mode
+				if not (mode & stat.S_IWRITE):
+					os.chmod(full_path, mode | stat.S_IWRITE)
+			except OSError:
+				pass
+
+
 def install_nvda_addon_package(addon_path: str) -> bool:
-	"""Installs the downloaded .nvda-addon directly via NVDA's official addonHandler (with os.startfile fallback)."""
+	"""Installs the downloaded .nvda-addon directly via NVDA's official addonHandler (with os.startfile fallback).
+
+	Crucially calls `requestRemove()` on the currently installed version (if present)
+	before `installAddonBundle()` so NVDA deletes the old folder before renaming
+	`.pendingInstall` on restart—preventing Windows `PermissionError: [WinError 5]`.
+	"""
 	if not is_valid_addon_package(addon_path):
 		return False
 	try:
@@ -321,6 +369,22 @@ def install_nvda_addon_package(addon_path: str) -> bool:
 
 		if hasattr(addonHandler, "AddonBundle") and hasattr(addonHandler, "installAddonBundle"):
 			bundle = addonHandler.AddonBundle(addon_path)
+			bundle_name = str(bundle.manifest.get("name") or "").strip().lower()
+			if bundle_name and hasattr(addonHandler, "getAvailableAddons"):
+				for existing in addonHandler.getAvailableAddons():
+					try:
+						ex_name = str(existing.manifest.get("name") or "").strip().lower()
+						if ex_name != bundle_name:
+							continue
+						ex_path = getattr(existing, "path", "")
+						if ex_path:
+							_clear_readonly_tree(ex_path)
+						if hasattr(existing, "requestRemove") and not getattr(existing, "isPendingRemove", False):
+							_log_info(f"Requesting removal of existing addon '{ex_name}' before staging update.")
+							existing.requestRemove()
+					except Exception as rem_exc:
+						_log_warning(f"Could not mark existing addon for removal: {rem_exc}")
+
 			addonHandler.installAddonBundle(bundle)
 			try:
 				state = getattr(addonHandler, "state", None)
@@ -328,13 +392,14 @@ def install_nvda_addon_package(addon_path: str) -> bool:
 					state.save()
 			except Exception:
 				pass
+			_log_info(f"Staged addon update bundle '{bundle_name}' successfully for next NVDA restart.")
 			return True
-	except Exception:
-		pass
+	except Exception as exc:
+		_log_warning(f"addonHandler.installAddonBundle failed, falling back to os.startfile: {exc}")
 	try:
 		if hasattr(os, "startfile"):
 			os.startfile(addon_path)  # type: ignore[attr-defined]
 			return True
-	except Exception:
-		pass
+	except Exception as exc:
+		_log_warning(f"os.startfile fallback failed: {exc}")
 	return False
