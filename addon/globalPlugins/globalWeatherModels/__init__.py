@@ -4202,7 +4202,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 					units=units,
 					lang_preference=self.store.report_language,
 					ai_enabled=self.store.ai_analyst_enabled,
-					api_key=self.store.get_gemini_api_key(),
+					api_key=self.store.gemini_api_key,
 					ai_model=self.store.ai_analyst_model,
 				)
 				region_name = preset.name_ar if lang_code == "ar" else preset.name_en
@@ -4310,8 +4310,20 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 				title = _("National & Regional Weather Bulletin - {region}").format(region=region_name)
 				_call_on_ui(ui.browseableMessage, html_doc, title, True)
 			except RegionalBulletinError as exc:
+				try:
+					from logHandler import log as _nvda_log  # type: ignore
+
+					_nvda_log.warning(f"GlobalWeatherModels: Regional bulletin error: {exc}")
+				except Exception:
+					pass
 				_call_on_ui(ui.message, _("Regional weather bulletin error: {error}").format(error=str(exc)))
 			except Exception as exc:
+				try:
+					from logHandler import log as _nvda_log  # type: ignore
+
+					_nvda_log.exception("GlobalWeatherModels: Unexpected error while generating regional weather bulletin")
+				except Exception:
+					pass
 				_call_on_ui(
 					ui.message,
 					_("Unexpected error while generating regional weather bulletin: {error}").format(error=str(exc)),

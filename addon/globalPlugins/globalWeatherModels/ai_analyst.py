@@ -1426,15 +1426,34 @@ def generate_regional_broadcast_via_gemini(
 			f"{facts_block}"
 		)
 
-	analyst = GeminiWeatherAnalyst(
-		api_key=clean_key,
-		model=model,
-		timeout=26.0,
-		urlopen_fn=urlopen_fn,
-	)
-	text, _interaction_id = analyst._create_interaction(
-		system_instruction=system_instruction,
-		user_prompt=user_prompt,
-		store=False,
-	)
-	return _strip_markdown_noise(text)
+	primary_model = normalize_gemini_text_model(model)
+	models_to_try: List[str] = [primary_model]
+	if primary_model != "gemini-3.5-flash-lite":
+		models_to_try.append("gemini-3.5-flash-lite")
+
+	last_exc: Optional[Exception] = None
+	for candidate_model in models_to_try:
+		analyst = GeminiWeatherAnalyst(
+			api_key=clean_key,
+			model=candidate_model,
+			timeout=60.0 if candidate_model == primary_model else 35.0,
+			urlopen_fn=urlopen_fn,
+		)
+		try:
+			text, _interaction_id = analyst._create_interaction(
+				system_instruction=system_instruction,
+				user_prompt=user_prompt,
+				store=False,
+			)
+			cleaned = _strip_markdown_noise(text)
+			if cleaned:
+				return cleaned
+		except Exception as exc:
+			last_exc = exc
+			err_s = str(exc).lower()
+			is_transient = any(tok in err_s for tok in ("503", "429", "500", "timed out", "timeout", "unavailable", "high demand"))
+			if not is_transient or candidate_model == models_to_try[-1]:
+				raise
+	if last_exc is not None:
+		raise last_exc
+	raise GeminiAnalystError("Gemini returned an empty regional broadcast.")

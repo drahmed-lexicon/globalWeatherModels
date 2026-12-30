@@ -17,6 +17,7 @@ import html
 import json
 import time
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -300,6 +301,19 @@ class RegionalBulletinClient:
 		fc_url = f"{FORECAST_API_URL}?{urllib.parse.urlencode(fc_params)}"
 		aq_url = f"{AIR_QUALITY_API_URL}?{urllib.parse.urlencode(aq_params)}"
 
+		# Minimal fallback parameter set in case a specific NWP model rejects optional fields (HTTP 400)
+		fc_minimal_params: Dict[str, str] = {
+			"latitude": lats,
+			"longitude": lons,
+			"current": "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl",
+			"daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code",
+			"forecast_days": "2",
+			"timezone": "auto",
+		}
+		if model_id and model_id != "best_match":
+			fc_minimal_params["models"] = model_id
+		fc_minimal_url = f"{FORECAST_API_URL}?{urllib.parse.urlencode(fc_minimal_params)}"
+
 		fc_payload: Any = None
 		aq_payload: Any = None
 		with ThreadPoolExecutor(max_workers=2) as pool:
@@ -307,6 +321,22 @@ class RegionalBulletinClient:
 			f_aq = pool.submit(self._get_json, aq_url)
 			try:
 				fc_payload = f_fc.result()
+			except urllib.error.HTTPError as exc:
+				if exc.code == 400:
+					try:
+						from logHandler import log as _nvda_log  # type: ignore
+
+						_nvda_log.warning(
+							f"GlobalWeatherModels: Open-Meteo regional HTTP 400 for model '{model_id}'; retrying with minimal core fields."
+						)
+					except Exception:
+						pass
+					try:
+						fc_payload = self._get_json(fc_minimal_url)
+					except Exception as retry_exc:
+						raise RegionalBulletinError(f"Unable to fetch regional forecast: {retry_exc}") from retry_exc
+				else:
+					raise RegionalBulletinError(f"Unable to fetch regional forecast: {exc}") from exc
 			except Exception as exc:
 				raise RegionalBulletinError(f"Unable to fetch regional forecast: {exc}") from exc
 			try:
@@ -499,7 +529,15 @@ def generate_smart_regional_bulletin(
 			)
 			if text and text.strip():
 				return text.strip(), True
-		except Exception:
+		except Exception as exc:
+			try:
+				from logHandler import log as _nvda_log  # type: ignore
+
+				_nvda_log.warning(
+					f"GlobalWeatherModels: Gemini regional broadcast failed ({exc}); falling back locally."
+				)
+			except Exception:
+				pass
 			return (
 				build_local_regional_bulletin(
 					analysis, units, lang_preference=lang_preference, ai_fallback_note=True

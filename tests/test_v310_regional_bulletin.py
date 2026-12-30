@@ -291,7 +291,7 @@ class TestRegionalBulletinEngine(unittest.TestCase):
 			ai_enabled=True,
 			api_key="test-key",
 			ai_generator_fn=lambda **kw: generate_regional_broadcast_via_gemini(
-				urlopen_fn=lambda req, timeout=26: _FakeResponse(
+				urlopen_fn=lambda req, timeout=60: _FakeResponse(
 					{"output_text": "**نشرة جوية**: تسجل الإسكندرية 22.5 درجة وأسوان 36 درجة."}
 				),
 				**kw,
@@ -354,6 +354,81 @@ class TestRegionalWiringAndPersistence(unittest.TestCase):
 			store.last_regional_period = "tomorrow"
 			self.assertEqual(store.last_regional_preset_id, "middle_east")
 			self.assertEqual(store.last_regional_period, "tomorrow")
+
+	def test_http_400_minimal_fallback_and_end_to_end_plugin_store_wiring(self) -> None:
+		import urllib.error
+		import globalWeatherModels as gwm
+
+		calls: list[str] = []
+
+		def _urlopen_400_then_ok(req, timeout=18):
+			url = req.full_url if hasattr(req, "full_url") else str(req)
+			calls.append(url)
+			if "air-quality-api.open-meteo.com" in url:
+				raise urllib.error.URLError("aq unavailable")
+			if "visibility" in url:
+				raise urllib.error.HTTPError(url, 400, "Bad Request", hdrs=None, fp=None)  # type: ignore[arg-type]
+			return _FakeResponse(
+				{
+					"current": {
+						"temperature_2m": 25.0,
+						"relative_humidity_2m": 50,
+						"pressure_msl": 1015.0,
+						"wind_speed_10m": 12.0,
+						"wind_gusts_10m": 20.0,
+						"wind_direction_10m": 300,
+						"weather_code": 1,
+					},
+					"daily": {
+						"time": ["2026-03-10", "2026-03-11"],
+						"temperature_2m_max": [26.0, 27.0],
+						"temperature_2m_min": [15.0, 16.0],
+						"precipitation_sum": [0.0, 0.0],
+						"weather_code": [1, 0],
+					},
+				}
+			)
+
+		single_preset = RegionalPreset(
+			id="single_city",
+			kind="country",
+			name_ar="مصر",
+			name_en="Egypt",
+			cities=(RegionalCity("القاهرة", "Cairo", 30.0444, 31.2357, "الدلتا", "Delta"),),
+		)
+		client = RegionalBulletinClient(urlopen_fn=_urlopen_400_then_ok)
+		analysis = client.fetch_regional_analysis(single_preset, model_id="ecmwf_ifs025", lang_preference="ar")
+		self.assertEqual(len(analysis.cities), 1)
+		self.assertEqual(analysis.cities[0].temp_c, 25.0)
+		self.assertTrue(any("visibility" in u for u in calls))
+		self.assertTrue(any("visibility" not in u and "forecast" in u for u in calls))
+
+		# Verify _fetch_and_present_regional_bulletin reads store.gemini_api_key (not nonexistent get_gemini_api_key)
+		with tempfile.TemporaryDirectory() as td:
+			store = ConfigStore(storage_dir=td)
+			store.ai_analyst_enabled = False
+			store.report_language = "ar"
+			spoken: list[str] = []
+			html_shown: list[tuple[str, str, bool]] = []
+			fake_ui = SimpleNamespace(
+				message=lambda m: spoken.append(str(m)),
+				browseableMessage=lambda doc, title="", isHtml=False: html_shown.append((doc, title, isHtml)),
+			)
+			plugin = object.__new__(gwm._ActiveGlobalPlugin)
+			plugin.store = store
+			plugin.regional_bulletin_client = RegionalBulletinClient(urlopen_fn=_mock_open_meteo_multi_urlopen)
+			plugin._last_report_text = ""
+			plugin._run_async = lambda fn, announce_fetching=None: fn()
+			old_ui = gwm.ui
+			gwm.ui = fake_ui
+			try:
+				plugin._fetch_and_present_regional_bulletin("egypt", "", "today_tomorrow", "view")
+			finally:
+				gwm.ui = old_ui
+			self.assertEqual(len(html_shown), 1, f"Unexpected messages: {spoken}")
+			self.assertTrue(html_shown[0][2])
+			self.assertIn("جمهورية مصر العربية", html_shown[0][1])
+			self.assertEqual(spoken, [])
 
 
 if __name__ == "__main__":
