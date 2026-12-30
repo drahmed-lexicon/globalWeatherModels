@@ -24,12 +24,12 @@ import prepare_real_sounds  # noqa: E402
 class TestBuildAddon(unittest.TestCase):
 	def test_build_and_verify_nvda_addon_package_with_valid_44khz_wav_sounds(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp_out:
-			pkg_path = build_addon.build_nvda_addon(output_dir=tmp_out)
+			pkg_path = build_addon.build_nvda_addon(output_dir=tmp_out, bundle_audio=True)
 			self.assertTrue(os.path.isfile(pkg_path))
 			expected_version = buildVars.addon_info["addon_version"]
 			self.assertEqual(os.path.basename(pkg_path), f"globalWeatherModels-{expected_version}.nvda-addon")
 
-			names = build_addon.verify_nvda_addon(pkg_path)
+			names = build_addon.verify_nvda_addon(pkg_path, expect_bundled_audio=True)
 			for req in build_addon.REQUIRED_ARCHIVE_PATHS:
 				self.assertIn(req, names)
 

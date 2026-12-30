@@ -33,6 +33,8 @@ _GITHUB_URL_RE = re.compile(
 	re.IGNORECASE,
 )
 _HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_ADDON_SEMVER_TAG_RE = re.compile(r"^[vV]?\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9_.-]+)?$")
+DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS = 24.0 * 3600.0
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,30 @@ class UpdateCheckResult:
 	published_at: str = ""
 	error_message: str = ""
 	asset_sha256: str = ""
+
+
+def is_addon_release_tag(tag_name: str) -> bool:
+	"""Returns True only for semantic add-on release tags (e.g. `v3.0.0`), ignoring tags like `audio-packs-v1`."""
+	cleaned = (tag_name or "").strip()
+	return bool(_ADDON_SEMVER_TAG_RE.match(cleaned))
+
+
+def should_check_for_updates(
+	auto_enabled: bool,
+	last_check_ts: float,
+	now_ts: Optional[float] = None,
+	min_interval_seconds: float = DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS,
+) -> bool:
+	"""Returns True when automatic update check is enabled and at least 24 hours elapsed since last check."""
+	if not auto_enabled:
+		return False
+	import time as _t
+
+	now = float(now_ts) if now_ts is not None else _t.time()
+	prev = float(last_check_ts or 0.0)
+	if prev <= 0.0:
+		return True
+	return (now - prev) >= max(0.0, float(min_interval_seconds))
 
 
 def parse_semver(version_str: str) -> Tuple[int, ...]:
@@ -119,6 +145,15 @@ def parse_github_release_payload(
 			error_message="Invalid GitHub release payload.",
 		)
 	tag = str(payload.get("tag_name") or "").strip()
+	if tag and not is_addon_release_tag(tag):
+		# Non-addon release tag (e.g. `audio-packs-v1`) -> ignore cleanly
+		return UpdateCheckResult(
+			status="up_to_date",
+			current_version=current_version,
+			latest_version=current_version,
+			release_name=str(payload.get("name") or tag).strip(),
+			html_url=str(payload.get("html_url") or "").strip(),
+		)
 	latest_ver = tag[1:] if tag.startswith(("v", "V")) else tag
 	if not latest_ver:
 		latest_ver = str(payload.get("name") or "").strip()
@@ -278,21 +313,27 @@ def is_valid_addon_package(addon_path: str) -> bool:
 
 
 def install_nvda_addon_package(addon_path: str) -> bool:
-	"""Launches NVDA's add-on installer for the downloaded .nvda-addon package."""
+	"""Installs the downloaded .nvda-addon directly via NVDA's official addonHandler (with os.startfile fallback)."""
 	if not is_valid_addon_package(addon_path):
 		return False
-	try:
-		if hasattr(os, "startfile"):
-			os.startfile(addon_path)  # type: ignore[attr-defined]
-			return True
-	except Exception:
-		pass
 	try:
 		import addonHandler  # type: ignore
 
 		if hasattr(addonHandler, "AddonBundle") and hasattr(addonHandler, "installAddonBundle"):
 			bundle = addonHandler.AddonBundle(addon_path)
 			addonHandler.installAddonBundle(bundle)
+			try:
+				state = getattr(addonHandler, "state", None)
+				if state is not None and hasattr(state, "save"):
+					state.save()
+			except Exception:
+				pass
+			return True
+	except Exception:
+		pass
+	try:
+		if hasattr(os, "startfile"):
+			os.startfile(addon_path)  # type: ignore[attr-defined]
 			return True
 	except Exception:
 		pass

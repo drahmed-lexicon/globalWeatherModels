@@ -43,3 +43,6 @@ index.html
 generate_deck.js
 package.json
 package-lock.json
+
+# Standalone downloadable audio pack archives (uploaded to GitHub Release audio-packs-v1)
+gwm-*-pack-*.zip

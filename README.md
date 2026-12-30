@@ -1,6 +1,6 @@
 # Global Weather Models (NVDA Add-on) | راصد نماذج الطقس العالمية
 
-[![Version](https://img.shields.io/badge/version-2.6.0-blue.svg)](https://github.com/drahmed-lexicon/globalWeatherModels/releases)
+[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](https://github.com/drahmed-lexicon/globalWeatherModels/releases)
 [![NVDA](https://img.shields.io/badge/NVDA-2024.1%E2%80%932026.1-green.svg)](https://www.nvaccess.org/)
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-orange.svg)](LICENSE)
 
@@ -18,6 +18,8 @@
 - **Broadcast Bulletins, AI Journalism & Human Voice Narrator:** TV/radio-style synoptic bulletins (surface pressure tendency, 500 hPa / 850 hPa upper air, CAPE), optional **Gemini AI** journalism and Q&A, online neural narrator voices (**Edge Neural TTS**, **Gemini TTS**, **ElevenLabs**) with **44.1/48 kHz Stereo MP3 background music** featuring Intro, Auto-Ducking, Loop, and Outro, plus MP3/WAV export.
 - **Air Quality, Dust Storms, Marine & Tides:** Dust concentration and pollen alerts, Douglas sea-state waves, sea-level tide forecasts for coastal locations, and graceful inland messaging.
 - **8-Direction Audio Radar Nowcasting:** Spatial stereo-panned rain/storm audio around your active location across 8 compass bearings (`N, NE, E, SE, S, SW, W, NW`).
+- **Lightweight NVDA Add-on Store Package & Downloadable Audio Packs:** The base `.nvda-addon` package is now **under 1 MB** for instant downloads and Store compliance. High-fidelity SFX (23 clips) and Broadcast Music (10 tracks) are downloadable in one click from Settings with SHA-256 & Zip-Slip verification and stored persistently in `<NVDA configPath>/globalWeatherModels/audio_packs/` so they survive future updates.
+- **Seamless Automatic Updates:** Background 24-hour GitHub Releases check (30s after startup, ignoring non-addon tags like `audio-packs-v1`), Skip This Version support, SHA-256 verification, direct `addonHandler.installAddonBundle` installation, and one-click NVDA restart.
 - **City Climate Change Trends Across Decades (`Shift+C`):** Pure-Python ERA5 (1940–present) decade analyzer computing OLS linear warming rate (`°C/decade`), summer/winter shifts, extreme heat/cold days (`>=35°C`, `>=40°C`, `<=5°C`), precipitation % change, decade audio sonification, and permanent local caching.
 - **Personal Scheduled Weather Podcast (`Shift+K`):** Generates daily or on-demand human-voice `.mp3` podcast episodes (with optional ffmpeg `-22 dB` background music mixing, configurable folder, auto-pruning of oldest episodes, and ready announcements).
 - **Research CSV Data Exporter:** Exports Climate Trends, Model Comparison, 14-Day Ensemble, and Historical Extreme Records tables to `UTF-8 with BOM (utf-8-sig)` CSV files that open cleanly in Microsoft Excel with Arabic intact.
@@ -68,7 +70,7 @@ Press **`NVDA+W`** once to enter the command layer (plays a short ready tone), t
 
 ### Installation & Updates
 
-1. Download the latest `globalWeatherModels-2.6.0.nvda-addon` package from [GitHub Releases](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
+1. Download the latest `globalWeatherModels-3.0.0.nvda-addon` package from [GitHub Releases](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
 2. Double-click the `.nvda-addon` file (or open **NVDA Menu → Tools → Manage add-ons → Install…**) and confirm installation.
 3. Restart NVDA when prompted.
 4. Check for future updates anytime from **NVDA Settings → Global Weather Models → Backup & Updates**. Updates are verified against the release asset's SHA-256 digest before installation.
@@ -102,6 +104,8 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 - **النشرة الجوية الإخبارية، الذكاء الاصطناعي، والمذيع البشري:** نشرات سينوبتيكية بأسلوب التلفزيون والإذاعة (ميل الضغط الجوي، طبقات 500/850 هكتوباسكال، `CAPE`)، وصياغة اختيارية عبر **Gemini AI**، مع أصوات عصبية بشرية (**Edge Neural TTS**، **Gemini TTS**، **ElevenLabs**) وموسيقى خلفية مجسّمة (**44.1/48 kHz Stereo MP3**) بنظام الشارة الافتتاحية والخفض التلقائي (Auto-Ducking) والتكرار والخاتمة، مع إمكانية التصدير إلى MP3/WAV.
 - **جودة الهواء والغبار والنشرة البحرية والمد والجزر:** تتبّع العواصف الترابية وحبوب اللقاح، وحالة البحر وفق مقياس دوغلاس، وتقديرات المد والجزر للمدن الساحلية، مع رسائل مهذبة للمناطق الداخلية.
 - **رادار الطقس الاتجاهي المجسّم:** رصد الهطول والعواصف في 8 اتجاهات حول المدينة مع توجيه صوتي مجسّم بين السماعة اليمنى واليسرى.
+- **حزمة خفيفة جاهزة لمتجر NVDA وحزم صوتية قابلة للتنزيل بضغطة زر:** تم تصغير حجم ملف `.nvda-addon` الأساسي إلى **أقل من 1 ميجابايت**! ويمكن تنزيل حزمة المؤثرات الصوتية (23 صوتًا) وحزمة الموسيقى الخلفية (10 مقطوعات) بضغطة زر من الإعدادات مع التحقق من بصمة `SHA-256` وحفظها في مجلد دائم لا يُمسح عند تحديث الإضافة.
+- **تحديث تلقائي سلس داخل NVDA:** فحص خلفي كل 24 ساعة بعد 30 ثانية من بدء التشغيل مع تجاهل وسوم الصوتيات، وخيار «تخطي هذا الإصدار»، وتثبيت فوري عبر `addonHandler.installAddonBundle` وطلب إعادة تشغيل NVDA.
 - **محلل التغير المناخي لمدينتك عبر العقود (`Shift+C`):** تحليل محلي بلغة Python الصافية لبيانات ERA5 منذ 1940 يحسب معدل الاحترار الخطي (`°C/عقد`) ومتوسطات الصيف والشتاء والأيام المتطرفة (`>=35°` و`>=40°` و`<=5°`) وتغير الأمطار مع تمثيل صوتي لمنحنى العقود وتخزين مؤقت دائم.
 - **البودكاست الجوي الشخصي المجدول (`Shift+K`):** يولّد يوميًا أو فوريًا حلقة بودكاست جوي بالصوت البشري بصيغة `MP3` (مع مزج اختياري للموسيقى الخلفية عبر `ffmpeg`، ومجلد حفظ مخصص، وحذف تلقائي للحلقات الأقدم).
 - **تصدير الجداول البحثية إلى CSV:** تصدير جداول التغير المناخي ومقارنة النماذج والمجموعات والأرشيف التاريخي بترميز `UTF-8 with BOM` لفتح العربية بسلاسة في Microsoft Excel.
@@ -152,7 +156,7 @@ The build script compiles `.po` translation catalogs to `.mo` using pure Python 
 
 ### طريقة التثبيت والتحديث التلقائي
 
-1. حمّل أحدث ملف `globalWeatherModels-2.6.0.nvda-addon` من صفحة [إصدارات GitHub](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
+1. حمّل أحدث ملف `globalWeatherModels-3.0.0.nvda-addon` من صفحة [إصدارات GitHub](https://github.com/drahmed-lexicon/globalWeatherModels/releases).
 2. اضغط مرتين على الملف (أو من **قائمة NVDA ← أدوات ← إدارة الإضافات ← تثبيت…**) ووافق على التثبيت.
 3. أعد تشغيل NVDA عند الطلب.
 4. يمكنك التحقق من التحديثات في أي وقت من **إعدادات NVDA ← راصد نماذج الطقس العالمية ← النسخ الاحتياطي والتحديثات**، حيث يتم التحقق من بصمة SHA-256 لحزمة التحديث تلقائيًا قبل التثبيت.

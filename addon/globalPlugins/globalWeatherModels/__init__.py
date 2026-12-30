@@ -212,6 +212,7 @@ from .updater import (
 	CURRENT_ADDON_VERSION,
 	UpdateCheckResult,
 	check_github_latest_release,
+	should_check_for_updates,
 )
 from .voice_narrator import NeuralVoiceNarrator
 from .weather_hub import WeatherCommandHubDialog
@@ -2476,21 +2477,57 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		ui.browseableMessage(html_doc, title=title, isHtml=True)
 
 	def _schedule_startup_update_check(self) -> None:
-		if not self.store.auto_check_updates:
+		if not should_check_for_updates(
+			auto_enabled=self.store.auto_check_updates,
+			last_check_ts=self.store.last_update_check_ts,
+		):
 			return
 		repo = self.store.update_github_repo
-		if not repo:
-			return
 
 		def _run_startup_check() -> None:
+			import time as _t
+
+			self.store.last_update_check_ts = int(_t.time())
 			res = check_github_latest_release(repo, current_version=CURRENT_ADDON_VERSION)
-			if res.status == "update_available":
+			if (
+				res.status == "update_available"
+				and res.latest_version
+				and res.latest_version != self.store.skipped_update_version
+			):
 				_call_on_ui(self._present_startup_update_result, res)
 
-		timer = threading.Timer(8.0, lambda: threading.Thread(target=_run_startup_check, daemon=True).start())
+		timer = threading.Timer(30.0, lambda: threading.Thread(target=_run_startup_check, daemon=True).start())
 		timer.daemon = True
 		self._startup_update_timer = timer
 		timer.start()
+
+	def _check_updates_interactive(self) -> None:
+		wait_msg = _("Checking GitHub Releases for Global Weather Models updates, please wait...")
+
+		def _worker() -> None:
+			import time as _t
+
+			self.store.last_update_check_ts = int(_t.time())
+			res = check_github_latest_release(
+				self.store.update_github_repo,
+				current_version=CURRENT_ADDON_VERSION,
+			)
+			if res.status == "update_available":
+				_call_on_ui(self._present_startup_update_result, res)
+			elif res.status == "up_to_date":
+				_call_on_ui(
+					ui.message,
+					_("You are already running the latest version (v{version}).").format(
+						version=CURRENT_ADDON_VERSION
+					),
+				)
+			else:
+				_call_on_ui(
+					ui.message,
+					_("Unable to check for updates: {error}").format(error=res.error_message),
+				)
+
+		self._run_async(_worker, announce_fetching=wait_msg)
 
 	def _present_startup_update_result(self, result: UpdateCheckResult) -> None:
 		if UpdateAvailableDialog is None or gui is None or wx is None:
@@ -2504,7 +2541,11 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			return
 		gui.mainFrame.prePopup()
 		try:
-			dlg = UpdateAvailableDialog(gui.mainFrame, result)
+			dlg = UpdateAvailableDialog(
+				gui.mainFrame,
+				result,
+				on_skip_version=lambda ver: setattr(self.store, "skipped_update_version", ver),
+			)
 			self._update_dlg = dlg
 			dlg.ShowModal()
 			dlg.Destroy()
@@ -2692,6 +2733,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"force_refresh": lambda: self._fetch_and_present_weather(full_report=False, force_refresh=True),
 			"copy_last_report": self._copy_last_or_active_report,
 			"open_settings": self._open_settings_panel,
+			"check_updates": self._check_updates_interactive,
 			"open_help": lambda: self.script_openAddonHelp(None),
 		}
 		fn = dispatch.get(action_id)

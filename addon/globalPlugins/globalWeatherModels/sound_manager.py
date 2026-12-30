@@ -439,13 +439,26 @@ class WeatherSoundManager:
 		low_cat = category.lower()
 		clean_cat = category[:-4] if (low_cat.endswith(".wav") or low_cat.endswith(".mp3")) else category
 		clean_cat = CATEGORY_ALIASES.get(clean_cat, clean_cat)
-		wav_path = os.path.join(self.sounds_dir, f"{clean_cat}.wav")
-		if os.path.isfile(wav_path):
-			return wav_path
-		mp3_path = os.path.join(self.sounds_dir, f"{clean_cat}.mp3")
-		if os.path.isfile(mp3_path):
-			return mp3_path
-		return wav_path
+		search_dirs = []
+		if os.path.abspath(self.sounds_dir) == os.path.abspath(SOUNDS_DIR):
+			try:
+				from .audio_packs import get_sfx_pack_dir
+
+				pack_dir = get_sfx_pack_dir()
+				if os.path.isdir(pack_dir):
+					search_dirs.append(pack_dir)
+			except Exception:
+				pass
+		search_dirs.append(self.sounds_dir)
+
+		for directory in search_dirs:
+			wav_path = os.path.join(directory, f"{clean_cat}.wav")
+			if os.path.isfile(wav_path):
+				return wav_path
+			mp3_path = os.path.join(directory, f"{clean_cat}.mp3")
+			if os.path.isfile(mp3_path):
+				return mp3_path
+		return os.path.join(self.sounds_dir, f"{clean_cat}.wav")
 
 	def _ensure_wav_source(self, src_path: Optional[str]) -> Optional[str]:
 		"""Returns a playable `.wav` path, decoding `.mp3` inputs into cache via Windows ACM if needed."""

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 2.6.0\n"
+"Project-Id-Version: globalWeatherModels 3.0.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2656,3 +2656,77 @@ msgstr "يصدّر أحدث جدول للتغير المناخي أو مقارن
 
 msgid "Selected AI voice provider failed; saved today's weather podcast using Edge Neural voice to: {path}"
 msgstr "تعذّر استخدام مزود الصوت المختار؛ تم حفظ البودكاست الجوي لليوم بصوت Edge العصبي في: {path}"
+
+# --- v3.0.0 Downloadable Audio Packs, Auto-Updater & NVDA Add-on Store ---
+
+msgid "Checking GitHub Releases for Global Weather Models updates, please wait..."
+msgstr "جارٍ التحقق من تحديثات راصد نماذج الطقس العالمية عبر GitHub، يُرجى الانتظار..."
+
+msgid "Unable to check for updates: {error}"
+msgstr "تعذّر التحقق من التحديثات: {error}"
+
+msgid "Starting audio pack download in background, please wait..."
+msgstr "جارٍ بدء تنزيل الحزمة الصوتية في الخلفية، يُرجى الانتظار..."
+
+msgid "S&kip This Version"
+msgstr "ت&خطي هذا الإصدار"
+
+msgid "Downloadable Audio Packs (SFX && Background Music)"
+msgstr "الحزم الصوتية القابلة للتنزيل (المؤثرات والموسيقى الخلفية)"
+
+msgid "Download &Sound Effects Pack"
+msgstr "تنزيل حزمة ال&مؤثرات الصوتية"
+
+msgid "Download Background &Music Pack"
+msgstr "تنزيل حزمة ال&موسيقى الخلفية"
+
+msgid "Download &All Audio Packs"
+msgstr "تنزيل ال&كل (المؤثرات والموسيقى)"
+
+msgid "R&emove Installed Audio Packs"
+msgstr "&حذف الحزم الصوتية المثبّتة"
+
+msgid "No matching audio packs found in catalog."
+msgstr "لم يُعثر على حزم صوتية مطابقة في الكتالوج."
+
+msgid "Installed audio packs removed to free disk space."
+msgstr "تم حذف الحزم الصوتية المثبّتة لتوفير مساحة القرص."
+
+msgid "No downloadable audio packs are currently installed."
+msgstr "لا توجد حزم صوتية قابلة للتنزيل مثبّتة حاليًا."
+
+msgid "&Update && Install Now"
+msgstr "&تحديث وتثبيت الآن"
+
+msgid "Skipped Global Weather Models v{version}."
+msgstr "تم تخطي الإصدار v{version} من راصد نماذج الطقس العالمية."
+
+msgid "Global Weather Models update installed. Restart NVDA to apply changes."
+msgstr "تم تثبيت تحديث راصد نماذج الطقس العالمية. أعد تشغيل NVDA لتطبيق التغييرات."
+
+msgid "Audio packs installed successfully and ready to use immediately!"
+msgstr "تم تثبيت الحزم الصوتية بنجاح وهي جاهزة للاستخدام فورًا!"
+
+msgid "Global Weather Models update has been installed successfully. Would you like to restart NVDA now?"
+msgstr "تم تثبيت تحديث راصد نماذج الطقس العالمية بنجاح. هل ترغب في إعادة تشغيل NVDA الآن؟"
+
+msgid "Restart NVDA"
+msgstr "إعادة تشغيل NVDA"
+
+msgid "{name}: Installed ({size}, {count} files)"
+msgstr "{name}: مثبّتة ({size}، {count} ملفًا)"
+
+msgid "{name}: Not installed (expected ~{size})"
+msgstr "{name}: غير مثبّتة (الحجم المتوقع ~{size})"
+
+msgid "Audio pack installation completed with errors: {error}"
+msgstr "اكتمل تثبيت الحزم الصوتية مع أخطاء: {error}"
+
+msgid "Downloading {name}: {pct}%"
+msgstr "جارٍ تنزيل {name}: {pct}%"
+
+msgid "Check for Add-on Updates Now"
+msgstr "التحقق من وجود تحديثات للإضافة الآن"
+
+msgid "Checks GitHub Releases for a newer Global Weather Models version and installs in one click."
+msgstr "يتحقق من إصدارات GitHub بحثًا عن نسخة أحدث من راصد نماذج الطقس العالمية ويثبّتها بضغطة زر."

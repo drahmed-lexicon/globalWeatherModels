@@ -508,6 +508,14 @@ def build_hub_catalog() -> List[HubCommandItem]:
 			search_tags=("اعدادات", "خيارات", "تفضيلات", "تحديث", "نسخ احتياطي", "settings", "backup", "update"),
 		),
 		HubCommandItem(
+			action_id="check_updates",
+			category=cat_manage,
+			title=_("Check for Add-on Updates Now"),
+			shortcut="",
+			description=_("Checks GitHub Releases for a newer Global Weather Models version and installs in one click."),
+			search_tags=("تحديث", "تحديثات", "اصدار", "جديد", "update", "updates", "upgrade", "release"),
+		),
+		HubCommandItem(
 			action_id="open_help",
 			category=cat_manage,
 			title=_("Open Add-on User Guide (F1)"),

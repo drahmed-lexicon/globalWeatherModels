@@ -1633,13 +1633,19 @@ if HAS_WX:
 	class UpdateAvailableDialog(wx.Dialog):
 		"""Accessible release notes & self-update installer dialog."""
 
-		def __init__(self, parent: Optional[wx.Window], result: UpdateCheckResult) -> None:
+		def __init__(
+			self,
+			parent: Optional[wx.Window],
+			result: UpdateCheckResult,
+			on_skip_version: Optional[Callable[[str], None]] = None,
+		) -> None:
 			super().__init__(
 				parent,
 				title=_("Global Weather Models Update Available"),
 				style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
 			)
 			self._result = result
+			self._on_skip_version = on_skip_version
 
 			main_sizer = wx.BoxSizer(wx.VERTICAL)
 			pad = 10
@@ -1674,9 +1680,10 @@ if HAS_WX:
 			self.install_btn = wx.Button(
 				self,
 				wx.ID_OK,
-				label=_("&Download & Install Update") if has_addon_asset else _("Open &Download Page"),
+				label=_("&Update && Install Now") if has_addon_asset else _("Open &Download Page"),
 			)
 			self.install_btn.SetDefault()
+			self.skip_btn = wx.Button(self, label=_("S&kip This Version"))
 			self.later_btn = wx.Button(self, wx.ID_CANCEL, label=_("&Later"))
 			btn_row.Add(self.install_btn, 0, wx.RIGHT, 8)
 			if has_addon_asset and result.html_url:
@@ -1686,6 +1693,7 @@ if HAS_WX:
 			else:
 				self.page_btn = None
 			btn_row.AddStretchSpacer()
+			btn_row.Add(self.skip_btn, 0, wx.RIGHT, 8)
 			btn_row.Add(self.later_btn, 0)
 			main_sizer.Add(btn_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, pad)
 
@@ -1694,8 +1702,22 @@ if HAS_WX:
 			bind_f1_help(self)
 
 			self.install_btn.Bind(wx.EVT_BUTTON, self._on_install_clicked)
+			self.skip_btn.Bind(wx.EVT_BUTTON, self._on_skip_clicked)
 			self.later_btn.Bind(wx.EVT_BUTTON, lambda _e: self.EndModal(wx.ID_CANCEL))
 			self.Bind(wx.EVT_CLOSE, lambda _e: self.EndModal(wx.ID_CANCEL))
+
+		def _on_skip_clicked(self, event: wx.Event) -> None:
+			if self._on_skip_version is not None and self._result.latest_version:
+				try:
+					self._on_skip_version(self._result.latest_version)
+				except Exception:
+					pass
+			_announce(
+				_("Skipped Global Weather Models v{version}.").format(
+					version=self._result.latest_version or ""
+				)
+			)
+			self.EndModal(wx.ID_CANCEL)
 
 		def _on_open_release_page(self, event: wx.Event) -> None:
 			if self._result.html_url:
@@ -1735,8 +1757,23 @@ if HAS_WX:
 							_announce(
 								_("Update downloaded to {path}. Open it manually to install.").format(path=pkg_path)
 							)
-						else:
-							_announce(_("Update package opened for installation in NVDA."))
+							return
+						_announce(_("Global Weather Models update installed. Restart NVDA to apply changes."))
+						try:
+							import core  # type: ignore
+
+							if hasattr(core, "restart"):
+								ans = wx.MessageBox(
+									_(
+										"Global Weather Models update has been installed successfully. Would you like to restart NVDA now?"
+									),
+									_("Restart NVDA"),
+									wx.YES_NO | wx.ICON_QUESTION,
+								)
+								if ans == wx.YES:
+									core.restart()
+						except Exception:
+							pass
 
 					wx.CallAfter(_finish)
 				except Exception as exc:
@@ -2350,6 +2387,30 @@ if HAS_WX:
 			self.preview_music_btn.Bind(wx.EVT_BUTTON, self._on_preview_music_track)
 			self.stop_music_btn.Bind(wx.EVT_BUTTON, self._on_stop_music_preview)
 			aud_helper.addItem(music_group)
+
+			# Downloadable Audio Packs Manager (SFX + Music stored in persistent config dir)
+			packs_box = wx.StaticBox(tab_audio, label=_("Downloadable Audio Packs (SFX && Background Music)"))
+			packs_group = guiHelper.BoxSizerHelper(tab_audio, sizer=wx.StaticBoxSizer(packs_box, wx.VERTICAL))
+			self.audio_packs_status_lbl = packs_group.addItem(
+				wx.StaticText(tab_audio, label="")
+			)
+			packs_btns_row1 = guiHelper.ButtonHelper(wx.HORIZONTAL)
+			self.dl_sfx_pack_btn = packs_btns_row1.addButton(tab_audio, label=_("Download &Sound Effects Pack"))
+			self.dl_music_pack_btn = packs_btns_row1.addButton(tab_audio, label=_("Download Background &Music Pack"))
+			packs_group.addItem(packs_btns_row1)
+
+			packs_btns_row2 = guiHelper.ButtonHelper(wx.HORIZONTAL)
+			self.dl_all_packs_btn = packs_btns_row2.addButton(tab_audio, label=_("Download &All Audio Packs"))
+			self.rm_packs_btn = packs_btns_row2.addButton(tab_audio, label=_("R&emove Installed Audio Packs"))
+			packs_group.addItem(packs_btns_row2)
+
+			self.dl_sfx_pack_btn.Bind(wx.EVT_BUTTON, lambda _e: self._start_audio_packs_download(["sfx"]))
+			self.dl_music_pack_btn.Bind(wx.EVT_BUTTON, lambda _e: self._start_audio_packs_download(["music"]))
+			self.dl_all_packs_btn.Bind(wx.EVT_BUTTON, lambda _e: self._start_audio_packs_download(["sfx", "music"]))
+			self.rm_packs_btn.Bind(wx.EVT_BUTTON, self._on_remove_audio_packs)
+			self._refresh_audio_packs_status()
+			aud_helper.addItem(packs_group)
+
 			_finalize_tab(tab_audio, aud_helper)
 
 			# ==========================================================
@@ -3280,6 +3341,115 @@ if HAS_WX:
 
 		def _on_stop_sound(self, event: wx.Event) -> None:
 			self._sound_manager.stop()
+
+		def _refresh_audio_packs_status(self) -> None:
+			from .audio_packs import format_size_mb, get_pack_status, load_audio_packs_catalog
+
+			try:
+				packs = load_audio_packs_catalog()
+				lines: List[str] = []
+				for pack in packs:
+					st = get_pack_status(pack)
+					if st.installed:
+						lines.append(
+							_("{name}: Installed ({size}, {count} files)").format(
+								name=pack.name,
+								size=format_size_mb(st.installed_bytes, "en"),
+								count=st.installed_files,
+							)
+						)
+					else:
+						lines.append(
+							_("{name}: Not installed (expected ~{size})").format(
+								name=pack.name,
+								size=format_size_mb(pack.size_bytes, "en"),
+							)
+						)
+				self.audio_packs_status_lbl.SetLabel("\n".join(lines))
+			except Exception:
+				pass
+
+		def _refresh_music_track_choices(self) -> None:
+			self._discovered_music = discover_music_tracks()
+			self._music_track_choices = (
+				[(t.track_id, t.display_name) for t in self._discovered_music]
+				if self._discovered_music
+				else [("", _("No music tracks found in sounds/music"))]
+			)
+			self._music_path_by_id = {t.track_id: t.filepath for t in self._discovered_music}
+			labels = [lbl for _k, lbl in self._music_track_choices]
+			for ctrl, pref, fallback in (
+				(self.music_news_choice, self._store.music_track_news, DEFAULT_NEWS_TRACK),
+				(self.music_calm_choice, self._store.music_track_calm, DEFAULT_CALM_TRACK),
+				(self.music_severe_choice, self._store.music_track_severe, DEFAULT_SEVERE_TRACK),
+				(self.music_preview_choice, self._store.music_track_news, DEFAULT_NEWS_TRACK),
+			):
+				ctrl.SetItems(labels)
+				resolved = resolve_track_for_preset(pref, fallback, self._discovered_music)
+				self._select_key(ctrl, self._music_track_choices, resolved.track_id if resolved else pref)
+
+		def _start_audio_packs_download(self, pack_ids: List[str]) -> None:
+			from .audio_packs import download_and_install_pack, load_audio_packs_catalog
+
+			catalog = {p.id: p for p in load_audio_packs_catalog()}
+			targets = [catalog[pid] for pid in pack_ids if pid in catalog]
+			if not targets:
+				_announce(_("No matching audio packs found in catalog."))
+				return
+
+			for btn in (self.dl_sfx_pack_btn, self.dl_music_pack_btn, self.dl_all_packs_btn, self.rm_packs_btn):
+				btn.Enable(False)
+			_announce(_("Starting audio pack download in background, please wait..."))
+
+			def _worker() -> None:
+				errors: List[str] = []
+				for pack in targets:
+					try:
+						def _prog(pct: int, pname: str = pack.name) -> None:
+							if pct in (25, 50, 75):
+								wx.CallAfter(
+									_announce,
+									_("Downloading {name}: {pct}%").format(name=pname, pct=pct),
+								)
+
+						download_and_install_pack(pack, on_progress=_prog)
+					except Exception as exc:
+						errors.append(f"{pack.name}: {exc}")
+
+				def _done() -> None:
+					for btn in (self.dl_sfx_pack_btn, self.dl_music_pack_btn, self.dl_all_packs_btn, self.rm_packs_btn):
+						try:
+							btn.Enable(True)
+						except Exception:
+							pass
+					self._refresh_audio_packs_status()
+					self._refresh_music_track_choices()
+					if errors:
+						_announce(
+							_("Audio pack installation completed with errors: {error}").format(
+								error="; ".join(errors)
+							)
+						)
+					else:
+						_announce(_("Audio packs installed successfully and ready to use immediately!"))
+
+				wx.CallAfter(_done)
+
+			threading.Thread(target=_worker, daemon=True).start()
+
+		def _on_remove_audio_packs(self, event: wx.Event) -> None:
+			from .audio_packs import load_audio_packs_catalog, remove_installed_pack
+
+			removed_any = False
+			for pack in load_audio_packs_catalog():
+				if remove_installed_pack(pack):
+					removed_any = True
+			self._refresh_audio_packs_status()
+			self._refresh_music_track_choices()
+			if removed_any:
+				_announce(_("Installed audio packs removed to free disk space."))
+			else:
+				_announce(_("No downloadable audio packs are currently installed."))
 
 		def _on_browse_podcast_folder(self, event: wx.Event) -> None:
 			from .weather_podcast import resolve_default_podcast_dir

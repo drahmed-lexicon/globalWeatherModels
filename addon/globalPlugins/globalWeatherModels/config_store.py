@@ -89,6 +89,8 @@ CONF_SPEC: Dict[str, str] = {
 	"radarRadiusKm": "integer(default=40, min=20, max=80)",
 	"autoCheckUpdates": "boolean(default=True)",
 	"updateGithubRepo": 'string(default="")',
+	"lastUpdateCheckTs": "integer(default=0, min=0)",
+	"skippedUpdateVersion": 'string(default="")',
 	"earthquakeSource": 'option("both", "usgs", "emsc", default="both")',
 	"earthquakeRadiusKm": "integer(default=500, min=50, max=2000)",
 	"earthquakeNearbyAlertsEnabled": "boolean(default=True)",
@@ -176,6 +178,8 @@ DEFAULTS: Dict[str, Any] = {
 	"radarRadiusKm": 40,
 	"autoCheckUpdates": True,
 	"updateGithubRepo": "",
+	"lastUpdateCheckTs": 0,
+	"skippedUpdateVersion": "",
 	"earthquakeSource": "both",
 	"earthquakeRadiusKm": 500,
 	"earthquakeNearbyAlertsEnabled": True,
@@ -1428,6 +1432,25 @@ class ConfigStore:
 	@last_podcast_date.setter
 	def last_podcast_date(self, value: str) -> None:
 		self.set("lastPodcastDate", str(value or "").strip())
+
+	@property
+	def last_update_check_ts(self) -> int:
+		try:
+			return max(0, int(self.get("lastUpdateCheckTs") or 0))
+		except (TypeError, ValueError):
+			return 0
+
+	@last_update_check_ts.setter
+	def last_update_check_ts(self, value: int) -> None:
+		self.set("lastUpdateCheckTs", max(0, int(value)))
+
+	@property
+	def skipped_update_version(self) -> str:
+		return str(self.get("skippedUpdateVersion") or "").strip()
+
+	@skipped_update_version.setter
+	def skipped_update_version(self, value: str) -> None:
+		self.set("skippedUpdateVersion", str(value or "").strip())
 
 	def set_default_location(self, location_id: str) -> Optional[SavedLocation]:
 		with self._lock:

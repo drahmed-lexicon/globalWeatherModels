@@ -101,30 +101,47 @@ def format_track_display_name(track_id: str) -> str:
 
 
 def discover_music_tracks(music_dir: str = MUSIC_DIR) -> List[MusicTrack]:
-	"""Dynamically discovers all `.wav` and `.mp3` music tracks in `sounds/music/`."""
-	if not os.path.isdir(music_dir):
+	"""Dynamically discovers all `.wav` and `.mp3` music tracks from persistent audio packs and `sounds/music/`."""
+	search_dirs: List[str] = []
+	if os.path.abspath(music_dir) == os.path.abspath(MUSIC_DIR):
+		try:
+			from .audio_packs import get_music_pack_dir
+
+			pack_dir = get_music_pack_dir()
+			if os.path.isdir(pack_dir):
+				search_dirs.append(pack_dir)
+		except Exception:
+			pass
+	if os.path.isdir(music_dir):
+		search_dirs.append(music_dir)
+
+	if not search_dirs:
 		return []
 
 	by_id: Dict[str, MusicTrack] = {}
-	for fname in sorted(os.listdir(music_dir)):
-		full_path = os.path.join(music_dir, fname)
-		if not os.path.isfile(full_path):
-			continue
-		stem, raw_ext = os.path.splitext(fname)
-		ext_low = raw_ext.lower()
-		if ext_low not in SUPPORTED_MUSIC_EXTENSIONS or not stem:
-			continue
-		ext_clean = ext_low.lstrip(".")
-		# Prefer lossless `.wav` if both `Track.wav` and `Track.mp3` exist
-		existing = by_id.get(stem)
-		if existing is not None and existing.ext == "wav":
-			continue
-		by_id[stem] = MusicTrack(
-			track_id=stem,
-			display_name=format_track_display_name(stem),
-			filepath=full_path,
-			ext=ext_clean,
-		)
+	for directory in search_dirs:
+		for fname in sorted(os.listdir(directory)):
+			full_path = os.path.join(directory, fname)
+			if not os.path.isfile(full_path):
+				continue
+			stem, raw_ext = os.path.splitext(fname)
+			ext_low = raw_ext.lower()
+			if ext_low not in SUPPORTED_MUSIC_EXTENSIONS or not stem:
+				continue
+			ext_clean = ext_low.lstrip(".")
+			existing = by_id.get(stem)
+			if existing is not None:
+				# Prefer persistent pack (searched first) or lossless `.wav` within the same priority
+				if os.path.dirname(existing.filepath) != directory:
+					continue
+				if existing.ext == "wav":
+					continue
+			by_id[stem] = MusicTrack(
+				track_id=stem,
+				display_name=format_track_display_name(stem),
+				filepath=full_path,
+				ext=ext_clean,
+			)
 
 	return [by_id[k] for k in sorted(by_id.keys(), key=lambda s: s.lower())]
 

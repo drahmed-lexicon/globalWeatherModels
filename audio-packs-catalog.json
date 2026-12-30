@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "release_tag": "audio-packs-v1",
+  "packs": [
+    {
+      "id": "sfx",
+      "name": "Weather, Astronomy, Seismic & Prayer Sound Effects Pack",
+      "name_ar": "حزمة المؤثرات الصوتية الجوية والفلكية والزلزالية والصلاة",
+      "version": "1.0.0",
+      "filename": "gwm-sfx-pack-v1.zip",
+      "size_bytes": 5661105,
+      "file_count": 23,
+      "sha256": "fbe88070395b3915b2bf274877aadd76c3df6a0e81fd9aa821eb58da8d30a955",
+      "download_url": "https://github.com/drahmed-lexicon/globalWeatherModels/releases/download/audio-packs-v1/gwm-sfx-pack-v1.zip",
+      "target_subdir": "sfx"
+    },
+    {
+      "id": "music",
+      "name": "Broadcast Background Music Bed Pack (44.1/48 kHz Stereo)",
+      "name_ar": "حزمة الموسيقى الخلفية الإذاعية للنشرات الموسعة (ستيريو عالي النقاء)",
+      "version": "1.0.0",
+      "filename": "gwm-music-pack-v1.zip",
+      "size_bytes": 45969796,
+      "file_count": 10,
+      "sha256": "405b7141f361f21a7a286c6e7e198c83817db36b8abcc80719f72ab21ce96960",
+      "download_url": "https://github.com/drahmed-lexicon/globalWeatherModels/releases/download/audio-packs-v1/gwm-music-pack-v1.zip",
+      "target_subdir": "music"
+    }
+  ]
+}

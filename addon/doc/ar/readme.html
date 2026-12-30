@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 2.6.0)</title>
+<title>راصد نماذج الطقس العالمية (Global Weather Models) - دليل الاستخدام (الإصدار 3.0.0)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.7; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,16 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 2.6.0</h1>
+<h1>راصد نماذج الطقس العالمية (Global Weather Models) — الإصدار 3.0.0</h1>
 <p>
 محطة أرصادية وزلزالية ومناخية وبحرية وفلكية وإذاعية متكاملة لقارئ الشاشة <strong>NVDA</strong> تتيح رصد الطقس والزلازل عالميًا ومحليًا، وتوليد النشرات الجوية الإخبارية المفصلة وسماعها بـ <strong>الصوت البشري العصبي والذكاء الصناعي</strong> (<strong>Microsoft Edge المجاني</strong>، أو <strong>Google Gemini 3.8 TTS</strong>، أو <strong>ElevenLabs</strong>) مع <strong>طبقة الموسيقى الخلفية الاحترافية (Stereo 44.1/48 kHz)</strong>.
 </p>
+
+<h2>أبرز مميزات الإصدار الرئيسي 3.0.0 (إصدار متجر NVDA الخفيف)</h2>
+<ul>
+<li><strong>تصغير جذري لحجم الإضافة وفصل الصوتيات في حزم قابلة للتنزيل بضغطة زر:</strong> أصبحت حزمة <code>.nvda-addon</code> الأساسية خفيفة جدًا (أقل من 1 ميجابايت) وجاهزة لمتجر إضافات NVDA الرسمي، بينما يمكنك تنزيل <strong>حزمة المؤثرات الصوتية</strong> و<strong>حزمة الموسيقى الخلفية</strong> بضغطة زر من تبويب <strong>الأصوات والموسيقى والمذيع</strong> في الإعدادات مع إعلان التقدم صوتيًا والتحقق من <code>SHA-256</code> وحماية <code>Zip-Slip</code>، وتُحفظ في مجلد دائم لا يُمسح عند تحديث الإضافة، وتعمل فورًا دون إعادة تشغيل NVDA.</li>
+<li><strong>تحديث تلقائي سلس وموثوق داخل NVDA:</strong> فحص تلقائي كل 24 ساعة بعد 30 ثانية من بدء التشغيل مع تجاهل وسوم الصوتيات (<code>audio-packs-v1</code>)، وزر <strong>«تخطي هذا الإصدار»</strong>، وتثبيت مباشر عبر <code>addonHandler.installAddonBundle</code> مع خيار إعادة تشغيل NVDA فورًا، بالإضافة إلى أمر <strong>«التحقق من التحديثات الآن»</strong> في مركز القيادة (<kbd>Tab</kbd>).</li>
+</ul>
 
 <h2>أبرز مميزات الإصدار الجديد 2.6.0</h2>
 <ul>

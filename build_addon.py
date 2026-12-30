@@ -93,6 +93,8 @@ REQUIRED_ARCHIVE_PATHS = (
 	"globalPlugins/globalWeatherModels/climate_trends.py",
 	"globalPlugins/globalWeatherModels/weather_podcast.py",
 	"globalPlugins/globalWeatherModels/data_exporter.py",
+	"globalPlugins/globalWeatherModels/audio_packs.py",
+	"globalPlugins/globalWeatherModels/audio-packs-catalog.json",
 	"globalPlugins/globalWeatherModels/secret_store.py",
 	"globalPlugins/globalWeatherModels/tts_providers.py",
 	"globalPlugins/globalWeatherModels/gemini_tts.py",
@@ -101,7 +103,6 @@ REQUIRED_ARCHIVE_PATHS = (
 	"globalPlugins/globalWeatherModels/lib/edge_tts_lite/drm.py",
 	"globalPlugins/globalWeatherModels/lib/edge_tts_lite/ws_client.py",
 	"globalPlugins/globalWeatherModels/lib/edge_tts_lite/client.py",
-	*REQUIRED_SOUND_ARCHIVE_PATHS,
 	"locale/ar/manifest.ini",
 	"locale/ar/LC_MESSAGES/nvda.po",
 	"locale/ar/LC_MESSAGES/nvda.mo",
@@ -394,8 +395,14 @@ def validate_python_sources() -> List[str]:
 	return checked
 
 
-def build_nvda_addon(output_dir: str = ROOT_DIR) -> str:
-	"""Builds and verifies globalWeatherModels-<version>.nvda-addon."""
+def build_nvda_addon(output_dir: str = ROOT_DIR, bundle_audio: bool = False) -> str:
+	"""Builds and verifies globalWeatherModels-<version>.nvda-addon.
+
+	By default (`bundle_audio=False`), excludes heavy `.mp3`/`.wav` assets under `sounds/`
+	so the base NVDA Add-on Store package stays lightweight (< 2 MB) while users can install
+	official SFX and Music packs in one click from Settings. Pass `bundle_audio=True` (or
+	`--bundle-audio` on CLI) to build an offline full-audio bundle.
+	"""
 	manifest = sync_manifest_from_build_vars(MANIFEST_PATH)
 	required_keys = (
 		"name",
@@ -410,21 +417,22 @@ def build_nvda_addon(output_dir: str = ROOT_DIR) -> str:
 		if not manifest.get(key):
 			raise ValueError(f"Missing required manifest field: {key}")
 
-	# Ensure built-in 44.1 kHz sound effects exist when neither .mp3 nor .wav is already present
-	sounds_dir = generate_sounds.DEFAULT_SOUNDS_DIR
-	os.makedirs(sounds_dir, exist_ok=True)
 	generated_sounds: List[str] = []
-	for wav_name in generate_sounds.SOUND_FILENAMES:
-		stem = os.path.splitext(wav_name)[0]
-		wav_path = os.path.join(sounds_dir, f"{stem}.wav")
-		mp3_path = os.path.join(sounds_dir, f"{stem}.mp3")
-		if os.path.isfile(mp3_path):
-			continue
-		if os.path.isfile(wav_path) and not generate_sounds._needs_upgrade(wav_path):
-			continue
-		buf, target_dbfs = generate_sounds.GENERATORS[wav_name]()
-		generate_sounds._write_normalized_wav(wav_path, buf, target_rms_dbfs=target_dbfs)
-		generated_sounds.append(wav_path)
+	if bundle_audio:
+		# Ensure built-in 44.1 kHz sound effects exist when neither .mp3 nor .wav is already present
+		sounds_dir = generate_sounds.DEFAULT_SOUNDS_DIR
+		os.makedirs(sounds_dir, exist_ok=True)
+		for wav_name in generate_sounds.SOUND_FILENAMES:
+			stem = os.path.splitext(wav_name)[0]
+			wav_path = os.path.join(sounds_dir, f"{stem}.wav")
+			mp3_path = os.path.join(sounds_dir, f"{stem}.mp3")
+			if os.path.isfile(mp3_path):
+				continue
+			if os.path.isfile(wav_path) and not generate_sounds._needs_upgrade(wav_path):
+				continue
+			buf, target_dbfs = generate_sounds.GENERATORS[wav_name]()
+			generate_sounds._write_normalized_wav(wav_path, buf, target_rms_dbfs=target_dbfs)
+			generated_sounds.append(wav_path)
 
 	compiled_mos = compile_all_translations()
 	checked_pys = validate_python_sources()
@@ -452,23 +460,28 @@ def build_nvda_addon(output_dir: str = ROOT_DIR) -> str:
 					continue
 				full_path = os.path.join(dirpath, fname)
 				rel_path = os.path.relpath(full_path, ADDON_DIR).replace("\\", "/")
+				if not bundle_audio and rel_path.startswith("globalPlugins/globalWeatherModels/sounds/") and fname.lower().endswith((".mp3", ".wav")):
+					continue
 				comp = zipfile.ZIP_STORED if fname.lower().endswith(".mp3") else zipfile.ZIP_DEFLATED
 				zf.write(full_path, arcname=rel_path, compress_type=comp)
 
-	verify_nvda_addon(package_path)
+	verify_nvda_addon(package_path, expect_bundled_audio=bundle_audio)
 
 	pkg_mb = os.path.getsize(package_path) / (1024.0 * 1024.0)
 	print(f"Compiled {len(compiled_mos)} translation catalog(s):")
 	for mo_rel, count in compiled_mos:
 		print(f"  - {mo_rel} ({count} entries)")
-	print(f"Verified {len(REQUIRED_SOUND_STEMS)} weather/astronomy/historical sound effect file(s) (fallback WAVs generated: {len(generated_sounds)}).")
+	if bundle_audio:
+		print(f"Verified {len(REQUIRED_SOUND_STEMS)} weather/astronomy/historical sound effect file(s) (fallback WAVs generated: {len(generated_sounds)}).")
+	else:
+		print("Lightweight Store build: excluded heavy .mp3/.wav audio assets (downloadable via Audio Packs).")
 	print(f"Validated {len(checked_pys)} Python source file(s).")
 	print(f"Successfully packaged and verified: {package_path} ({pkg_mb:.2f} MB)")
 	return package_path
 
 
-def verify_nvda_addon(package_path: str) -> List[str]:
-	"""Verifies archive CRC integrity, required NVDA add-on paths, and PCM WAV validity."""
+def verify_nvda_addon(package_path: str, expect_bundled_audio: bool = False) -> List[str]:
+	"""Verifies archive CRC integrity, required NVDA add-on paths, and optional bundled audio."""
 	if not os.path.isfile(package_path):
 		raise FileNotFoundError(f"Package not found: {package_path}")
 	with zipfile.ZipFile(package_path, "r") as zf:
@@ -496,6 +509,18 @@ def verify_nvda_addon(package_path: str) -> List[str]:
 			tr_val = ar_trans.gettext(probe_key)
 			if not tr_val or tr_val == probe_key:
 				raise RuntimeError(f"Bundled Arabic nvda.mo failed to translate UI key: {probe_key!r}")
+
+		if not expect_bundled_audio:
+			heavy_audio = [
+				n for n in names
+				if n.startswith("globalPlugins/globalWeatherModels/sounds/")
+				and n.lower().endswith((".mp3", ".wav"))
+			]
+			if heavy_audio:
+				raise RuntimeError(
+					f"Lightweight Store build must NOT bundle heavy audio files: {heavy_audio[:5]}"
+				)
+			return names
 
 		music_entries = [
 			n for n in names
@@ -540,7 +565,7 @@ def verify_nvda_addon(package_path: str) -> List[str]:
 
 if __name__ == "__main__":
 	try:
-		build_nvda_addon()
+		build_nvda_addon(bundle_audio="--bundle-audio" in sys.argv)
 	except Exception as exc:
 		print(f"BUILD FAILED: {exc}", file=sys.stderr)
 		sys.exit(1)
