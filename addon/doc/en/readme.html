@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>Global Weather Models - NVDA Add-on User Guide (v3.1.0)</title>
+<title>Global Weather Models - NVDA Add-on User Guide (v3.2.0)</title>
 <style>
 body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.6; max-width: 960px; margin: 2em auto; padding: 0 1em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
@@ -13,10 +13,19 @@ code { background: #f6f6f6; padding: 0.1em 0.35em; border-radius: 3px; }
 </style>
 </head>
 <body>
-<h1>Global Weather Models for NVDA — Version 3.1.0</h1>
+<h1>Global Weather Models for NVDA — Version 3.2.0</h1>
 <p>
 <strong>Global Weather Models</strong> is a comprehensive numerical weather prediction (NWP), dual-source earthquake monitor, directional audio radar, multi-century climate archive, marine, astronomy, and broadcast journalism workstation for <strong>NVDA</strong>—featuring a <strong>multi-provider AI &amp; neural human weather announcer</strong> (<strong>Microsoft Edge Neural TTS</strong> free, <strong>Google Gemini 3.8 TTS</strong>, or <strong>ElevenLabs</strong>) backed by a <strong>44.1/48 kHz Stereo Broadcast Music Layer</strong>.
 </p>
+
+<h2>What's New in Version 3.2.0 (Two-Host Dialogue, On This Day, Setup Wizard, Quiet Hours &amp; Global Locales)</h2>
+<ul>
+<li><strong>Two-Host Radio Dialogue:</strong> Switch between a single announcer and a lively two-voice radio dialogue (Host + Meteorologist) via Gemini AI or deterministic local fallback with pipelined music ducking and MP3 podcast export.</li>
+<li><strong>On This Day (<kbd>NVDA+W</kbd> then <kbd>Shift+Y</kbd>):</strong> Compares today's weather with 1, 10, and 50 years ago via Open-Meteo ERA5 with permanent daily caching.</li>
+<li><strong>3-Step First-Run Setup Wizard:</strong> Shown once only for brand-new users (location &amp; language, optional audio packs, broadcast style &amp; quiet hours) and re-launchable anytime from Settings or the Command Hub (<kbd>Tab</kbd>).</li>
+<li><strong>Quiet Hours / Do Not Disturb (<kbd>NVDA+W</kbd> then <kbd>Shift+Q</kbd>):</strong> Accurate midnight-crossing windows (e.g. 23:00–07:00) with critical emergency bypasses (strong earthquakes, tsunami, Red Alerts) and independent prayer-alert control.</li>
+<li><strong>Global Language Expansion:</strong> Added Spanish (<code>es</code>), French (<code>fr</code>), and Turkish (<code>tr</code>) catalogs alongside <code>check_i18n.py</code> coverage and placeholder verification.</li>
+</ul>
 
 <h2>What's New in Version 3.1.0 (National &amp; Regional Broadcast Weather Bulletin)</h2>
 <ul>

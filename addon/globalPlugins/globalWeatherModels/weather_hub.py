@@ -239,6 +239,67 @@ def build_hub_catalog() -> List[HubCommandItem]:
 			search_tags=("تنبيه", "انذار", "عاصفه", "خطر", "alert", "severe", "warning"),
 		),
 		HubCommandItem(
+			action_id="toggle_quiet_hours",
+			category=cat_special,
+			title=_("Toggle Quiet Hours (Do Not Disturb)"),
+			shortcut="Shift+Q",
+			description=_(
+				"Quickly enables or disables Quiet Hours alert suppression while respecting critical emergency overrides."
+			),
+			search_tags=(
+				"هدوء",
+				"ساعات الهدوء",
+				"عدم الازعاج",
+				"كتم",
+				"تنبيهات",
+				"quiet",
+				"quiet hours",
+				"dnd",
+				"do not disturb",
+				"mute",
+			),
+		),
+		HubCommandItem(
+			action_id="on_this_day",
+			category=cat_manage,
+			title=_("On This Day (1, 10 & 50 Years Ago)"),
+			shortcut="Shift+Y",
+			description=_(
+				"Compares today's weather with the exact same calendar date 1, 10, and 50 years ago via ERA5."
+			),
+			search_tags=(
+				"مثل هذا اليوم",
+				"تاريخ",
+				"مقارنه",
+				"سنوات",
+				"قبل 10",
+				"قبل 50",
+				"on this day",
+				"history",
+				"years ago",
+				"era5",
+			),
+		),
+		HubCommandItem(
+			action_id="rerun_first_run_wizard",
+			category=cat_manage,
+			title=_("Run Quick Setup Wizard"),
+			shortcut="",
+			description=_(
+				"Re-opens the 3-step welcome wizard to configure location, optional audio packs, broadcast style, and quiet hours."
+			),
+			search_tags=(
+				"معالج",
+				"اعداد",
+				"اول تشغيل",
+				"ترحيب",
+				"wizard",
+				"setup",
+				"first run",
+				"welcome",
+			),
+		),
+		HubCommandItem(
 			action_id="earthquake_monitor",
 			category=cat_special,
 			title=_("Earthquake Monitor (USGS & EMSC + Archive)"),

@@ -291,7 +291,7 @@ def detect_is_arabic(text: str, lang_hint: str = "auto") -> bool:
 	hint = (lang_hint or "auto").strip().lower()
 	if hint == "ar":
 		return True
-	if hint == "en":
+	if hint in ("en", "es", "fr", "tr"):
 		return False
 	ar_chars = sum(1 for ch in text if "\u0600" <= ch <= "\u06FF")
 	en_chars = sum(1 for ch in text if ("A" <= ch <= "Z") or ("a" <= ch <= "z"))

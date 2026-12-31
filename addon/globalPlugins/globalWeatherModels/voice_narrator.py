@@ -581,19 +581,35 @@ class NeuralVoiceNarrator:
 		provider: Optional[BaseProvider] = None,
 	) -> Tuple[str, str]:
 		"""Returns `(voice_id, resolved_lang)` matching the script language and active provider."""
+		from .weather_data import resolve_language_code
+
 		prov = provider or self.provider
-		is_ar = detect_is_arabic(text, language_pref)
-		try:
+		pref_norm = (language_pref or "auto").strip().lower()
+		if pref_norm in ("es", "fr", "tr"):
+			resolved_lang = pref_norm
+		elif pref_norm in ("ar", "en"):
+			resolved_lang = pref_norm
+		else:
+			is_ar = detect_is_arabic(text, language_pref)
 			if is_ar:
+				resolved_lang = "ar"
+			else:
+				auto_code = resolve_language_code("auto")
+				resolved_lang = auto_code if auto_code in ("es", "fr", "tr") else "en"
+
+		try:
+			if resolved_lang == "ar":
 				valid = {vid for vid, _lbl in prov.voices("ar")}
 				v = arabic_voice if arabic_voice in valid else prov.default_voice("ar")
 				return v, "ar"
+			if resolved_lang in ("es", "fr", "tr"):
+				return prov.default_voice(resolved_lang), resolved_lang
 			valid_en = {vid for vid, _lbl in prov.voices("en")}
 			v_en = english_voice if english_voice in valid_en else prov.default_voice("en")
 			return v_en, "en"
 		except Exception as exc:
 			self._log_failure("voice selection failed", exc)
-			return (DEFAULT_ARABIC_VOICE if is_ar else DEFAULT_ENGLISH_VOICE), ("ar" if is_ar else "en")
+			return (DEFAULT_ARABIC_VOICE if resolved_lang == "ar" else DEFAULT_ENGLISH_VOICE), resolved_lang
 
 	def _synthesize_or_get_cached(
 		self,
@@ -1039,3 +1055,215 @@ class NeuralVoiceNarrator:
 		self.music_controller.stop()
 		self.player.shutdown()
 		self.cache.cleanup()
+
+	def narrate_dialogue(
+		self,
+		turns: Sequence[Any],
+		language_pref: str = "auto",
+		host_arabic_voice: str = DEFAULT_ARABIC_VOICE,
+		analyst_arabic_voice: str = "ar-SA-ZariyahNeural",
+		host_english_voice: str = DEFAULT_ENGLISH_VOICE,
+		analyst_english_voice: str = "en-US-AvaNeural",
+		edge_host_ar: str = DEFAULT_ARABIC_VOICE,
+		edge_analyst_ar: str = "ar-SA-ZariyahNeural",
+		edge_host_en: str = DEFAULT_ENGLISH_VOICE,
+		edge_analyst_en: str = "en-US-AvaNeural",
+		rate_pct: int = 0,
+		volume_pct: int = 90,
+		ambience_mode: str = "intro",
+		weather_sound_category: Optional[str] = None,
+		weather_sound_volume: str = "medium",
+		music_track_path: Optional[str] = None,
+		music_intro_outro_enabled: bool = True,
+		music_intro_volume_pct: int = 50,
+		music_duck_volume_pct: int = 12,
+		title_slug: str = "two_host_bulletin",
+		on_fallback: Optional[Callable[[str, str], None]] = None,
+		on_notice: Optional[Callable[[str], None]] = None,
+	) -> bool:
+		"""Plays a two-host dialogue with independent Host/Analyst voices, pipelining, and music ducking."""
+		turn_pairs: List[Tuple[str, str]] = []
+		for t in turns or ():
+			spk = str(getattr(t, "speaker", "host") or "host").strip().lower()
+			txt = str(getattr(t, "text", "") or "").strip()
+			if txt:
+				turn_pairs.append(("analyst" if spk == "analyst" else "host", txt))
+		if not turn_pairs:
+			return False
+
+		full_plain = "\n\n".join(txt for _s, txt in turn_pairs)
+		is_ar = detect_is_arabic(full_plain, language_pref)
+		lang_code = "ar" if is_ar else "en"
+		norm_pairs: List[Tuple[str, str]] = []
+		for spk, txt in turn_pairs:
+			norm_txt = normalize_for_broadcast_tts(txt, language=lang_code)
+			for sub in split_into_broadcast_chunks(norm_txt, max_chars=520):
+				if sub.strip():
+					norm_pairs.append((spk, sub.strip()))
+		if not norm_pairs:
+			return False
+
+		self.stop()
+
+		active_prov = self.provider
+		edge_prov = self.edge_fallback()
+		if active_prov.needs_api_key and not active_prov.has_credentials():
+			self._notify(on_notice, "provider_no_key")
+			active_prov = edge_prov
+
+		host_v, resolved_dlg_lang = self.select_voice(
+			full_plain, language_pref, host_arabic_voice, host_english_voice, provider=active_prov
+		)
+		if resolved_dlg_lang in ("es", "fr", "tr"):
+			avail_act = [vid for vid, _lbl in active_prov.voices(resolved_dlg_lang)]
+			analyst_v = next((v for v in avail_act if v != host_v), host_v)
+		else:
+			analyst_v, _ = self.select_voice(
+				full_plain, language_pref, analyst_arabic_voice, analyst_english_voice, provider=active_prov
+			)
+			if analyst_v == host_v:
+				avail_act = [vid for vid, _lbl in active_prov.voices(resolved_dlg_lang)]
+				analyst_v = next((v for v in avail_act if v != host_v), host_v)
+
+		e_host_v, _ = self.select_voice(
+			full_plain, language_pref, edge_host_ar, edge_host_en, provider=edge_prov
+		)
+		if resolved_dlg_lang in ("es", "fr", "tr"):
+			avail_edge = [vid for vid, _lbl in edge_prov.voices(resolved_dlg_lang)]
+			e_analyst_v = next((v for v in avail_edge if v != e_host_v), e_host_v)
+		else:
+			e_analyst_v, _ = self.select_voice(
+				full_plain, language_pref, edge_analyst_ar, edge_analyst_en, provider=edge_prov
+			)
+			if e_analyst_v == e_host_v:
+				avail_edge = [vid for vid, _lbl in edge_prov.voices(resolved_dlg_lang)]
+				e_analyst_v = next((v for v in avail_edge if v != e_host_v), e_host_v)
+
+		cancel_ev = threading.Event()
+		with self._lock:
+			self._session_id += 1
+			session_id = self._session_id
+			self._cancel_event = cancel_ev
+			self._active = True
+			self._paused = False
+			self._last_chunks = [txt for _s, txt in norm_pairs]
+			self._last_voice = host_v
+			self._last_rate_pct = rate_pct
+			self._last_volume_pct = volume_pct
+			self._last_title_slug = title_slug
+			self._last_provider = active_prov
+			self._last_files = []
+			self._last_music_track_path = music_track_path
+			self._last_music_intro_outro = bool(music_intro_outro_enabled)
+			self._last_music_intro_vol_pct = int(music_intro_volume_pct)
+			self._last_music_duck_vol_pct = int(music_duck_volume_pct)
+
+		use_music = bool(music_track_path and os.path.isfile(music_track_path))
+		chunk_queue: "queue.Queue[Tuple[int, Optional[str], Optional[Exception]]]" = queue.Queue(maxsize=2)
+
+		def _producer() -> None:
+			nonlocal active_prov, host_v, analyst_v
+			for idx, (spk, chunk_text) in enumerate(norm_pairs):
+				if cancel_ev.is_set():
+					break
+				v_use = host_v if spk == "host" else analyst_v
+				path: Optional[str] = None
+				err: Optional[Exception] = None
+				try:
+					path = self._synthesize_or_get_cached(
+						chunk_text, v_use, rate_pct, cancel_event=cancel_ev, provider=active_prov
+					)
+				except Exception as exc:
+					err = exc
+					if not cancel_ev.is_set() and active_prov.id != "edge":
+						try:
+							ev_use = e_host_v if spk == "host" else e_analyst_v
+							path = self._synthesize_or_get_cached(
+								chunk_text, ev_use, rate_pct, cancel_event=cancel_ev, provider=edge_prov
+							)
+							self._log_failure("dialogue provider failed, continuing with Edge", exc)
+							self._notify(on_notice, "provider_failed")
+							active_prov = edge_prov
+							host_v, analyst_v = e_host_v, e_analyst_v
+							err = None
+						except Exception as exc2:
+							err = exc2
+				if path is None:
+					chunk_queue.put((idx, None, err))
+					break
+				chunk_queue.put((idx, path, None))
+
+		def _consumer() -> None:
+			music_started_at: Optional[float] = None
+			music_active = False
+			completed = False
+			try:
+				if use_music and music_track_path:
+					if self.music_controller.start_broadcast_bed(
+						track_filepath=music_track_path,
+						intro_enabled=bool(music_intro_outro_enabled and self.intro_seconds > 0),
+						intro_volume_pct=music_intro_volume_pct,
+						duck_volume_pct=music_duck_volume_pct,
+					):
+						music_active = True
+						music_started_at = time.monotonic()
+
+				for expected_idx in range(len(norm_pairs)):
+					if cancel_ev.is_set():
+						break
+					_i, audio_path, err = chunk_queue.get()
+					if cancel_ev.is_set():
+						break
+					if err is not None or not audio_path:
+						if expected_idx == 0:
+							if music_active:
+								self.music_controller.stop()
+								music_active = False
+							if on_fallback is not None:
+								on_fallback(str(err or "offline"), full_plain)
+						break
+					if expected_idx == 0:
+						if music_active and music_started_at is not None:
+							self.music_controller.complete_intro_and_duck(
+								started_at=music_started_at,
+								cancel_event=cancel_ev,
+								intro_seconds=self.intro_seconds if music_intro_outro_enabled else 0.0,
+								duck_ramp_seconds=0.60,
+							)
+						if cancel_ev.is_set():
+							break
+						cancel_nvda_speech(self._cancel_speech_fn)
+
+					ok = self.player.play_chunk_blocking(
+						mp3_path=audio_path,
+						volume_pct=volume_pct,
+						session_cancel=cancel_ev,
+					)
+					if ok:
+						with self._lock:
+							if self._session_id == session_id:
+								self._last_files.append(audio_path)
+					if not ok or cancel_ev.is_set():
+						break
+				else:
+					completed = True
+
+				if music_active and completed and not cancel_ev.is_set():
+					self.music_controller.play_outro_and_stop(
+						cancel_event=cancel_ev,
+						outro_enabled=bool(music_intro_outro_enabled),
+						swell_seconds=2.0,
+						fade_out_seconds=1.5,
+					)
+					music_active = False
+			finally:
+				if music_active:
+					self.music_controller.stop()
+				with self._lock:
+					if self._session_id == session_id:
+						self._active = False
+						self._paused = False
+
+		threading.Thread(target=_producer, daemon=True, name="GWM-DialogueProducer").start()
+		threading.Thread(target=_consumer, daemon=True, name="GWM-DialogueConsumer").start()
+		return True

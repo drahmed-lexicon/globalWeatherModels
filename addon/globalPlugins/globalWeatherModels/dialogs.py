@@ -1931,6 +1931,9 @@ if HAS_WX:
 				("auto", _("Automatic (match NVDA language)")),
 				("ar", _("Arabic (العربية)")),
 				("en", _("English")),
+				("es", _("Spanish (Español)")),
+				("fr", _("French (Français)")),
+				("tr", _("Turkish (Türkçe)")),
 			]
 			self.lang_choice = gen_helper.addLabeledControl(
 				_("Report display &language:"),
@@ -2224,6 +2227,63 @@ if HAS_WX:
 			)
 			self.narrator_ar_choice.Bind(wx.EVT_CHOICE, self._on_voice_choice_changed)
 			self.narrator_en_choice.Bind(wx.EVT_CHOICE, self._on_voice_choice_changed)
+
+			self._broadcast_style_choices = [
+				("single", _("Single Announcer (Classic Broadcast)")),
+				("dialogue", _("Two-Host Radio Dialogue (Host + Meteorologist)")),
+			]
+			self.broadcast_style_choice = narrator_group.addLabeledControl(
+				_("&Broadcast presentation style:"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._broadcast_style_choices],
+			)
+			self._select_key(
+				self.broadcast_style_choice,
+				self._broadcast_style_choices,
+				self._store.broadcast_style,
+			)
+
+			self._analyst_ar_choices = [
+				("ar-SA-ZariyahNeural", "ar-SA-ZariyahNeural (Arabic Female)"),
+				("ar-SA-HamedNeural", "ar-SA-HamedNeural (Arabic Male)"),
+				("ar-EG-SalmaNeural", "ar-EG-SalmaNeural (Egyptian Female)"),
+				("ar-EG-ShakirNeural", "ar-EG-ShakirNeural (Egyptian Male)"),
+			]
+			self.analyst_ar_choice = narrator_group.addLabeledControl(
+				_("Dialogue meteorologist voice (&Arabic):"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._analyst_ar_choices],
+			)
+			self._select_key(
+				self.analyst_ar_choice,
+				self._analyst_ar_choices,
+				self._store.dialogue_analyst_voice_ar,
+			)
+
+			self._analyst_en_choices = [
+				("en-US-AvaNeural", "en-US-AvaNeural (US Female)"),
+				("en-US-AndrewNeural", "en-US-AndrewNeural (US Male)"),
+				("en-GB-SoniaNeural", "en-GB-SoniaNeural (UK Female)"),
+				("en-GB-RyanNeural", "en-GB-RyanNeural (UK Male)"),
+			]
+			self.analyst_en_choice = narrator_group.addLabeledControl(
+				_("Dialogue meteorologist voice (&English):"),
+				wx.Choice,
+				choices=[lbl for _k, lbl in self._analyst_en_choices],
+			)
+			self._select_key(
+				self.analyst_en_choice,
+				self._analyst_en_choices,
+				self._store.dialogue_analyst_voice_en,
+			)
+
+			self.on_this_day_bulletin_chk = narrator_group.addItem(
+				wx.CheckBox(
+					tab_audio,
+					label=_("Include 'On This Day' historical comparison in &bulletins & morning briefing"),
+				)
+			)
+			self.on_this_day_bulletin_chk.SetValue(self._store.include_on_this_day_in_bulletin)
 
 			self.narrator_rate_spin = narrator_group.addLabeledControl(
 				_("Narrator reading &speed (-20% to +40%):"),
@@ -2595,6 +2655,42 @@ if HAS_WX:
 			)
 			self.twilight_alerts_chk.SetValue(self._store.twilight_alerts_enabled)
 
+			self.quiet_hours_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Enable &Quiet Hours (Do Not Disturb) for background alerts"),
+				)
+			)
+			self.quiet_hours_chk.SetValue(self._store.quiet_hours_enabled)
+
+			self.quiet_start_ctrl = alerts_group.addLabeledControl(
+				_("Quiet Hours &start time (HH:MM, e.g. 23:00):"),
+				wx.TextCtrl,
+			)
+			self.quiet_start_ctrl.SetValue(self._store.quiet_hours_start)
+
+			self.quiet_end_ctrl = alerts_group.addLabeledControl(
+				_("Quiet Hours &end time (HH:MM, e.g. 07:00):"),
+				wx.TextCtrl,
+			)
+			self.quiet_end_ctrl.SetValue(self._store.quiet_hours_end)
+
+			self.quiet_allow_critical_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Allow &critical emergencies (strong earthquakes, tsunami, Red Alerts) to bypass Quiet Hours"),
+				)
+			)
+			self.quiet_allow_critical_chk.SetValue(self._store.quiet_hours_allow_critical)
+
+			self.quiet_mute_prayer_chk = alerts_group.addItem(
+				wx.CheckBox(
+					tab_alerts,
+					label=_("Also &mute daily prayer alerts during Quiet Hours"),
+				)
+			)
+			self.quiet_mute_prayer_chk.SetValue(self._store.quiet_hours_mute_prayer)
+
 			self.podcast_enabled_chk = alerts_group.addItem(
 				wx.CheckBox(
 					tab_alerts,
@@ -2955,8 +3051,10 @@ if HAS_WX:
 
 			gh_btns = guiHelper.ButtonHelper(wx.HORIZONTAL)
 			self.check_updates_btn = gh_btns.addButton(tab_upd, label=_("Check for &Updates Now"))
+			self.rerun_wizard_btn = gh_btns.addButton(tab_upd, label=_("Rerun Quick Setup &Wizard"))
 			gh_group.addItem(gh_btns)
 			self.check_updates_btn.Bind(wx.EVT_BUTTON, self._on_check_updates_now)
+			self.rerun_wizard_btn.Bind(wx.EVT_BUTTON, self._on_rerun_wizard)
 			upd_helper.addItem(gh_group)
 			_finalize_tab(tab_upd, upd_helper)
 
@@ -3854,6 +3952,11 @@ if HAS_WX:
 					return False
 			return True
 
+		def _on_rerun_wizard(self, _event: wx.Event) -> None:
+			cb = getattr(GlobalWeatherSettingsPanel, "wizard_launcher_cb", None)
+			if callable(cb):
+				wx.CallAfter(cb)
+
 		def onSave(self) -> None:
 			old_default = self._store.default_model
 			def_idx = self.default_model_choice.GetSelection()
@@ -3902,6 +4005,25 @@ if HAS_WX:
 				self._prayer_lead_choices[self.prayer_lead_choice.GetSelection()][0]
 			)
 			self._store.twilight_alerts_enabled = bool(self.twilight_alerts_chk.GetValue())
+			self._store.quiet_hours_enabled = bool(self.quiet_hours_chk.GetValue())
+			self._store.quiet_hours_start = self.quiet_start_ctrl.GetValue().strip()
+			self._store.quiet_hours_end = self.quiet_end_ctrl.GetValue().strip()
+			self._store.quiet_hours_allow_critical = bool(self.quiet_allow_critical_chk.GetValue())
+			self._store.quiet_hours_mute_prayer = bool(self.quiet_mute_prayer_chk.GetValue())
+			self._store.broadcast_style = (
+				self._current_choice_key(self.broadcast_style_choice, self._broadcast_style_choices)
+				or "single"
+			)
+			self._store.dialogue_analyst_voice_ar = (
+				self._current_choice_key(self.analyst_ar_choice, self._analyst_ar_choices)
+				or "ar-SA-ZariyahNeural"
+			)
+			self._store.dialogue_analyst_voice_en = (
+				self._current_choice_key(self.analyst_en_choice, self._analyst_en_choices)
+				or "en-US-AvaNeural"
+			)
+			self._store.include_on_this_day_in_bulletin = bool(self.on_this_day_bulletin_chk.GetValue())
+			self._store.include_on_this_day_in_morning = bool(self.on_this_day_bulletin_chk.GetValue())
 			self._store.podcast_enabled = bool(self.podcast_enabled_chk.GetValue())
 			self._store.podcast_time_hm = self.podcast_time_ctrl.GetValue().strip()
 			self._store.podcast_output_dir = self.podcast_dir_ctrl.GetValue().strip()

@@ -158,8 +158,17 @@ class MorningBriefingManager:
 		self._lock = threading.RLock()
 
 	def start_if_eligible(self) -> bool:
-		"""Checks time window & date stamp; if eligible, launches non-blocking delayed worker."""
+		"""Checks time window, quiet hours & date stamp; if eligible, launches non-blocking delayed worker."""
 		now_dt = self._now_fn()
+		from .quiet_hours import should_suppress_morning_briefing
+
+		if should_suppress_morning_briefing(
+			enabled=bool(getattr(self._store, "quiet_hours_enabled", False)),
+			start_hm=str(getattr(self._store, "quiet_hours_start", "23:00")),
+			end_hm=str(getattr(self._store, "quiet_hours_end", "07:00")),
+			now_dt=now_dt,
+		):
+			return False
 		if not should_trigger_morning_briefing(
 			enabled=self._store.morning_briefing_enabled,
 			now_dt=now_dt,

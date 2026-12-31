@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 
 ADDON_NAME = "globalWeatherModels"
-ADDON_VERSION = "3.1.2"
+ADDON_VERSION = "3.2.0"
 
 ADDON_GITHUB_REPO = "drahmed-lexicon/globalWeatherModels"
 ADDON_GITHUB_URL = f"https://github.com/{ADDON_GITHUB_REPO}"

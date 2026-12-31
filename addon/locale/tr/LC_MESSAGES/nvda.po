@@ -1,0 +1,601 @@
+# Turkish translations for Global Weather Models NVDA add-on.
+msgid ""
+msgstr ""
+"Project-Id-Version: globalWeatherModels 3.2.0\n"
+"POT-Creation-Date: 2026-12-31 08:00+0000\n"
+"PO-Revision-Date: 2026-12-31 08:00+0000\n"
+"Last-Translator: Global Weather Models Team\n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Global Weather Models"
+msgstr "Küresel Hava Durumu Modelleri"
+
+msgid "Current & Forecasts"
+msgstr "Güncel Durum ve Tahminler"
+
+msgid "Radar, Alerts & Specialized"
+msgstr "Radar, Uyarılar ve Özel Araçlar"
+
+msgid "Broadcast, AI & Audio"
+msgstr "Yayın, Yapay Zekâ ve Ses"
+
+msgid "History, Travel & Management"
+msgstr "Tarihçe, Seyahat ve Yönetim"
+
+msgid "Speak Current Weather"
+msgstr "Güncel hava durumunu seslendir"
+
+msgid "Detailed Hourly & 7-Day Report"
+msgstr "Ayrıntılı saatlik ve 7 günlük rapor"
+
+msgid "7-Day Global Models Outlook"
+msgstr "7 günlük küresel model görünümü"
+
+msgid "14-Day Ensemble Probabilities"
+msgstr "14 günlük topluluk olasılıkları"
+
+msgid "Compare Global Weather Models"
+msgstr "Küresel hava durumu modellerini karşılaştır"
+
+msgid "Model Run Changes & 10-Year Normals"
+msgstr "Model çalıştırma değişiklikleri ve 10 yıllık normaller"
+
+msgid "Directional Weather Radar (8 Compass Sectors)"
+msgstr "Yönlü hava radarı (8 pusula yönü)"
+
+msgid "Detect My Precise Location Now"
+msgstr "Kesin konumumu şimdi algıla"
+
+msgid "Live Airport METAR Ground Truth"
+msgstr "Canlı havalimanı METAR gözlemi"
+
+msgid "Best Time for Outdoor & Road Travel"
+msgstr "Dış mekân ve yolculuk için en uygun saat"
+
+msgid "Space Weather, Planets & Meteor Showers"
+msgstr "Uzay havası, gezegenler ve meteor yağmurları"
+
+msgid "River Discharge & Flood Monitor (GloFAS)"
+msgstr "Nehir debisi ve taşkın izleyici (GloFAS)"
+
+msgid "Daily Activity Indexes (Driving, Allergy, Outdoor)"
+msgstr "Günlük etkinlik indeksleri (Sürüş, Alerji, Açık Hava)"
+
+msgid "Air Quality & Dust Storm Forecast"
+msgstr "Hava kalitesi ve toz fırtınası tahmini"
+
+msgid "Marine Weather, Waves & Coastal Tides"
+msgstr "Deniz havası, dalgalar ve kıyı gelgitleri"
+
+msgid "Astronomy, Moon Distance, Hijri Date & Eclipses"
+msgstr "Astronomi, Ay mesafesi, Hicri tarih ve tutulmalar"
+
+msgid "Severe Weather & Eclipse Alerts"
+msgstr "Şiddetli hava ve tutulma uyarıları"
+
+msgid "Earthquake Monitor (USGS & EMSC + Archive)"
+msgstr "Deprem izleyici (USGS ve EMSC + Arşiv)"
+
+msgid "Model Accuracy Lab (Which Model Is Most Accurate?)"
+msgstr "Model doğruluk laboratuvarı"
+
+msgid "Global Natural Disasters, Cyclones & Volcanoes"
+msgstr "Küresel doğal afetler, kasırgalar ve yanardağlar"
+
+msgid "National & Regional Broadcast Weather Bulletin"
+msgstr "Ulusal ve bölgesel yayın hava bülteni"
+
+msgid "On This Day (1, 10 & 50 Years Ago)"
+msgstr "Tarihte bugün (1, 10 ve 50 yıl önce)"
+
+msgid "Toggle Quiet Hours (Do Not Disturb)"
+msgstr "Sessiz saatleri aç veya kapat (Rahatsız Etme)"
+
+msgid "Run Quick Setup Wizard"
+msgstr "Hızlı kurulum sihirbazını çalıştır"
+
+msgid "Welcome to Global Weather Models — Quick Setup Wizard"
+msgstr "Küresel Hava Durumu Modellerine Hoş Geldiniz — Hızlı Kurulum Sihirbazı"
+
+msgid "Step 1 of 3 — Your Location & Language"
+msgstr "Adım 1 / 3 — Konumunuz ve Diliniz"
+
+msgid "Step 2 of 3 — Optional High-Fidelity Audio Packs"
+msgstr "Adım 2 / 3 — İsteğe Bağlı Yüksek Kaliteli Ses Paketleri"
+
+msgid "Step 3 of 3 — Broadcast Style & Quiet Hours"
+msgstr "Adım 3 / 3 — Yayın Tarzı ve Sessiz Saatler"
+
+msgid "Step 1 of 3: Choose your default location, temperature unit, and report language."
+msgstr "Adım 1 / 3: Varsayılan konumunuzu, sıcaklık birimini ve rapor dilini seçin."
+
+msgid "&Detect My Precise Location Automatically"
+msgstr "Kesin konumumu otomatik &algıla"
+
+msgid "Or &search for your city (Arabic or English):"
+msgstr "Veya şehrinizi &arayın:"
+
+msgid "&Search City"
+msgstr "Şehir &Ara"
+
+msgid "Search &results (select one to add as default):"
+msgstr "Arama &sonuçları (varsayılan olarak eklemek için seçin):"
+
+msgid "&Temperature unit:"
+msgstr "&Sıcaklık birimi:"
+
+msgid "Celsius (°C)"
+msgstr "Santigrat (°C)"
+
+msgid "Fahrenheit (°F)"
+msgstr "Fahrenhayt (°F)"
+
+msgid "Report &language:"
+msgstr "Rapor &dili:"
+
+msgid "Automatic (follow NVDA language)"
+msgstr "Otomatik (NVDA dilini izle)"
+
+msgid "Arabic"
+msgstr "Arapça"
+
+msgid "English"
+msgstr "İngilizce"
+
+msgid "Download &Sound Effects Pack (~5.4 MB)"
+msgstr "&Ses Efektleri Paketini İndir (~5,4 MB)"
+
+msgid "Download Background &Music Pack (~44 MB)"
+msgstr "Arka Plan &Müzik Paketini İndir (~44 MB)"
+
+msgid "Status: Ready (optional — you can proceed without downloading)."
+msgstr "Durum: Hazır (isteğe bağlı — indirmeden devam edebilirsiniz)."
+
+msgid "&Broadcast presentation style:"
+msgstr "&Yayın sunum tarzı:"
+
+msgid "Single Announcer (Classic Broadcast)"
+msgstr "Tek Sunucu (Klasik Yayın)"
+
+msgid "Two-Host Radio Dialogue (Host + Meteorologist)"
+msgstr "İki Sunuculu Radyo Diyaloğu (Sunucu + Meteorolog)"
+
+msgid "Dialogue meteorologist voice (&Arabic):"
+msgstr "Diyalog meteorolog sesi (&Arapça):"
+
+msgid "Dialogue meteorologist voice (&English):"
+msgstr "Diyalog meteorolog sesi (&İngilizce):"
+
+msgid "Enable automatic &Morning Briefing once per day"
+msgstr "Günde bir kez otomatik &Sabah Özetini etkinleştir"
+
+msgid "Enable &Quiet Hours (23:00–07:00) to silence non-critical alerts"
+msgstr "Kritik olmayan uyarıları susturmak için &Sessiz Saatleri (23:00–07:00) etkinleştir"
+
+msgid "Enable &Quiet Hours (Do Not Disturb) for background alerts"
+msgstr "Arka plan uyarıları için &Sessiz Saatleri (Rahatsız Etme) etkinleştir"
+
+msgid "Quiet Hours &start time (HH:MM, e.g. 23:00):"
+msgstr "Sessiz Saatler &başlangıç saati (HH:MM, örn. 23:00):"
+
+msgid "Quiet Hours &end time (HH:MM, e.g. 07:00):"
+msgstr "Sessiz Saatler &bitiş saati (HH:MM, örn. 07:00):"
+
+msgid "Allow &critical emergencies (strong earthquakes, tsunami, Red Alerts) to bypass Quiet Hours"
+msgstr "&Kritik acil durumların (güçlü depremler, tsunami, kırmızı uyarılar) Sessiz Saatleri aşmasına izin ver"
+
+msgid "Also &mute daily prayer alerts during Quiet Hours"
+msgstr "Sessiz Saatler sırasında günlük &namaz uyarılarını da sustur"
+
+msgid "Automatically check for &add-on updates on GitHub"
+msgstr "GitHub'da eklenti &güncellemelerini otomatik denetle"
+
+msgid "< &Back"
+msgstr "< &Geri"
+
+msgid "&Next >"
+msgstr "&İleri >"
+
+msgid "&Finish"
+msgstr "&Bitir"
+
+msgid "S&kip Setup"
+msgstr "Kurulumu &Atla"
+
+msgid "Rerun Quick Setup &Wizard"
+msgstr "Hızlı Kurulum &Sihirbazını Yeniden Çalıştır"
+
+msgid "Check for &Updates Now"
+msgstr "&Güncellemeleri Şimdi Denetle"
+
+msgid "Quiet Hours enabled ({start} to {end}). Non-critical alerts are muted."
+msgstr "Sessiz Saatler etkinleştirildi ({start} - {end}). Kritik olmayan uyarılar susturuldu."
+
+msgid "Quiet Hours disabled. All configured weather alerts are active."
+msgstr "Sessiz Saatler devre dışı bırakıldı. Tüm yapılandırılmış uyarılar etkin."
+
+msgid "On This Day - {location}"
+msgstr "Tarihte Bugün - {location}"
+
+msgid "On This Day error: {error}"
+msgstr "Tarihte Bugün hatası: {error}"
+
+msgid "Comparing today's weather with 1, 10, and 50 years ago, please wait..."
+msgstr "Bugünün hava durumu 1, 10 ve 50 yıl öncesiyle karşılaştırılıyor, lütfen bekleyin..."
+
+msgid "View &Text Bulletin"
+msgstr "&Metin Bültenini Görüntüle"
+
+msgid "&Listen with Narrator & Music"
+msgstr "Sunucu ve Müzik ile &Dinle"
+
+msgid "&Save as MP3 Podcast"
+msgstr "MP3 Podcast Olarak &Kaydet"
+
+msgid "St&op Audio"
+msgstr "Sesi &Durdur"
+
+msgid "&Close"
+msgstr "&Kapat"
+
+msgid "Spanish (Español)"
+msgstr "İspanyolca (Español)"
+
+msgid "French (Français)"
+msgstr "Fransızca (Français)"
+
+msgid "Turkish (Türkçe)"
+msgstr "Türkçe"
+
+# --- Core Weather Reports, Models, WMO Conditions, Compass & Units ---
+
+msgid "Best Match (Auto)"
+msgstr "En İyi Eşleşme (Otomatik)"
+
+msgid "ECMWF IFS (European)"
+msgstr "ECMWF IFS (Avrupa)"
+
+msgid "NOAA GFS (American)"
+msgstr "NOAA GFS (Amerikan)"
+
+msgid "DWD ICON (German)"
+msgstr "DWD ICON (Alman)"
+
+msgid "CMC GEM (Canadian)"
+msgstr "CMC GEM (Kanada)"
+
+msgid "JMA Seamless (Japanese)"
+msgstr "JMA Seamless (Japon)"
+
+msgid "Met Office UKMO (British)"
+msgstr "Met Office UKMO (İngiliz)"
+
+msgid "Clear sky"
+msgstr "Açık gökyüzü"
+
+msgid "Mainly clear"
+msgstr "Çoğunlukla açık"
+
+msgid "Partly cloudy"
+msgstr "Parçalı bulutlu"
+
+msgid "Overcast"
+msgstr "Kapalı"
+
+msgid "Fog"
+msgstr "Sis"
+
+msgid "Depositing rime fog"
+msgstr "Kırağılı sis"
+
+msgid "Light drizzle"
+msgstr "Hafif çiseleme"
+
+msgid "Moderate drizzle"
+msgstr "Orta şiddette çiseleme"
+
+msgid "Dense drizzle"
+msgstr "Yoğun çiseleme"
+
+msgid "Light freezing drizzle"
+msgstr "Hafif dondurucu çiseleme"
+
+msgid "Dense freezing drizzle"
+msgstr "Yoğun dondurucu çiseleme"
+
+msgid "Slight rain"
+msgstr "Hafif yağmur"
+
+msgid "Moderate rain"
+msgstr "Orta şiddette yağmur"
+
+msgid "Heavy rain"
+msgstr "Şiddetli yağmur"
+
+msgid "Light freezing rain"
+msgstr "Hafif dondurucu yağmur"
+
+msgid "Heavy freezing rain"
+msgstr "Şiddetli dondurucu yağmur"
+
+msgid "Slight snow fall"
+msgstr "Hafif kar yağışı"
+
+msgid "Moderate snow fall"
+msgstr "Orta şiddette kar yağışı"
+
+msgid "Heavy snow fall"
+msgstr "Yoğun kar yağışı"
+
+msgid "Snow grains"
+msgstr "Kar tanecikleri"
+
+msgid "Slight rain showers"
+msgstr "Hafif sağanak yağış"
+
+msgid "Moderate rain showers"
+msgstr "Orta şiddette sağanak yağış"
+
+msgid "Violent rain showers"
+msgstr "Şiddetli sağanak yağış"
+
+msgid "Slight snow showers"
+msgstr "Hafif kar sağanağı"
+
+msgid "Heavy snow showers"
+msgstr "Yoğun kar sağanağı"
+
+msgid "Thunderstorm"
+msgstr "Gök gürültülü fırtına"
+
+msgid "Thunderstorm with slight hail"
+msgstr "Hafif dolulu gök gürültülü fırtına"
+
+msgid "Thunderstorm with heavy hail"
+msgstr "Şiddetli dolulu gök gürültülü fırtına"
+
+msgid "Unknown weather condition"
+msgstr "Bilinmeyen hava durumu"
+
+msgid "North"
+msgstr "Kuzey"
+
+msgid "North-Northeast"
+msgstr "Kuzey-Kuzeydoğu"
+
+msgid "Northeast"
+msgstr "Kuzeydoğu"
+
+msgid "East-Northeast"
+msgstr "Doğu-Kuzeydoğu"
+
+msgid "East"
+msgstr "Doğu"
+
+msgid "East-Southeast"
+msgstr "Doğu-Güneydoğu"
+
+msgid "Southeast"
+msgstr "Güneydoğu"
+
+msgid "South-Southeast"
+msgstr "Güney-Güneydoğu"
+
+msgid "South"
+msgstr "Güney"
+
+msgid "South-Southwest"
+msgstr "Güney-Güneybatı"
+
+msgid "Southwest"
+msgstr "Güneybatı"
+
+msgid "West-Southwest"
+msgstr "Batı-Güneybatı"
+
+msgid "West"
+msgstr "Batı"
+
+msgid "West-Northwest"
+msgstr "Batı-Kuzeybatı"
+
+msgid "Northwest"
+msgstr "Kuzeybatı"
+
+msgid "North-Northwest"
+msgstr "Kuzey-Kuzeybatı"
+
+msgid "Calm / Variable"
+msgstr "Sakin / Değişken"
+
+msgid "knots"
+msgstr "knot"
+
+msgid "inch"
+msgstr "inç"
+
+msgid "N/A"
+msgstr "Yok"
+
+msgid "Weather Forecast Report"
+msgstr "Hava Tahmini Raporu"
+
+msgid "Global Weather Models Comparison"
+msgstr "Küresel Hava Durumu Modelleri Karşılaştırması"
+
+msgid "Directional Weather Radar"
+msgstr "Yönlü Hava Radarı"
+
+msgid "Daily Activity Indexes"
+msgstr "Günlük Etkinlik İndeksleri"
+
+msgid "Earthquake Monitor"
+msgstr "Deprem İzleyici"
+
+msgid "Location"
+msgstr "Konum"
+
+msgid "Coordinates"
+msgstr "Koordinatlar"
+
+msgid "Elevation"
+msgstr "Rakım"
+
+msgid "Weather Model"
+msgstr "Hava Durumu Modeli"
+
+msgid "Observation Time"
+msgstr "Gözlem Zamanı"
+
+msgid "Current Weather"
+msgstr "Güncel Hava Durumu"
+
+msgid "Parameter"
+msgstr "Parametre"
+
+msgid "Value"
+msgstr "Değer"
+
+msgid "Condition"
+msgstr "Durum"
+
+msgid "Temperature"
+msgstr "Sıcaklık"
+
+msgid "Feels Like"
+msgstr "Hissedilen"
+
+msgid "Relative Humidity"
+msgstr "Bağıl Nem"
+
+msgid "Dew Point"
+msgstr "Çiğ Noktası"
+
+msgid "Sea-Level Pressure"
+msgstr "Deniz Seviyesi Basıncı"
+
+msgid "Wind"
+msgstr "Rüzgâr"
+
+msgid "Wind Speed"
+msgstr "Rüzgâr Hızı"
+
+msgid "Wind Gusts"
+msgstr "Rüzgâr Hamleleri"
+
+msgid "Wind Direction"
+msgstr "Rüzgâr Yönü"
+
+msgid "Cloud Cover"
+msgstr "Bulutluluk"
+
+msgid "Precipitation"
+msgstr "Yağış"
+
+msgid "Rain"
+msgstr "Yağmur"
+
+msgid "Snowfall"
+msgstr "Kar Yağışı"
+
+msgid "Visibility"
+msgstr "Görüş Mesafesi"
+
+msgid "UV Index"
+msgstr "UV İndeksi"
+
+msgid "Hourly Forecast"
+msgstr "Saatlik Tahmin"
+
+msgid "Next {hours} Hours"
+msgstr "Gelecek {hours} Saat"
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "Precip. Prob."
+msgstr "Yağış Olas."
+
+msgid "7-Day Daily Forecast"
+msgstr "7 Günlük Tahmin"
+
+msgid "Date"
+msgstr "Tarih"
+
+msgid "Max Temp"
+msgstr "En Yüksek"
+
+msgid "Min Temp"
+msgstr "En Düşük"
+
+msgid "Total Precip."
+msgstr "Toplam Yağış"
+
+msgid "Max Wind"
+msgstr "En Yüksek Rüzgâr"
+
+msgid "Sunrise"
+msgstr "Gün Doğumu"
+
+msgid "Sunset"
+msgstr "Gün Batımı"
+
+msgid "Max UV"
+msgstr "En Yüksek UV"
+
+msgid "Copy Report to Clipboard"
+msgstr "Raporu Panoya Kopyala"
+
+msgid "Report copied to clipboard."
+msgstr "Rapor panoya kopyalandı."
+
+msgid "Current Conditions Across Models"
+msgstr "Modeller Arası Güncel Durum"
+
+msgid "Model Differences Summary (Max - Min Spread)"
+msgstr "Model Farkları Özeti (En Yüksek - En Düşük)"
+
+msgid "Range / Spread"
+msgstr "Aralık / Fark"
+
+msgid "Lowest Model"
+msgstr "En Düşük Model"
+
+msgid "Highest Model"
+msgstr "En Yüksek Model"
+
+msgid "7-Day Forecast Comparison Across Models"
+msgstr "Modeller Arası 7 Günlük Tahmin Karşılaştırması"
+
+msgid "Daily Max / Min Temp"
+msgstr "Günlük En Yüksek / En Düşük"
+
+msgid "Models Compared"
+msgstr "Karşılaştırılan Modeller"
+
+msgid "gusts"
+msgstr "hamleler"
+
+msgid "Broadcast Weather Bulletin"
+msgstr "Yayın Hava Durumu Bülteni"
+
+msgid "Air Quality & Dust Report"
+msgstr "Hava Kalitesi ve Toz Raporu"
+
+msgid "Marine Weather & Wave Bulletin"
+msgstr "Deniz Havası ve Dalga Bülteni"
+
+msgid "Active Severe Weather & Air Quality Alerts"
+msgstr "Aktif Şiddetli Hava ve Hava Kalitesi Uyarıları"
+
+msgid "14-Day Ensemble & Probabilistic Forecast"
+msgstr "14 Günlük Topluluk ve Olasılık Tahmini"
+
+msgid "Historical Weather Archive"
+msgstr "Tarihsel Hava Durumu Arşivi"
+

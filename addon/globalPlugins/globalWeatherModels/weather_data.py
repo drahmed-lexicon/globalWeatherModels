@@ -264,13 +264,21 @@ def clear_translation_cache() -> None:
 	_MO_CACHE.clear()
 
 
+SUPPORTED_REPORT_LANGUAGES: Tuple[str, ...] = ("ar", "en", "es", "fr", "tr")
+
+
 def resolve_language_code(lang_preference: str = "auto") -> str:
-	"""Resolves 'auto', 'ar', or 'en' into a concrete 2-letter language code ('ar' or 'en')."""
+	"""Resolves 'auto' or an explicit code ('ar', 'en', 'es', 'fr', 'tr') into a concrete 2-letter code."""
 	pref = (lang_preference or "auto").strip().lower()
-	if pref in ("ar", "en"):
+	if pref in SUPPORTED_REPORT_LANGUAGES:
 		return pref
 	nvda_lang = _get_nvda_ui_language_tag()
-	return "ar" if _is_arabic_locale_tag(nvda_lang) else "en"
+	if _is_arabic_locale_tag(nvda_lang):
+		return "ar"
+	base = (nvda_lang or "").strip().replace("-", "_").split("_", 1)[0].lower()
+	if base in SUPPORTED_REPORT_LANGUAGES:
+		return base
+	return "en"
 
 
 def get_translator(lang_preference: str = "auto") -> Tuple[Callable[[str], str], str]:
@@ -756,15 +764,26 @@ def format_current_speech(
 			if c.precipitation_mm is not None and c.precipitation_mm > 0:
 				parts.append(f"الهطول {format_precip(c.precipitation_mm, units, tr)}")
 			return "، ".join(parts) + "."
+		if lang == "en":
+			parts = [
+				f"{report.location_name} ({model_label}): {condition}",
+				f"Temperature {temp_str}, feels like {feels_str}",
+				f"Wind {wind_dir_str} at {wind_str}",
+			]
+			if c.humidity_pct is not None:
+				parts.append(f"Humidity {format_pct(c.humidity_pct, tr)}")
+			if c.precipitation_mm is not None and c.precipitation_mm > 0:
+				parts.append(f"Precipitation {format_precip(c.precipitation_mm, units, tr)}")
+			return ", ".join(parts) + "."
 		parts = [
 			f"{report.location_name} ({model_label}): {condition}",
-			f"Temperature {temp_str}, feels like {feels_str}",
-			f"Wind {wind_dir_str} at {wind_str}",
+			f"{tr('Temperature')} {temp_str}, {tr('Feels Like')} {feels_str}",
+			f"{tr('Wind')} {wind_dir_str} {wind_str}",
 		]
 		if c.humidity_pct is not None:
-			parts.append(f"Humidity {format_pct(c.humidity_pct, tr)}")
+			parts.append(f"{tr('Relative Humidity')} {format_pct(c.humidity_pct, tr)}")
 		if c.precipitation_mm is not None and c.precipitation_mm > 0:
-			parts.append(f"Precipitation {format_precip(c.precipitation_mm, units, tr)}")
+			parts.append(f"{tr('Precipitation')} {format_precip(c.precipitation_mm, units, tr)}")
 		return ", ".join(parts) + "."
 
 	# Detailed spoken mode
@@ -788,15 +807,26 @@ def format_current_speech(
 			f"الغطاء السحابي: {cloud_str}، الهطول: {precip_str}. "
 			f"مدى الرؤية: {vis_str}، مؤشر الأشعة فوق البنفسجية: {uv_str}."
 		)
+	if lang == "en":
+		return (
+			f"{report.location_name}, Model: {model_label}. "
+			f"Condition: {condition}. "
+			f"Temperature: {temp_str}, Feels like: {feels_str}, Dew point: {dew_str}. "
+			f"Relative humidity: {format_pct(c.humidity_pct, tr)}. "
+			f"Sea-level pressure: {press_str}. "
+			f"Wind: {wind_full_dir} at {wind_str}, gusts {gust_str}. "
+			f"Cloud cover: {cloud_str}, Precipitation: {precip_str}. "
+			f"Visibility: {vis_str}, UV index: {uv_str}."
+		)
 	return (
-		f"{report.location_name}, Model: {model_label}. "
-		f"Condition: {condition}. "
-		f"Temperature: {temp_str}, Feels like: {feels_str}, Dew point: {dew_str}. "
-		f"Relative humidity: {format_pct(c.humidity_pct, tr)}. "
-		f"Sea-level pressure: {press_str}. "
-		f"Wind: {wind_full_dir} at {wind_str}, gusts {gust_str}. "
-		f"Cloud cover: {cloud_str}, Precipitation: {precip_str}. "
-		f"Visibility: {vis_str}, UV index: {uv_str}."
+		f"{report.location_name}, {tr('Weather Model')}: {model_label}. "
+		f"{tr('Condition')}: {condition}. "
+		f"{tr('Temperature')}: {temp_str}, {tr('Feels Like')}: {feels_str}, {tr('Dew Point')}: {dew_str}. "
+		f"{tr('Relative Humidity')}: {format_pct(c.humidity_pct, tr)}. "
+		f"{tr('Sea-Level Pressure')}: {press_str}. "
+		f"{tr('Wind')}: {wind_full_dir} {wind_str}, {tr('gusts')} {gust_str}. "
+		f"{tr('Cloud Cover')}: {cloud_str}, {tr('Precipitation')}: {precip_str}. "
+		f"{tr('Visibility')}: {vis_str}, {tr('UV Index')}: {uv_str}."
 	)
 
 
@@ -804,18 +834,30 @@ SPEECH_TEMPLATE_PRESETS: Dict[str, Dict[str, str]] = {
 	"ultra_brief": {
 		"ar": "{city}: {temp}، {condition}.",
 		"en": "{city}: {temp}, {condition}.",
+		"es": "{city}: {temp}, {condition}.",
+		"fr": "{city} : {temp}, {condition}.",
+		"tr": "{city}: {temp}, {condition}.",
 	},
 	"balanced": {
 		"ar": "{city} ({model}): {condition}، الحرارة {temp} والمحسوسة {feels_like}، الرياح {wind}، الرطوبة {humidity}.",
 		"en": "{city} ({model}): {condition}, {temp} (feels like {feels_like}), wind {wind}, humidity {humidity}.",
+		"es": "{city} ({model}): {condition}, {temp} (sensación térmica {feels_like}), viento {wind}, humedad {humidity}.",
+		"fr": "{city} ({model}) : {condition}, {temp} (ressenti {feels_like}), vent {wind}, humidité {humidity}.",
+		"tr": "{city} ({model}): {condition}, {temp} (hissedilen {feels_like}), rüzgâr {wind}, nem {humidity}.",
 	},
 	"detailed": {
 		"ar": "{city} ({model}): {condition}، الحرارة {temp}، المحسوسة {feels_like}، الرطوبة {humidity}، الرياح {wind}، الضغط {pressure}، الغبار {dust}.",
 		"en": "{city} ({model}): {condition}, {temp}, feels like {feels_like}, humidity {humidity}, wind {wind}, pressure {pressure}, dust {dust}.",
+		"es": "{city} ({model}): {condition}, {temp}, sensación {feels_like}, humedad {humidity}, viento {wind}, presión {pressure}, polvo {dust}.",
+		"fr": "{city} ({model}) : {condition}, {temp}, ressenti {feels_like}, humidité {humidity}, vent {wind}, pression {pressure}, poussière {dust}.",
+		"tr": "{city} ({model}): {condition}, {temp}, hissedilen {feels_like}, nem {humidity}, rüzgâr {wind}, basınç {pressure}, toz {dust}.",
 	},
 	"meteorological": {
 		"ar": "{city} | النموذج {model} | {condition} | حرارة {temp} (محسوسة {feels_like}) | ضغط {pressure} | رياح {wind} | رطوبة {humidity} | غبار {dust}.",
 		"en": "{city} | {model} | {condition} | T {temp} (FL {feels_like}) | P {pressure} | Wind {wind} | RH {humidity} | Dust {dust}.",
+		"es": "{city} | {model} | {condition} | T {temp} (ST {feels_like}) | P {pressure} | Viento {wind} | HR {humidity} | Polvo {dust}.",
+		"fr": "{city} | {model} | {condition} | T {temp} (R {feels_like}) | P {pressure} | Vent {wind} | HR {humidity} | Poussière {dust}.",
+		"tr": "{city} | {model} | {condition} | S {temp} (H {feels_like}) | B {pressure} | Rüzgâr {wind} | Nem {humidity} | Toz {dust}.",
 	},
 }
 
@@ -869,7 +911,7 @@ def format_current_speech_with_template(
 		if p == "brief":
 			p = "ultra_brief"
 		pair = SPEECH_TEMPLATE_PRESETS.get(p) or SPEECH_TEMPLATE_PRESETS["balanced"]
-		tpl = pair["ar"] if lang == "ar" else pair["en"]
+		tpl = pair.get(lang) or pair["en"]
 
 	try:
 		return tpl.format_map(tokens)

@@ -1,0 +1,601 @@
+# Spanish translations for Global Weather Models NVDA add-on.
+msgid ""
+msgstr ""
+"Project-Id-Version: globalWeatherModels 3.2.0\n"
+"POT-Creation-Date: 2026-12-31 08:00+0000\n"
+"PO-Revision-Date: 2026-12-31 08:00+0000\n"
+"Last-Translator: Global Weather Models Team\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Global Weather Models"
+msgstr "Modelos Meteorológicos Globales"
+
+msgid "Current & Forecasts"
+msgstr "Actualidad y Pronósticos"
+
+msgid "Radar, Alerts & Specialized"
+msgstr "Radar, Alertas y Especializados"
+
+msgid "Broadcast, AI & Audio"
+msgstr "Emisión, IA y Audio"
+
+msgid "History, Travel & Management"
+msgstr "Historia, Viajes y Gestión"
+
+msgid "Speak Current Weather"
+msgstr "Anunciar el tiempo actual"
+
+msgid "Detailed Hourly & 7-Day Report"
+msgstr "Informe detallado por horas y 7 días"
+
+msgid "7-Day Global Models Outlook"
+msgstr "Perspectiva de modelos globales a 7 días"
+
+msgid "14-Day Ensemble Probabilities"
+msgstr "Probabilidades por conjuntos a 14 días"
+
+msgid "Compare Global Weather Models"
+msgstr "Comparar modelos meteorológicos globales"
+
+msgid "Model Run Changes & 10-Year Normals"
+msgstr "Cambios de ejecución y normales de 10 años"
+
+msgid "Directional Weather Radar (8 Compass Sectors)"
+msgstr "Radar meteorológico direccional (8 sectores)"
+
+msgid "Detect My Precise Location Now"
+msgstr "Detectar mi ubicación precisa ahora"
+
+msgid "Live Airport METAR Ground Truth"
+msgstr "Observación METAR en vivo del aeropuerto"
+
+msgid "Best Time for Outdoor & Road Travel"
+msgstr "Mejor horario para salir y viajar"
+
+msgid "Space Weather, Planets & Meteor Showers"
+msgstr "Clima espacial, planetas y lluvias de meteoros"
+
+msgid "River Discharge & Flood Monitor (GloFAS)"
+msgstr "Monitor de ríos e inundaciones (GloFAS)"
+
+msgid "Daily Activity Indexes (Driving, Allergy, Outdoor)"
+msgstr "Índices diarios de actividad (Conducción, Alergia, Exterior)"
+
+msgid "Air Quality & Dust Storm Forecast"
+msgstr "Calidad del aire y pronóstico de polvo"
+
+msgid "Marine Weather, Waves & Coastal Tides"
+msgstr "Clima marino, oleaje y mareas costeras"
+
+msgid "Astronomy, Moon Distance, Hijri Date & Eclipses"
+msgstr "Astronomía, distancia lunar, fecha islámica y eclipses"
+
+msgid "Severe Weather & Eclipse Alerts"
+msgstr "Alertas de clima severo y eclipses"
+
+msgid "Earthquake Monitor (USGS & EMSC + Archive)"
+msgstr "Monitor de terremotos (USGS y EMSC + Archivo)"
+
+msgid "Model Accuracy Lab (Which Model Is Most Accurate?)"
+msgstr "Laboratorio de precisión de modelos"
+
+msgid "Global Natural Disasters, Cyclones & Volcanoes"
+msgstr "Desastres naturales globales, ciclones y volcanes"
+
+msgid "National & Regional Broadcast Weather Bulletin"
+msgstr "Boletín meteorológico nacional y regional"
+
+msgid "On This Day (1, 10 & 50 Years Ago)"
+msgstr "Tal día como hoy (hace 1, 10 y 50 años)"
+
+msgid "Toggle Quiet Hours (Do Not Disturb)"
+msgstr "Activar o desactivar horas de silencio (No molestar)"
+
+msgid "Run Quick Setup Wizard"
+msgstr "Ejecutar asistente de configuración rápida"
+
+msgid "Welcome to Global Weather Models — Quick Setup Wizard"
+msgstr "Bienvenido a Modelos Meteorológicos Globales — Asistente rápido"
+
+msgid "Step 1 of 3 — Your Location & Language"
+msgstr "Paso 1 de 3 — Tu ubicación e idioma"
+
+msgid "Step 2 of 3 — Optional High-Fidelity Audio Packs"
+msgstr "Paso 2 de 3 — Paquetes de audio de alta fidelidad (opcionales)"
+
+msgid "Step 3 of 3 — Broadcast Style & Quiet Hours"
+msgstr "Paso 3 de 3 — Estilo de emisión y horas de silencio"
+
+msgid "Step 1 of 3: Choose your default location, temperature unit, and report language."
+msgstr "Paso 1 de 3: Elige tu ubicación predeterminada, unidad de temperatura e idioma de los informes."
+
+msgid "&Detect My Precise Location Automatically"
+msgstr "&Detectar mi ubicación precisa automáticamente"
+
+msgid "Or &search for your city (Arabic or English):"
+msgstr "O &busca tu ciudad:"
+
+msgid "&Search City"
+msgstr "&Buscar ciudad"
+
+msgid "Search &results (select one to add as default):"
+msgstr "&Resultados de búsqueda (selecciona uno como predeterminado):"
+
+msgid "&Temperature unit:"
+msgstr "Unidad de &temperatura:"
+
+msgid "Celsius (°C)"
+msgstr "Celsius (°C)"
+
+msgid "Fahrenheit (°F)"
+msgstr "Fahrenheit (°F)"
+
+msgid "Report &language:"
+msgstr "&Idioma de los informes:"
+
+msgid "Automatic (follow NVDA language)"
+msgstr "Automático (seguir idioma de NVDA)"
+
+msgid "Arabic"
+msgstr "Árabe"
+
+msgid "English"
+msgstr "Inglés"
+
+msgid "Download &Sound Effects Pack (~5.4 MB)"
+msgstr "Descargar paquete de &efectos de sonido (~5,4 MB)"
+
+msgid "Download Background &Music Pack (~44 MB)"
+msgstr "Descargar paquete de &música de fondo (~44 MB)"
+
+msgid "Status: Ready (optional — you can proceed without downloading)."
+msgstr "Estado: Listo (opcional — puedes continuar sin descargar)."
+
+msgid "&Broadcast presentation style:"
+msgstr "Estilo de &presentación de emisión:"
+
+msgid "Single Announcer (Classic Broadcast)"
+msgstr "Locutor único (Emisión clásica)"
+
+msgid "Two-Host Radio Dialogue (Host + Meteorologist)"
+msgstr "Diálogo radiofónico a dos voces (Presentador + Meteorólogo)"
+
+msgid "Dialogue meteorologist voice (&Arabic):"
+msgstr "Voz del meteorólogo en diálogo (&árabe):"
+
+msgid "Dialogue meteorologist voice (&English):"
+msgstr "Voz del meteorólogo en diálogo (&inglés):"
+
+msgid "Enable automatic &Morning Briefing once per day"
+msgstr "Activar &resumen matutino automático una vez al día"
+
+msgid "Enable &Quiet Hours (23:00–07:00) to silence non-critical alerts"
+msgstr "Activar horas de &silencio (23:00–07:00) para silenciar alertas no críticas"
+
+msgid "Enable &Quiet Hours (Do Not Disturb) for background alerts"
+msgstr "Activar horas de &silencio (No molestar) para alertas en segundo plano"
+
+msgid "Quiet Hours &start time (HH:MM, e.g. 23:00):"
+msgstr "Hora de &inicio de silencio (HH:MM, ej. 23:00):"
+
+msgid "Quiet Hours &end time (HH:MM, e.g. 07:00):"
+msgstr "Hora de &fin de silencio (HH:MM, ej. 07:00):"
+
+msgid "Allow &critical emergencies (strong earthquakes, tsunami, Red Alerts) to bypass Quiet Hours"
+msgstr "Permitir que las &emergencias críticas (terremotos fuertes, tsunamis, alertas rojas) omitan las horas de silencio"
+
+msgid "Also &mute daily prayer alerts during Quiet Hours"
+msgstr "Silenciar también las alertas de &oración durante las horas de silencio"
+
+msgid "Automatically check for &add-on updates on GitHub"
+msgstr "Buscar &actualizaciones del complemento en GitHub automáticamente"
+
+msgid "< &Back"
+msgstr "< &Atrás"
+
+msgid "&Next >"
+msgstr "&Siguiente >"
+
+msgid "&Finish"
+msgstr "&Finalizar"
+
+msgid "S&kip Setup"
+msgstr "&Omitir configuración"
+
+msgid "Rerun Quick Setup &Wizard"
+msgstr "Volver a ejecutar el &asistente rápido"
+
+msgid "Check for &Updates Now"
+msgstr "Buscar &actualizaciones ahora"
+
+msgid "Quiet Hours enabled ({start} to {end}). Non-critical alerts are muted."
+msgstr "Horas de silencio activadas ({start} a {end}). Las alertas no críticas están silenciadas."
+
+msgid "Quiet Hours disabled. All configured weather alerts are active."
+msgstr "Horas de silencio desactivadas. Todas las alertas configuradas están activas."
+
+msgid "On This Day - {location}"
+msgstr "Tal día como hoy - {location}"
+
+msgid "On This Day error: {error}"
+msgstr "Error en Tal día como hoy: {error}"
+
+msgid "Comparing today's weather with 1, 10, and 50 years ago, please wait..."
+msgstr "Comparando el tiempo de hoy con hace 1, 10 y 50 años, por favor espera..."
+
+msgid "View &Text Bulletin"
+msgstr "Ver boletín de &texto"
+
+msgid "&Listen with Narrator & Music"
+msgstr "&Escuchar con locutor y música"
+
+msgid "&Save as MP3 Podcast"
+msgstr "&Guardar como pódcast MP3"
+
+msgid "St&op Audio"
+msgstr "&Detener audio"
+
+msgid "&Close"
+msgstr "&Cerrar"
+
+msgid "Spanish (Español)"
+msgstr "Español"
+
+msgid "French (Français)"
+msgstr "Francés (Français)"
+
+msgid "Turkish (Türkçe)"
+msgstr "Turco (Türkçe)"
+
+# --- Core Weather Reports, Models, WMO Conditions, Compass & Units ---
+
+msgid "Best Match (Auto)"
+msgstr "Mejor coincidencia (Automático)"
+
+msgid "ECMWF IFS (European)"
+msgstr "ECMWF IFS (Europeo)"
+
+msgid "NOAA GFS (American)"
+msgstr "NOAA GFS (Estadounidense)"
+
+msgid "DWD ICON (German)"
+msgstr "DWD ICON (Alemán)"
+
+msgid "CMC GEM (Canadian)"
+msgstr "CMC GEM (Canadiense)"
+
+msgid "JMA Seamless (Japanese)"
+msgstr "JMA Seamless (Japonés)"
+
+msgid "Met Office UKMO (British)"
+msgstr "Met Office UKMO (Británico)"
+
+msgid "Clear sky"
+msgstr "Cielo despejado"
+
+msgid "Mainly clear"
+msgstr "Mayormente despejado"
+
+msgid "Partly cloudy"
+msgstr "Parcialmente nublado"
+
+msgid "Overcast"
+msgstr "Cubierto"
+
+msgid "Fog"
+msgstr "Niebla"
+
+msgid "Depositing rime fog"
+msgstr "Niebla con escarcha"
+
+msgid "Light drizzle"
+msgstr "Llovizna ligera"
+
+msgid "Moderate drizzle"
+msgstr "Llovizna moderada"
+
+msgid "Dense drizzle"
+msgstr "Llovizna densa"
+
+msgid "Light freezing drizzle"
+msgstr "Llovizna helada ligera"
+
+msgid "Dense freezing drizzle"
+msgstr "Llovizna helada densa"
+
+msgid "Slight rain"
+msgstr "Lluvia ligera"
+
+msgid "Moderate rain"
+msgstr "Lluvia moderada"
+
+msgid "Heavy rain"
+msgstr "Lluvia fuerte"
+
+msgid "Light freezing rain"
+msgstr "Lluvia helada ligera"
+
+msgid "Heavy freezing rain"
+msgstr "Lluvia helada fuerte"
+
+msgid "Slight snow fall"
+msgstr "Nevada ligera"
+
+msgid "Moderate snow fall"
+msgstr "Nevada moderada"
+
+msgid "Heavy snow fall"
+msgstr "Nevada fuerte"
+
+msgid "Snow grains"
+msgstr "Granos de nieve"
+
+msgid "Slight rain showers"
+msgstr "Chubascos ligeros"
+
+msgid "Moderate rain showers"
+msgstr "Chubascos moderados"
+
+msgid "Violent rain showers"
+msgstr "Chubascos violentos"
+
+msgid "Slight snow showers"
+msgstr "Chubascos de nieve ligeros"
+
+msgid "Heavy snow showers"
+msgstr "Chubascos de nieve fuertes"
+
+msgid "Thunderstorm"
+msgstr "Tormenta eléctrica"
+
+msgid "Thunderstorm with slight hail"
+msgstr "Tormenta con granizo ligero"
+
+msgid "Thunderstorm with heavy hail"
+msgstr "Tormenta con granizo fuerte"
+
+msgid "Unknown weather condition"
+msgstr "Condición meteorológica desconocida"
+
+msgid "North"
+msgstr "Norte"
+
+msgid "North-Northeast"
+msgstr "Nornoreste"
+
+msgid "Northeast"
+msgstr "Noreste"
+
+msgid "East-Northeast"
+msgstr "Estenoreste"
+
+msgid "East"
+msgstr "Este"
+
+msgid "East-Southeast"
+msgstr "Estesureste"
+
+msgid "Southeast"
+msgstr "Sureste"
+
+msgid "South-Southeast"
+msgstr "Sursureste"
+
+msgid "South"
+msgstr "Sur"
+
+msgid "South-Southwest"
+msgstr "Sursuroeste"
+
+msgid "Southwest"
+msgstr "Suroeste"
+
+msgid "West-Southwest"
+msgstr "Oestesuroeste"
+
+msgid "West"
+msgstr "Oeste"
+
+msgid "West-Northwest"
+msgstr "Oestenoroeste"
+
+msgid "Northwest"
+msgstr "Noroeste"
+
+msgid "North-Northwest"
+msgstr "Nornoroeste"
+
+msgid "Calm / Variable"
+msgstr "Calma / Variable"
+
+msgid "knots"
+msgstr "nudos"
+
+msgid "inch"
+msgstr "pulg."
+
+msgid "N/A"
+msgstr "N/D"
+
+msgid "Weather Forecast Report"
+msgstr "Informe de pronóstico meteorológico"
+
+msgid "Global Weather Models Comparison"
+msgstr "Comparación de modelos meteorológicos globales"
+
+msgid "Directional Weather Radar"
+msgstr "Radar meteorológico direccional"
+
+msgid "Daily Activity Indexes"
+msgstr "Índices diarios de actividad"
+
+msgid "Earthquake Monitor"
+msgstr "Monitor de terremotos"
+
+msgid "Location"
+msgstr "Ubicación"
+
+msgid "Coordinates"
+msgstr "Coordenadas"
+
+msgid "Elevation"
+msgstr "Altitud"
+
+msgid "Weather Model"
+msgstr "Modelo meteorológico"
+
+msgid "Observation Time"
+msgstr "Hora de observación"
+
+msgid "Current Weather"
+msgstr "Tiempo actual"
+
+msgid "Parameter"
+msgstr "Parámetro"
+
+msgid "Value"
+msgstr "Valor"
+
+msgid "Condition"
+msgstr "Condición"
+
+msgid "Temperature"
+msgstr "Temperatura"
+
+msgid "Feels Like"
+msgstr "Sensación térmica"
+
+msgid "Relative Humidity"
+msgstr "Humedad relativa"
+
+msgid "Dew Point"
+msgstr "Punto de rocío"
+
+msgid "Sea-Level Pressure"
+msgstr "Presión al nivel del mar"
+
+msgid "Wind"
+msgstr "Viento"
+
+msgid "Wind Speed"
+msgstr "Velocidad del viento"
+
+msgid "Wind Gusts"
+msgstr "Rachas de viento"
+
+msgid "Wind Direction"
+msgstr "Dirección del viento"
+
+msgid "Cloud Cover"
+msgstr "Nubosidad"
+
+msgid "Precipitation"
+msgstr "Precipitación"
+
+msgid "Rain"
+msgstr "Lluvia"
+
+msgid "Snowfall"
+msgstr "Nieve"
+
+msgid "Visibility"
+msgstr "Visibilidad"
+
+msgid "UV Index"
+msgstr "Índice UV"
+
+msgid "Hourly Forecast"
+msgstr "Pronóstico por horas"
+
+msgid "Next {hours} Hours"
+msgstr "Próximas {hours} horas"
+
+msgid "Time"
+msgstr "Hora"
+
+msgid "Precip. Prob."
+msgstr "Prob. precip."
+
+msgid "7-Day Daily Forecast"
+msgstr "Pronóstico diario de 7 días"
+
+msgid "Date"
+msgstr "Fecha"
+
+msgid "Max Temp"
+msgstr "Temp. máx."
+
+msgid "Min Temp"
+msgstr "Temp. mín."
+
+msgid "Total Precip."
+msgstr "Precip. total"
+
+msgid "Max Wind"
+msgstr "Viento máx."
+
+msgid "Sunrise"
+msgstr "Amanecer"
+
+msgid "Sunset"
+msgstr "Atardecer"
+
+msgid "Max UV"
+msgstr "UV máx."
+
+msgid "Copy Report to Clipboard"
+msgstr "Copiar informe al portapapeles"
+
+msgid "Report copied to clipboard."
+msgstr "Informe copiado al portapapeles."
+
+msgid "Current Conditions Across Models"
+msgstr "Condiciones actuales entre modelos"
+
+msgid "Model Differences Summary (Max - Min Spread)"
+msgstr "Resumen de diferencias entre modelos (Amplitud máx. - mín.)"
+
+msgid "Range / Spread"
+msgstr "Rango / Amplitud"
+
+msgid "Lowest Model"
+msgstr "Modelo más bajo"
+
+msgid "Highest Model"
+msgstr "Modelo más alto"
+
+msgid "7-Day Forecast Comparison Across Models"
+msgstr "Comparación de pronóstico a 7 días entre modelos"
+
+msgid "Daily Max / Min Temp"
+msgstr "Temp. máx. / mín. diaria"
+
+msgid "Models Compared"
+msgstr "Modelos comparados"
+
+msgid "gusts"
+msgstr "rachas"
+
+msgid "Broadcast Weather Bulletin"
+msgstr "Boletín meteorológico de emisión"
+
+msgid "Air Quality & Dust Report"
+msgstr "Informe de calidad del aire y polvo"
+
+msgid "Marine Weather & Wave Bulletin"
+msgstr "Boletín marino y de oleaje"
+
+msgid "Active Severe Weather & Air Quality Alerts"
+msgstr "Alertas activas de clima severo y calidad del aire"
+
+msgid "14-Day Ensemble & Probabilistic Forecast"
+msgstr "Pronóstico probabilístico por conjuntos a 14 días"
+
+msgid "Historical Weather Archive"
+msgstr "Archivo meteorológico histórico"
+

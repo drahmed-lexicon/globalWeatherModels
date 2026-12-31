@@ -303,3 +303,88 @@ def generate_podcast_episode(
 		mixed_with_music=mixed,
 		pruned_count=pruned,
 	)
+
+
+def generate_dialogue_podcast_episode(
+	turns: List[Any],
+	location_name: str,
+	output_dir: str,
+	synthesize_turn_fn: Callable[[str, str], bytes],
+	include_music: bool = True,
+	music_track_path: Optional[str] = None,
+	max_episodes: int = 7,
+	lang_preference: str = "auto",
+	episode_dt: Optional[datetime] = None,
+	ffmpeg_lookup_fn: Callable[[str], Optional[str]] = shutil.which,
+	audio_ext: str = "mp3",
+	max_workers: int = 2,
+) -> PodcastEpisodeResult:
+	"""Synthesizes a two-host dialogue (`[(speaker, text), ...]`) into a single podcast MP3/WAV."""
+	_tr, lang = get_translator(lang_preference)
+	dt = episode_dt or datetime.now()
+	ep_date = dt.strftime("%Y-%m-%d")
+	safe_city = "".join(ch if ch.isalnum() else "_" for ch in (location_name or "city").split(",")[0]).strip("_") or "city"
+	os.makedirs(output_dir, exist_ok=True)
+	ext_clean = "wav" if (audio_ext or "").strip().lower() == "wav" else "mp3"
+	dest_mp3 = os.path.join(output_dir, f"gwm_podcast_{ep_date}_{safe_city}_dialogue.mp3")
+	dest_path = dest_mp3 if ext_clean == "mp3" else os.path.join(output_dir, f"gwm_podcast_{ep_date}_{safe_city}_dialogue.wav")
+
+	work_items: List[tuple[str, str]] = []
+	for t in turns or ():
+		spk = str(getattr(t, "speaker", "host") or "host").strip().lower()
+		txt = str(getattr(t, "text", "") or "").strip()
+		if not txt:
+			continue
+		norm = normalize_for_broadcast_tts(txt, language="ar" if lang == "ar" else "en")
+		if norm:
+			work_items.append(("analyst" if spk == "analyst" else "host", norm))
+	if not work_items:
+		raise PodcastGenerationError("Empty dialogue podcast script.")
+
+	workers = max(1, min(int(max_workers), len(work_items)))
+	if workers == 1:
+		audio_parts = [b for b in (synthesize_turn_fn(s, tx) for s, tx in work_items) if b]
+	else:
+		with ThreadPoolExecutor(max_workers=workers) as pool:
+			results = list(pool.map(lambda item: synthesize_turn_fn(item[0], item[1]), work_items))
+		audio_parts = [b for b in results if b]
+	if not audio_parts:
+		raise PodcastGenerationError("Dialogue TTS synthesizer produced no audio data.")
+
+	mixed = False
+	has_music = bool(include_music and music_track_path and os.path.isfile(music_track_path))
+	ffmpeg_bin = ffmpeg_lookup_fn("ffmpeg") if has_music else None
+
+	if ffmpeg_bin and music_track_path:
+		with tempfile.NamedTemporaryFile(suffix=f".{ext_clean}", delete=False) as tf:
+			tmp_voice = tf.name
+		try:
+			if ext_clean == "wav":
+				_concat_wav_chunks(audio_parts, tmp_voice)
+			else:
+				with open(tmp_voice, "wb") as fp:
+					fp.write(b"".join(audio_parts))
+			mixed = _mix_podcast_with_ffmpeg(tmp_voice, music_track_path, dest_mp3, ffmpeg_bin)
+			if mixed:
+				dest_path = dest_mp3
+		finally:
+			try:
+				os.remove(tmp_voice)
+			except OSError:
+				pass
+
+	if not mixed:
+		if ext_clean == "wav":
+			_concat_wav_chunks(audio_parts, dest_path)
+		else:
+			with open(dest_path, "wb") as fp:
+				fp.write(b"".join(audio_parts))
+
+	pruned = prune_old_podcast_episodes(output_dir, max_episodes=max_episodes)
+	return PodcastEpisodeResult(
+		filepath=dest_path,
+		location_name=location_name,
+		episode_date=ep_date,
+		mixed_with_music=mixed,
+		pruned_count=pruned,
+	)

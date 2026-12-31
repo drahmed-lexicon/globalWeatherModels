@@ -149,6 +149,20 @@ from .regional_gazetteer import (
 	list_all_presets,
 	resolve_custom_country_preset,
 )
+from .first_run_wizard import FirstRunWizardDialog, should_show_first_run_wizard
+from .on_this_day import (
+	OnThisDayClient,
+	OnThisDayError,
+	format_on_this_day_html,
+	format_on_this_day_summary,
+	format_on_this_day_text,
+)
+from .two_host_broadcast import (
+	format_dialogue_html,
+	format_dialogue_text,
+	generate_smart_two_host_dialogue,
+)
+from .weather_podcast import generate_dialogue_podcast_episode
 from .doc_help import bind_f1_help, open_addon_documentation
 from .earthquakes import (
 	EarthquakeApiError,
@@ -379,6 +393,12 @@ _LAYER_KEY_MAP: Dict[str, str] = {
 	"shift+n": "regional_bulletin",
 	"shift+ى": "regional_bulletin",
 	"shift+آ": "regional_bulletin",
+	"shift+y": "on_this_day",
+	"shift+غ": "on_this_day",
+	"shift+إ": "on_this_day",
+	"shift+q": "toggle_quiet_hours",
+	"shift+ض": "toggle_quiet_hours",
+	"shift+\u064e": "toggle_quiet_hours",
 	"g": "sonification",
 	"ل": "sonification",
 	"لأ": "sonification",
@@ -540,6 +560,10 @@ def resolve_layer_action(gesture: Any) -> str:
 				return "generate_podcast"
 			if has_shift_mod and vk_code == 0x4E:
 				return "regional_bulletin"
+			if has_shift_mod and vk_code == 0x59:
+				return "on_this_day"
+			if has_shift_mod and vk_code == 0x51:
+				return "toggle_quiet_hours"
 			if not has_shift_mod and vk_code in _LAYER_VK_MAP:
 				return _LAYER_VK_MAP[vk_code]
 
@@ -607,6 +631,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self.accuracy_store = ModelAccuracyStore(storage_dir=self.store.storage_dir)
 		self.climate_trends_client = ClimateTrendsClient(storage_dir=self.store.storage_dir)
 		self.regional_bulletin_client = RegionalBulletinClient()
+		self.on_this_day_client = OnThisDayClient(storage_dir=self.store.storage_dir)
 		self._last_csv_export_spec: Optional[Tuple[str, Any]] = None
 		self.alert_monitor = SevereWeatherAlertMonitor(
 			store=self.store,
@@ -631,6 +656,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		self._historical_dlg: Optional[HistoricalWeatherDialog] = None
 		self._earthquake_dlg: Optional[EarthquakeMonitorDialog] = None
 		self._regional_dlg: Optional[RegionalBulletinDialog] = None
+		self._wizard_dlg: Optional[Any] = None
 		self._hub_dlg: Optional[WeatherCommandHubDialog] = None
 		self._update_dlg: Optional[UpdateAvailableDialog] = None
 		self._startup_update_timer: Optional[threading.Timer] = None
@@ -650,6 +676,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			GlobalWeatherSettingsPanel.client_instance = self.client
 			GlobalWeatherSettingsPanel.sound_manager_instance = self.sound_manager
 			GlobalWeatherSettingsPanel.alert_monitor_instance = self.alert_monitor
+			GlobalWeatherSettingsPanel.wizard_launcher_cb = self._open_first_run_wizard
 			GlobalWeatherSettingsPanel.narrator_instance = self.voice_narrator
 			GlobalWeatherSettingsPanel.morning_briefing_instance = self.morning_briefing
 			GlobalWeatherSettingsPanel.addon_version = CURRENT_ADDON_VERSION
@@ -665,6 +692,12 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			self._schedule_startup_update_check()
 			if self.store.auto_detect_location_on_startup:
 				self._schedule_startup_auto_location()
+			if should_show_first_run_wizard(
+				self.store.first_run_completed, len(self.store.list_locations())
+			):
+				t_wiz = threading.Timer(5.0, lambda: _call_on_ui(self._open_first_run_wizard))
+				t_wiz.daemon = True
+				t_wiz.start()
 
 		if wx is not None:
 			wx.CallAfter(self._register_tools_menu_item)
@@ -749,6 +782,7 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"_historical_dlg",
 			"_earthquake_dlg",
 			"_regional_dlg",
+			"_wizard_dlg",
 			"_manager_dlg",
 			"_hub_dlg",
 			"_update_dlg",
@@ -834,6 +868,8 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"climate_trends": self.script_showClimateTrends,
 			"generate_podcast": self.script_generateWeatherPodcast,
 			"regional_bulletin": self.script_openRegionalBulletinDialog,
+			"on_this_day": self.script_showOnThisDay,
+			"toggle_quiet_hours": self.script_toggleQuietHours,
 			"sonification": self.script_openSonificationDialog,
 			"ensemble_forecast": self.script_showEnsembleForecast,
 			"run_diff_climate": self.script_showRunDiffAndClimate,
@@ -1729,6 +1765,43 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			_call_on_ui(_speak_fallback)
 
 		ar_voice, en_voice = self._active_provider_voices()
+		if is_extended_bulletin and self.store.broadcast_style == "dialogue":
+			def _dialogue_worker() -> None:
+				turns, _used_ai = generate_smart_two_host_dialogue(
+					bulletin_text=raw_text,
+					source_title=title_slug,
+					lang_preference=lang_pref,
+					ai_enabled=self.store.ai_analyst_enabled,
+					api_key=self.store.gemini_api_key,
+					ai_model=self.store.ai_analyst_model,
+				)
+				self.voice_narrator.narrate_dialogue(
+					turns=turns,
+					language_pref=lang_pref,
+					host_arabic_voice=ar_voice,
+					analyst_arabic_voice=self.store.dialogue_analyst_voice_ar,
+					host_english_voice=en_voice,
+					analyst_english_voice=self.store.dialogue_analyst_voice_en,
+					edge_host_ar=self.store.narrator_voice_ar,
+					edge_analyst_ar=self.store.dialogue_analyst_voice_ar,
+					edge_host_en=self.store.narrator_voice_en,
+					edge_analyst_en=self.store.dialogue_analyst_voice_en,
+					rate_pct=self.store.narrator_rate_pct,
+					volume_pct=self.store.narrator_volume_pct,
+					ambience_mode=eff_ambience,
+					weather_sound_category=snd_cat,
+					weather_sound_volume=self.store.weather_sound_volume,
+					music_track_path=music_filepath,
+					music_intro_outro_enabled=self.store.music_intro_outro_enabled,
+					music_intro_volume_pct=self.store.music_intro_volume_pct,
+					music_duck_volume_pct=self.store.music_duck_volume_pct,
+					title_slug=title_slug,
+					on_fallback=_on_fallback,
+					on_notice=self._on_narrator_notice,
+				)
+
+			threading.Thread(target=_dialogue_worker, daemon=True, name="GWM-DialoguePrep").start()
+			return
 		self.voice_narrator.narrate_text(
 			raw_text=raw_text,
 			language_pref=lang_pref,
@@ -2755,6 +2828,9 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 			"climate_trends": lambda: self._fetch_and_present_climate_trends(force_refresh=False),
 			"generate_podcast": lambda: self._generate_weather_podcast_episode(scheduled=False),
 			"regional_bulletin": self._open_regional_bulletin_dialog,
+			"on_this_day": lambda: self._fetch_and_present_on_this_day(force_refresh=False),
+			"toggle_quiet_hours": lambda: self._toggle_quiet_hours(),
+			"rerun_first_run_wizard": self._open_first_run_wizard,
 			"export_latest_csv": self._prompt_export_latest_csv,
 			"weather_bulletin": lambda: self._fetch_and_present_bulletin(force_refresh=False),
 			"narrate_bulletin": lambda: self._narrate_broadcast_bulletin(force_refresh=False),
@@ -3654,12 +3730,6 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def script_showBestTimeWindows(self, gesture: Any) -> None:
 		self._fetch_and_present_best_time(force_refresh=False)
 
-	@_weather_script(
-		# Translators: Input help message for river discharge and flood monitoring.
-		description=_(
-			"Opens the 14-day River Discharge and Flood Monitor (Open-Meteo GloFAS) for the active location."
-		),
-	)
 	def _fetch_and_present_model_accuracy(self, force_refresh: bool = False) -> None:
 		loc = self._require_active_location()
 		if loc is None:
@@ -3867,6 +3937,12 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 		title = _("Data Sources Health Diagnostics")
 		ui.browseableMessage(html_doc, title=title, isHtml=True)
 
+	@_weather_script(
+		# Translators: Input help message for river discharge and flood monitoring.
+		description=_(
+			"Opens the 14-day River Discharge and Flood Monitor (Open-Meteo GloFAS) for the active location."
+		),
+	)
 	def script_showRiverFloodMonitor(self, gesture: Any) -> None:
 		self._fetch_and_present_flood_monitor(force_refresh=False)
 
@@ -3897,12 +3973,6 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	def script_showPrayerTwilightIss(self, gesture: Any) -> None:
 		self._fetch_and_present_prayer_twilight_iss(force_refresh=False)
 
-	@_weather_script(
-		# Translators: Input help message for Data Sources Health Diagnostics.
-		description=_(
-			"Runs a parallel health and latency check across all weather, seismic, disaster, ISS, Windows Location, and AI data sources."
-		),
-	)
 	def _fetch_and_present_climate_trends(self, force_refresh: bool = False) -> None:
 		loc = self._require_active_location()
 		if loc is None:
@@ -4233,7 +4303,9 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 						voice_id = self.store.elevenlabs_voice_id or provider.default_voice(lang_code)
 					else:
 						voice_id = (
-							self.store.narrator_voice_ar if lang_code == "ar" else self.store.narrator_voice_en
+							self.store.narrator_voice_ar
+							if lang_code == "ar"
+							else (self.store.narrator_voice_en if lang_code == "en" else provider.default_voice(lang_code))
 						) or provider.default_voice(lang_code)
 
 					out_dir = self.store.podcast_output_dir or resolve_default_podcast_dir()
@@ -4274,7 +4346,9 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 
 						fb = EdgeProvider()
 						fb_voice = (
-							self.store.narrator_voice_ar if lang_code == "ar" else self.store.narrator_voice_en
+							self.store.narrator_voice_ar
+							if lang_code == "ar"
+							else (self.store.narrator_voice_en if lang_code == "en" else fb.default_voice(lang_code))
 						) or fb.default_voice(lang_code)
 						res = generate_podcast_episode(
 							script_text=bulletin_txt,
@@ -4331,6 +4405,103 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 
 		self._run_async(_worker, announce_fetching=wait_msg)
 
+	def _fetch_and_present_on_this_day(self, force_refresh: bool = False) -> None:
+		loc = self._require_active_location()
+		if loc is None:
+			return
+		wait_msg = _("Comparing today's weather with 1, 10, and 50 years ago, please wait...")
+
+		def _worker() -> None:
+			try:
+				today_max = None
+				today_min = None
+				try:
+					cached = self.client.cache.get(loc.latitude, loc.longitude, self.store.active_model)
+					if cached is not None and cached.daily:
+						today_max = cached.daily[0].temp_max_c
+						today_min = cached.daily[0].temp_min_c
+				except Exception:
+					pass
+				rep = self.on_this_day_client.fetch_on_this_day(
+					latitude=loc.latitude,
+					longitude=loc.longitude,
+					location_name=loc.display_name(),
+					today_max_c=today_max,
+					today_min_c=today_min,
+					force_refresh=force_refresh,
+				)
+				units = self._unit_preferences()
+				lang_pref = self.store.report_language
+				self._last_report_text = format_on_this_day_text(rep, units, lang_pref)
+				summary = format_on_this_day_summary(rep, units, lang_pref)
+				html_doc = format_on_this_day_html(rep, units, lang_pref)
+				title = _("On This Day - {location}").format(location=loc.display_name())
+				_call_on_ui(ui.message, summary)
+				_call_on_ui(ui.browseableMessage, html_doc, title, True)
+			except OnThisDayError as exc:
+				_call_on_ui(ui.message, _("On This Day error: {error}").format(error=str(exc)))
+			except Exception as exc:
+				_call_on_ui(ui.message, _("Unexpected error in On This Day: {error}").format(error=str(exc)))
+
+		self._run_async(_worker, announce_fetching=wait_msg)
+
+	def _toggle_quiet_hours(self) -> None:
+		new_state = not self.store.quiet_hours_enabled
+		self.store.quiet_hours_enabled = new_state
+		if self.alert_monitor is not None and hasattr(self.alert_monitor, "notify_settings_changed"):
+			self.alert_monitor.notify_settings_changed()
+		if new_state:
+			ui.message(
+				_("Quiet Hours enabled ({start} to {end}). Non-critical alerts are muted.").format(
+					start=self.store.quiet_hours_start,
+					end=self.store.quiet_hours_end,
+				)
+			)
+		else:
+			ui.message(_("Quiet Hours disabled. All configured weather alerts are active."))
+
+	def _open_first_run_wizard(self) -> None:
+		if FirstRunWizardDialog is None or gui is None or wx is None:
+			return
+		if self._wizard_dlg is not None and self._wizard_dlg.IsShown():
+			self._wizard_dlg.Raise()
+			self._wizard_dlg.SetFocus()
+			return
+
+		def _download_pack_cb(pack_id: str, on_status: Callable[[str], None]) -> None:
+			def _dl() -> None:
+				try:
+					from .audio_packs import download_and_install_audio_pack, load_audio_packs_catalog
+
+					cat = {p.id: p for p in load_audio_packs_catalog()}
+					pack = cat.get(pack_id)
+					if pack is None:
+						on_status(_("Audio pack not found in catalog."))
+						return
+					on_status(_("Downloading {name}...").format(name=pack.name))
+					download_and_install_audio_pack(pack)
+					on_status(_("Installed {name} successfully!").format(name=pack.name))
+				except Exception as exc:
+					on_status(_("Download failed: {error}").format(error=str(exc)))
+
+			threading.Thread(target=_dl, daemon=True).start()
+
+		gui.mainFrame.prePopup()
+		try:
+			dlg = FirstRunWizardDialog(
+				parent=gui.mainFrame,
+				store=self.store,
+				client=self.client,
+				on_auto_detect=lambda: self._auto_detect_current_location(silent=False),
+				on_download_pack=_download_pack_cb,
+			)
+			self._wizard_dlg = dlg
+			dlg.ShowModal()
+			dlg.Destroy()
+			self._wizard_dlg = None
+		finally:
+			gui.mainFrame.postPopup()
+
 	def _prompt_export_latest_csv(self) -> None:
 		if self._last_csv_export_spec is None:
 			ui.message(
@@ -4381,6 +4552,12 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 
 		wx.CallAfter(_show_csv_dlg)
 
+	@_weather_script(
+		# Translators: Input help message for Data Sources Health Diagnostics.
+		description=_(
+			"Runs a parallel health and latency check across all weather, seismic, disaster, ISS, Windows Location, and AI data sources."
+		),
+	)
 	def script_showSourcesDiagnostics(self, gesture: Any) -> None:
 		self._fetch_and_present_diagnostics()
 
@@ -4410,6 +4587,24 @@ class _ActiveGlobalPlugin(_BaseGlobalPlugin):  # type: ignore
 	)
 	def script_openRegionalBulletinDialog(self, gesture: Any) -> None:
 		self._open_regional_bulletin_dialog()
+
+	@_weather_script(
+		# Translators: Input help message for 'On This Day' historical comparison.
+		description=_(
+			"Compares today's weather with the exact same calendar date 1, 10, and 50 years ago using ERA5 historical data."
+		),
+	)
+	def script_showOnThisDay(self, gesture: Any) -> None:
+		self._fetch_and_present_on_this_day(force_refresh=False)
+
+	@_weather_script(
+		# Translators: Input help message for toggling Quiet Hours (Do Not Disturb).
+		description=_(
+			"Toggles Quiet Hours (Do Not Disturb) on or off to mute non-critical background alerts while allowing critical emergencies."
+		),
+	)
+	def script_toggleQuietHours(self, gesture: Any) -> None:
+		self._toggle_quiet_hours()
 
 	@_weather_script(
 		# Translators: Input help message for opening the Unified Command Hub.

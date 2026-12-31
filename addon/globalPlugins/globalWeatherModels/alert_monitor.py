@@ -1228,6 +1228,16 @@ class SevereWeatherAlertMonitor:
 					active_alerts = self.scan_locations(force_refresh=False)
 					if not self._stop_event.is_set() and active_alerts:
 						new_alerts = self.deduplicator.filter_new_or_escalated(active_alerts)
+						from .quiet_hours import filter_alerts_for_quiet_hours
+
+						new_alerts = filter_alerts_for_quiet_hours(
+							new_alerts,
+							enabled=bool(getattr(self.store, "quiet_hours_enabled", False)),
+							start_hm=str(getattr(self.store, "quiet_hours_start", "23:00")),
+							end_hm=str(getattr(self.store, "quiet_hours_end", "07:00")),
+							allow_critical=bool(getattr(self.store, "quiet_hours_allow_critical", True)),
+							mute_prayer=bool(getattr(self.store, "quiet_hours_mute_prayer", False)),
+						)
 						if new_alerts:
 							self._on_alert(new_alerts)
 				except Exception:
@@ -1240,6 +1250,16 @@ class SevereWeatherAlertMonitor:
 					pt_alerts = self.scan_prayer_and_twilight_only()
 					if not self._stop_event.is_set() and pt_alerts:
 						new_pt = self.deduplicator.filter_new_or_escalated(pt_alerts)
+						from .quiet_hours import filter_alerts_for_quiet_hours
+
+						new_pt = filter_alerts_for_quiet_hours(
+							new_pt,
+							enabled=bool(getattr(self.store, "quiet_hours_enabled", False)),
+							start_hm=str(getattr(self.store, "quiet_hours_start", "23:00")),
+							end_hm=str(getattr(self.store, "quiet_hours_end", "07:00")),
+							allow_critical=bool(getattr(self.store, "quiet_hours_allow_critical", True)),
+							mute_prayer=bool(getattr(self.store, "quiet_hours_mute_prayer", False)),
+						)
 						if new_pt:
 							self._on_alert(new_pt)
 				except Exception:

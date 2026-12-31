@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: globalWeatherModels 3.1.2\n"
+"Project-Id-Version: globalWeatherModels 3.2.0\n"
 "POT-Creation-Date: 2026-12-14 16:05+0200\n"
 "PO-Revision-Date: 2026-12-14 16:05+0200\n"
 "Last-Translator: Global Weather Models Contributors\n"
@@ -2798,4 +2798,184 @@ msgstr "&حفظ كبودكاست MP3"
 
 msgid "Generates a comprehensive AI or local TV/radio-style bulletin for any country (e.g. Egypt, Saudi Arabia) or world region with narration and MP3 podcast export."
 msgstr "تولّد نشرة جوية إخبارية شاملة بالذكاء الاصطناعي أو محليًا لأي دولة (مثل مصر والسعودية) أو إقليم عالمي مع السرد الصوتي وتصدير بودكاست MP3."
+
+# --- v3.2.0 Two-Host Dialogue, On This Day, First-Run Wizard & Quiet Hours ---
+
+msgid "Comparing today's weather with 1, 10, and 50 years ago, please wait..."
+msgstr "جارٍ مقارنة طقس اليوم بمثل هذا اليوم قبل عام و10 أعوام و50 عامًا، يرجى الانتظار..."
+
+msgid "Compares today's weather with the exact same calendar date 1, 10, and 50 years ago using ERA5 historical data."
+msgstr "يقارن طقس اليوم بنفس التاريخ التقويمي قبل عام و10 أعوام و50 عامًا عبر بيانات ERA5 التاريخية."
+
+msgid "Toggles Quiet Hours (Do Not Disturb) on or off to mute non-critical background alerts while allowing critical emergencies."
+msgstr "يفعّل أو يعطّل ساعات الهدوء (عدم الإزعاج) لكتم التنبيهات الخلفية غير الحرجة مع السماح بمرور الطوارئ القصوى."
+
+msgid "Quiet Hours disabled. All configured weather alerts are active."
+msgstr "تم تعطيل ساعات الهدوء. جميع تنبيهات الطقس المفعّلة نشطة الآن."
+
+msgid "On This Day - {location}"
+msgstr "في مثل هذا اليوم - {location}"
+
+msgid "Quiet Hours enabled ({start} to {end}). Non-critical alerts are muted."
+msgstr "تم تفعيل ساعات الهدوء ({start} إلى {end}). التنبيهات غير الحرجة مكتومة."
+
+msgid "Audio pack not found in catalog."
+msgstr "لم يتم العثور على الحزمة الصوتية في الكتالوج."
+
+msgid "On This Day error: {error}"
+msgstr "خطأ في ميزة في مثل هذا اليوم: {error}"
+
+msgid "Unexpected error in On This Day: {error}"
+msgstr "حدث خطأ غير متوقع في ميزة في مثل هذا اليوم: {error}"
+
+msgid "Downloading {name}..."
+msgstr "جارٍ تنزيل {name}..."
+
+msgid "Installed {name} successfully!"
+msgstr "تم تثبيت {name} بنجاح!"
+
+msgid "Download failed: {error}"
+msgstr "فشل التنزيل: {error}"
+
+msgid "&Broadcast presentation style:"
+msgstr "&نمط التقديم الإذاعي:"
+
+msgid "Dialogue meteorologist voice (&Arabic):"
+msgstr "صوت خبير الأرصاد في الحوار (&العربية):"
+
+msgid "Dialogue meteorologist voice (&English):"
+msgstr "صوت خبير الأرصاد في الحوار (&الإنجليزية):"
+
+msgid "Quiet Hours &start time (HH:MM, e.g. 23:00):"
+msgstr "وقت &بداية ساعات الهدوء (HH:MM مثل 23:00):"
+
+msgid "Quiet Hours &end time (HH:MM, e.g. 07:00):"
+msgstr "وقت &نهاية ساعات الهدوء (HH:MM مثل 07:00):"
+
+msgid "Single Announcer (Classic Broadcast)"
+msgstr "مذيع واحد (نشرة إذاعية تقليدية)"
+
+msgid "Two-Host Radio Dialogue (Host + Meteorologist)"
+msgstr "حوار إذاعي ثنائي (مقدّم + خبير أرصاد)"
+
+msgid "Rerun Quick Setup &Wizard"
+msgstr "إعادة تشغيل &معالج الإعداد السريع"
+
+msgid "Include 'On This Day' historical comparison in &bulletins & morning briefing"
+msgstr "تضمين مقارنة «في مثل هذا اليوم» في ال&نشرات وموجز الصباح"
+
+msgid "Enable &Quiet Hours (Do Not Disturb) for background alerts"
+msgstr "تفعيل &ساعات الهدوء (عدم الإزعاج) للتنبيهات الخلفية"
+
+msgid "Allow &critical emergencies (strong earthquakes, tsunami, Red Alerts) to bypass Quiet Hours"
+msgstr "السماح لل&طوارئ القصوى (الزلازل القوية، التسونامي، الإنذار الأحمر) بتجاوز ساعات الهدوء"
+
+msgid "Also &mute daily prayer alerts during Quiet Hours"
+msgstr "&كتم تنبيهات مواقيت الصلاة أيضًا أثناء ساعات الهدوء"
+
+msgid "Or &search for your city (Arabic or English):"
+msgstr "أو &ابحث عن مدينتك (بالعربية أو الإنجليزية):"
+
+msgid "Search &results (select one to add as default):"
+msgstr "&نتائج البحث (اختر مدينة لتعيينها افتراضية):"
+
+msgid "Report &language:"
+msgstr "&لغة التقارير:"
+
+msgid "Step 1 of 3 — Your Location & Language"
+msgstr "الخطوة 1 من 3 — موقعك ولغتك"
+
+msgid "Step 2 of 3 — Optional High-Fidelity Audio Packs"
+msgstr "الخطوة 2 من 3 — حزم الصوتيات عالية النقاء (اختيارية)"
+
+msgid "Step 3 of 3 — Broadcast Style & Quiet Hours"
+msgstr "الخطوة 3 من 3 — نمط النشرات وساعات الهدوء"
+
+msgid "Welcome to Global Weather Models — Quick Setup Wizard"
+msgstr "مرحبًا بك في راصد نماذج الطقس العالمية — معالج الإعداد السريع"
+
+msgid "Step 1 of 3: Choose your default location, temperature unit, and report language."
+msgstr "الخطوة 1 من 3: اختر موقعك الافتراضي ووحدة الحرارة ولغة التقارير."
+
+msgid "&Search City"
+msgstr "&بحث عن المدينة"
+
+msgid "Automatic (follow NVDA language)"
+msgstr "تلقائي (يتبع لغة NVDA)"
+
+msgid "Arabic"
+msgstr "العربية"
+
+msgid "Step 2 of 3: Global Weather Models stays lightweight (~0.5 MB) by keeping high-fidelity Sound Effects and Broadcast Music as optional one-click downloads. You can download them now or skip and install them anytime from NVDA Settings."
+msgstr "الخطوة 2 من 3: تحافظ الإضافة على حجمها الخفيف (~0.5 ميجابايت) عبر توفير المؤثرات الصوتية والموسيقى الإذاعية كحزم اختيارية بضغطة زر. يمكنك تنزيلها الآن أو تخطيها وتثبيتها لاحقًا من الإعدادات."
+
+msgid "Download &Sound Effects Pack (~5.4 MB)"
+msgstr "تنزيل حزمة ال&مؤثرات الصوتية (~5.4 ميجابايت)"
+
+msgid "Download Background &Music Pack (~44 MB)"
+msgstr "تنزيل حزمة ال&موسيقى الخلفية (~44 ميجابايت)"
+
+msgid "Status: Ready (optional — you can proceed without downloading)."
+msgstr "الحالة: جاهز (اختياري — يمكنك المتابعة دون تنزيل)."
+
+msgid "Step 3 of 3: Personalize your radio presentation style, morning briefing, quiet hours, and automatic updates."
+msgstr "الخطوة 3 من 3: خصّص نمط التقديم الإذاعي، وموجز الصباح، وساعات الهدوء، والتحديث التلقائي."
+
+msgid "< &Back"
+msgstr "< ال&سابق"
+
+msgid "&Next >"
+msgstr "ال&تالي >"
+
+msgid "&Finish"
+msgstr "&إنهاء"
+
+msgid "S&kip Setup"
+msgstr "&تخطي الإعداد"
+
+msgid "&Detect My Precise Location Automatically"
+msgstr "&رصد موقعي الدقيق تلقائيًا"
+
+msgid "Enable automatic &Morning Briefing once per day"
+msgstr "تفعيل &موجز الصباح التلقائي مرة يوميًا"
+
+msgid "Enable &Quiet Hours (23:00–07:00) to silence non-critical alerts"
+msgstr "تفعيل &ساعات الهدوء (23:00–07:00) لكتم التنبيهات غير الحرجة"
+
+msgid "Automatically check for &add-on updates on GitHub"
+msgstr "التحقق تلقائيًا من &تحديثات الإضافة على GitHub"
+
+msgid "Please enter a city name to search."
+msgstr "يرجى إدخال اسم مدينة للبحث."
+
+msgid "No matching cities were found."
+msgstr "لم يتم العثور على مدن مطابقة."
+
+msgid "On This Day (1, 10 & 50 Years Ago)"
+msgstr "في مثل هذا اليوم (قبل 1 و10 و50 عامًا)"
+
+msgid "Compares today's weather with the exact same calendar date 1, 10, and 50 years ago via ERA5."
+msgstr "يقارن طقس اليوم بنفس التاريخ قبل عام و10 أعوام و50 عامًا عبر ERA5."
+
+msgid "Toggle Quiet Hours (Do Not Disturb)"
+msgstr "تفعيل أو تعطيل ساعات الهدوء (عدم الإزعاج)"
+
+msgid "Quickly enables or disables Quiet Hours alert suppression while respecting critical emergency overrides."
+msgstr "يفعّل أو يعطّل كتم التنبيهات أثناء ساعات الهدوء بسرعة مع احترام استثناءات الطوارئ القصوى."
+
+msgid "Run Quick Setup Wizard"
+msgstr "تشغيل معالج الإعداد السريع"
+
+msgid "Re-opens the 3-step welcome wizard to configure location, optional audio packs, broadcast style, and quiet hours."
+msgstr "يعيد فتح معالج الترحيب ذي الخطوات الثلاث لضبط الموقع والصوتيات الاختيارية ونمط التقديم وساعات الهدوء."
+
+msgid "Spanish (Español)"
+msgstr "الإسبانية (Español)"
+
+msgid "French (Français)"
+msgstr "الفرنسية (Français)"
+
+msgid "Turkish (Türkçe)"
+msgstr "التركية (Türkçe)"
+
 

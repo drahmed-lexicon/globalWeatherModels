@@ -223,57 +223,74 @@ class GeminiTTSClient:
 		effective_style = style if style is not None else self.style
 		combined_style = style_for_rate(effective_style, int(rate_pct))
 
+		models_to_try: List[str] = [self.model]
+		if self.model != LITE_MODEL:
+			models_to_try.append(LITE_MODEL)
+
 		last_err: Optional[Exception] = None
-		for explicit_l16 in (True, False):
-			payload = self._build_payload(cleaned, voice, combined_style, explicit_l16=explicit_l16)
-			retry_with_default_wav = False
-			for attempt in range(self.max_retries + 1):
-				if callable(cancel_check) and cancel_check():
-					raise GeminiTTSError("Synthesis cancelled")
-				try:
-					result = self._post(payload)
-				except urllib.error.HTTPError as exc:
-					body = ""
-					try:
-						body = exc.read().decode("utf-8", "replace")[:400]
-					except Exception:
-						pass
-					finally:
+		for candidate_model in models_to_try:
+			prev_model = self.model
+			self.model = candidate_model
+			try:
+				hit_quota_or_busy = False
+				for explicit_l16 in (True, False):
+					payload = self._build_payload(cleaned, voice, combined_style, explicit_l16=explicit_l16)
+					retry_with_default_wav = False
+					for attempt in range(self.max_retries + 1):
+						if callable(cancel_check) and cancel_check():
+							raise GeminiTTSError("Synthesis cancelled")
 						try:
-							exc.close()
-						except Exception:
-							pass
-					last_err = GeminiTTSError(f"HTTP {exc.code} from Gemini: {body or exc.reason}")
-					if explicit_l16 and exc.code == 400 and ("response_format" in body or "sample_rate" in body):
-						retry_with_default_wav = True
+							result = self._post(payload)
+						except urllib.error.HTTPError as exc:
+							body = ""
+							try:
+								body = exc.read().decode("utf-8", "replace")[:400]
+							except Exception:
+								pass
+							finally:
+								try:
+									exc.close()
+								except Exception:
+									pass
+							last_err = GeminiTTSError(f"HTTP {exc.code} from Gemini: {body or exc.reason}")
+							if explicit_l16 and exc.code == 400 and ("response_format" in body or "sample_rate" in body):
+								retry_with_default_wav = True
+								break
+							if exc.code in (429, 503):
+								hit_quota_or_busy = True
+								if candidate_model != models_to_try[-1]:
+									break
+							if exc.code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
+								continue
+							break
+						except (urllib.error.URLError, OSError) as exc:
+							last_err = exc
+							if attempt < self.max_retries:
+								continue
+							break
+						except Exception as exc:  # pragma: no cover
+							last_err = exc
+							break
+
+						encoded = self._find_audio_data(result)
+						if not encoded:
+							last_err = GeminiTTSError("Gemini response contained no audio block.")
+							break
+						try:
+							audio = base64.b64decode(encoded)
+						except Exception as exc:
+							last_err = GeminiTTSError(f"Could not decode Gemini audio: {exc}")
+							break
+						if len(audio) < 64:
+							last_err = GeminiTTSError("Gemini returned an empty audio stream.")
+							break
+						return pcm_to_wav(wav_to_pcm(audio))
+
+					if not retry_with_default_wav:
 						break
-					if exc.code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
-						continue
+				if not hit_quota_or_busy:
 					break
-				except (urllib.error.URLError, OSError) as exc:
-					last_err = exc
-					if attempt < self.max_retries:
-						continue
-					break
-				except Exception as exc:  # pragma: no cover
-					last_err = exc
-					break
-
-				encoded = self._find_audio_data(result)
-				if not encoded:
-					last_err = GeminiTTSError("Gemini response contained no audio block.")
-					break
-				try:
-					audio = base64.b64decode(encoded)
-				except Exception as exc:
-					last_err = GeminiTTSError(f"Could not decode Gemini audio: {exc}")
-					break
-				if len(audio) < 64:
-					last_err = GeminiTTSError("Gemini returned an empty audio stream.")
-					break
-				return pcm_to_wav(wav_to_pcm(audio))
-
-			if not retry_with_default_wav:
-				break
+			finally:
+				self.model = prev_model
 
 		raise GeminiTTSError(f"Gemini TTS synthesis failed: {last_err}") from last_err

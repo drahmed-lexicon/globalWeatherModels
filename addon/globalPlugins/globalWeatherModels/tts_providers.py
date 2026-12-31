@@ -82,6 +82,30 @@ class BaseProvider:
 		raise NotImplementedError
 
 
+SPANISH_NEURAL_VOICES: Tuple[Tuple[str, str], ...] = (
+	("es-ES-AlvaroNeural", "Alvaro (Español - España)"),
+	("es-ES-ElviraNeural", "Elvira (Español - España)"),
+	("es-MX-JorgeNeural", "Jorge (Español - México)"),
+	("es-MX-DaliaNeural", "Dalia (Español - México)"),
+)
+FRENCH_NEURAL_VOICES: Tuple[Tuple[str, str], ...] = (
+	("fr-FR-HenriNeural", "Henri (Français - France)"),
+	("fr-FR-DeniseNeural", "Denise (Français - France)"),
+)
+TURKISH_NEURAL_VOICES: Tuple[Tuple[str, str], ...] = (
+	("tr-TR-AhmetNeural", "Ahmet (Türkçe - Türkiye)"),
+	("tr-TR-EmelNeural", "Emel (Türkçe - Türkiye)"),
+)
+
+_EDGE_VOICES_BY_LANG = {
+	"ar": ARABIC_NEURAL_VOICES,
+	"en": ENGLISH_NEURAL_VOICES,
+	"es": SPANISH_NEURAL_VOICES,
+	"fr": FRENCH_NEURAL_VOICES,
+	"tr": TURKISH_NEURAL_VOICES,
+}
+
+
 class EdgeProvider(BaseProvider):
 	"""Microsoft Edge Read Aloud neural voices — free, no API key, 24 kHz MP3."""
 
@@ -93,10 +117,16 @@ class EdgeProvider(BaseProvider):
 		self.client = client or EdgeNeuralTTSClient()
 
 	def voices(self, lang: str) -> List[Tuple[str, str]]:
-		return list(ARABIC_NEURAL_VOICES if lang == "ar" else ENGLISH_NEURAL_VOICES)
+		code = (lang or "en").strip().lower()
+		return list(_EDGE_VOICES_BY_LANG.get(code, ENGLISH_NEURAL_VOICES))
 
 	def default_voice(self, lang: str) -> str:
-		return DEFAULT_ARABIC_VOICE if lang == "ar" else DEFAULT_ENGLISH_VOICE
+		code = (lang or "en").strip().lower()
+		if code == "ar":
+			return DEFAULT_ARABIC_VOICE
+		if code in _EDGE_VOICES_BY_LANG:
+			return _EDGE_VOICES_BY_LANG[code][0][0]
+		return DEFAULT_ENGLISH_VOICE
 
 	def synthesize(
 		self,

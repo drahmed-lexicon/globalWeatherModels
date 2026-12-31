@@ -740,19 +740,17 @@ class GeminiWeatherAnalyst:
 			)
 			user_msg = f"صُغ النشرة الجوية الإخبارية المفصلة استنادًا حصريًا إلى البيانات التالية:\n{grounding_json}"
 		else:
+			lang_names = {"es": "Spanish (Español)", "fr": "French (Français)", "tr": "Turkish (Türkçe)", "en": "English"}
+			target_lang = lang_names.get(lang, "English")
 			sys_inst = (
-				"You are a Chief Broadcast Meteorologist writing a television and radio weather bulletin. "
+				f"You are a Chief Broadcast Meteorologist writing a television and radio weather bulletin in {target_lang}. "
 				"Strict rules:\n"
 				"1) Use ONLY the exact numbers, dates, units, and directions present in the attached JSON payload. Never invent or extrapolate any figures.\n"
-				"2) Structure the bulletin into exactly four sections prefixed with '## ' and no Markdown bold asterisks:\n"
-				"   ## Executive Summary & Current Conditions\n"
-				"   ## Synoptic Diagnosis & Model Divergence Analysis\n"
-				"   ## 24-Hour & Multi-Day Forecast Evolution\n"
-				"   ## Weather Advisories & Practical Recommendations\n"
+				f"2) Write the ENTIRE bulletin (including the four '## ' section headings) exclusively in natural {target_lang} with no Markdown bold asterisks.\n"
 				"3) Whenever multi-model comparison or run-to-run diff data shows divergence or shifts, explain the meteorological cause scientifically (e.g., 500 hPa trough phase/amplitude, 850 hPa thermal advection, or convective moisture).\n"
 				"4) Write clean, fluent prose optimized for NVDA screen-reader users and broadcast voice narration."
 			)
-			user_msg = f"Write the detailed broadcast weather bulletin strictly grounded in this JSON dataset:\n{grounding_json}"
+			user_msg = f"Write the detailed broadcast weather bulletin in {target_lang} strictly grounded in this JSON dataset:\n{grounding_json}"
 
 		ai_text, _inter_id = self._create_interaction(sys_inst, user_msg, store=False)
 		return _format_ai_bulletin_outputs(
@@ -814,8 +812,10 @@ class GeminiWeatherAnalyst:
 				)
 			prompt = f"بيانات الرصد والتوقعات الموثقة للمنطقة:\n{grounding_json}\n\nسؤال المستخدم: {clean_q}"
 		else:
+			lang_names = {"es": "Spanish (Español)", "fr": "French (Français)", "tr": "Turkish (Türkçe)", "en": "English"}
+			target_lang = lang_names.get(lang, "English")
 			sys_inst = (
-				"You are an expert meteorological advisor answering an NVDA screen-reader user's question in clear, direct English. "
+				f"You are an expert meteorological advisor answering an NVDA screen-reader user's question in clear, direct {target_lang}. "
 				"Rely strictly on the attached verified JSON forecast data without inventing any numbers, and avoid Markdown formatting symbols."
 			)
 			if is_chronicle_q:
@@ -825,7 +825,7 @@ class GeminiWeatherAnalyst:
 					"NEVER fabricate exact numeric temperatures for pre-instrumental eras; clearly distinguish qualitative historical accounts from modern measurements, "
 					"and note upfront that these accounts come from historical sources rather than direct weather station telemetry."
 				)
-			prompt = f"Verified atmospheric dataset for active location:\n{grounding_json}\n\nUser question: {clean_q}"
+			prompt = f"Verified atmospheric dataset for active location:\n{grounding_json}\n\nUser question (answer in {target_lang}): {clean_q}"
 
 		return self._create_interaction(
 			system_instruction=sys_inst,
@@ -1412,9 +1412,11 @@ def generate_regional_broadcast_via_gemini(
 			f"{facts_block}"
 		)
 	else:
+		lang_names = {"es": "Spanish (Español)", "fr": "French (Français)", "tr": "Turkish (Türkçe)", "en": "English"}
+		target_lang_name = lang_names.get(lang, "English")
 		system_instruction = (
-			"You are the Chief Meteorologist anchoring the main national/regional TV weather broadcast. "
-			"Write a cohesive, engaging, radio/NVDA-friendly broadcast weather bulletin. "
+			f"You are the Chief Meteorologist anchoring the main national/regional TV weather broadcast in {target_lang_name}. "
+			f"Write the ENTIRE broadcast exclusively in natural, idiomatic {target_lang_name} suitable for radio and NVDA screen reader. "
 			"Strict anti-hallucination rules:\n"
 			"1. Use ONLY the verified cities, temperatures, pressures, winds, dust, and warnings provided below. Never invent any number or hazard.\n"
 			"2. Organize into smooth spoken paragraphs with NO Markdown symbols (no **, #, or bullet asterisks): "
@@ -1422,7 +1424,7 @@ def generate_regional_broadcast_via_gemini(
 			"3. Keep phrasing natural, clear, and authoritative for spoken narration."
 		)
 		user_prompt = (
-			"Compose the national/regional broadcast weather bulletin using ONLY these verified observations and model outputs:\n\n"
+			f"Compose the national/regional broadcast weather bulletin in {target_lang_name} using ONLY these verified observations and model outputs:\n\n"
 			f"{facts_block}"
 		)
 

@@ -117,7 +117,18 @@ CONF_SPEC: Dict[str, str] = {
 	"lastPodcastDate": 'string(default="")',
 	"lastRegionalPresetId": 'string(default="egypt")',
 	"lastRegionalPeriod": 'option("today", "tomorrow", "today_tomorrow", default="today_tomorrow")',
-	"reportLanguage": 'option("auto", "ar", "en", default="auto")',
+	"broadcastStyle": 'option("single", "dialogue", default="single")',
+	"dialogueAnalystVoiceAr": 'string(default="ar-SA-ZariyahNeural")',
+	"dialogueAnalystVoiceEn": 'string(default="en-US-AvaNeural")',
+	"includeOnThisDayInBulletin": "boolean(default=True)",
+	"includeOnThisDayInMorning": "boolean(default=True)",
+	"firstRunCompleted": "boolean(default=False)",
+	"quietHoursEnabled": "boolean(default=False)",
+	"quietHoursStart": 'string(default="23:00")',
+	"quietHoursEnd": 'string(default="07:00")',
+	"quietHoursAllowCritical": "boolean(default=True)",
+	"quietHoursMutePrayer": "boolean(default=False)",
+	"reportLanguage": 'option("auto", "ar", "en", "es", "fr", "tr", default="auto")',
 	"activeLocationId": 'string(default="")',
 }
 
@@ -208,6 +219,17 @@ DEFAULTS: Dict[str, Any] = {
 	"lastPodcastDate": "",
 	"lastRegionalPresetId": "egypt",
 	"lastRegionalPeriod": "today_tomorrow",
+	"broadcastStyle": "single",
+	"dialogueAnalystVoiceAr": "ar-SA-ZariyahNeural",
+	"dialogueAnalystVoiceEn": "en-US-AvaNeural",
+	"includeOnThisDayInBulletin": True,
+	"includeOnThisDayInMorning": True,
+	"firstRunCompleted": False,
+	"quietHoursEnabled": False,
+	"quietHoursStart": "23:00",
+	"quietHoursEnd": "07:00",
+	"quietHoursAllowCritical": True,
+	"quietHoursMutePrayer": False,
 	"reportLanguage": "auto",
 	"activeLocationId": "",
 }
@@ -1009,11 +1031,11 @@ class ConfigStore:
 	@property
 	def report_language(self) -> str:
 		val = str(self.get("reportLanguage") or "auto")
-		return val if val in ("auto", "ar", "en") else "auto"
+		return val if val in ("auto", "ar", "en", "es", "fr", "tr") else "auto"
 
 	@report_language.setter
 	def report_language(self, value: str) -> None:
-		if value not in ("auto", "ar", "en"):
+		if value not in ("auto", "ar", "en", "es", "fr", "tr"):
 			raise ValueError(f"Invalid report language: {value}")
 		self.set("reportLanguage", value)
 
@@ -1455,6 +1477,106 @@ class ConfigStore:
 	def last_regional_period(self, value: str) -> None:
 		val = str(value or "today_tomorrow").strip()
 		self.set("lastRegionalPeriod", val if val in ("today", "tomorrow", "today_tomorrow") else "today_tomorrow")
+
+	@property
+	def broadcast_style(self) -> str:
+		val = str(self.get("broadcastStyle") or "single").strip().lower()
+		return "dialogue" if val == "dialogue" else "single"
+
+	@broadcast_style.setter
+	def broadcast_style(self, value: str) -> None:
+		val = str(value or "single").strip().lower()
+		self.set("broadcastStyle", "dialogue" if val == "dialogue" else "single")
+
+	@property
+	def dialogue_analyst_voice_ar(self) -> str:
+		val = str(self.get("dialogueAnalystVoiceAr") or "ar-SA-ZariyahNeural").strip()
+		return val or "ar-SA-ZariyahNeural"
+
+	@dialogue_analyst_voice_ar.setter
+	def dialogue_analyst_voice_ar(self, value: str) -> None:
+		self.set("dialogueAnalystVoiceAr", str(value or "ar-SA-ZariyahNeural").strip() or "ar-SA-ZariyahNeural")
+
+	@property
+	def dialogue_analyst_voice_en(self) -> str:
+		val = str(self.get("dialogueAnalystVoiceEn") or "en-US-AvaNeural").strip()
+		return val or "en-US-AvaNeural"
+
+	@dialogue_analyst_voice_en.setter
+	def dialogue_analyst_voice_en(self, value: str) -> None:
+		self.set("dialogueAnalystVoiceEn", str(value or "en-US-AvaNeural").strip() or "en-US-AvaNeural")
+
+	@property
+	def include_on_this_day_in_bulletin(self) -> bool:
+		return bool(self.get("includeOnThisDayInBulletin"))
+
+	@include_on_this_day_in_bulletin.setter
+	def include_on_this_day_in_bulletin(self, value: bool) -> None:
+		self.set("includeOnThisDayInBulletin", bool(value))
+
+	@property
+	def include_on_this_day_in_morning(self) -> bool:
+		return bool(self.get("includeOnThisDayInMorning"))
+
+	@include_on_this_day_in_morning.setter
+	def include_on_this_day_in_morning(self, value: bool) -> None:
+		self.set("includeOnThisDayInMorning", bool(value))
+
+	@property
+	def first_run_completed(self) -> bool:
+		return bool(self.get("firstRunCompleted"))
+
+	@first_run_completed.setter
+	def first_run_completed(self, value: bool) -> None:
+		self.set("firstRunCompleted", bool(value))
+
+	@property
+	def quiet_hours_enabled(self) -> bool:
+		return bool(self.get("quietHoursEnabled"))
+
+	@quiet_hours_enabled.setter
+	def quiet_hours_enabled(self, value: bool) -> None:
+		self.set("quietHoursEnabled", bool(value))
+
+	@property
+	def quiet_hours_start(self) -> str:
+		from .quiet_hours import normalize_hhmm
+
+		return normalize_hhmm(str(self.get("quietHoursStart") or "23:00"), "23:00")
+
+	@quiet_hours_start.setter
+	def quiet_hours_start(self, value: str) -> None:
+		from .quiet_hours import normalize_hhmm
+
+		self.set("quietHoursStart", normalize_hhmm(str(value or "23:00"), "23:00"))
+
+	@property
+	def quiet_hours_end(self) -> str:
+		from .quiet_hours import normalize_hhmm
+
+		return normalize_hhmm(str(self.get("quietHoursEnd") or "07:00"), "07:00")
+
+	@quiet_hours_end.setter
+	def quiet_hours_end(self, value: str) -> None:
+		from .quiet_hours import normalize_hhmm
+
+		self.set("quietHoursEnd", normalize_hhmm(str(value or "07:00"), "07:00"))
+
+	@property
+	def quiet_hours_allow_critical(self) -> bool:
+		return bool(self.get("quietHoursAllowCritical"))
+
+	@quiet_hours_allow_critical.setter
+	def quiet_hours_allow_critical(self, value: bool) -> None:
+		self.set("quietHoursAllowCritical", bool(value))
+
+	@property
+	def quiet_hours_mute_prayer(self) -> bool:
+		return bool(self.get("quietHoursMutePrayer"))
+
+	@quiet_hours_mute_prayer.setter
+	def quiet_hours_mute_prayer(self, value: bool) -> None:
+		self.set("quietHoursMutePrayer", bool(value))
 
 	@property
 	def last_update_check_ts(self) -> int:
